@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-    BookOpen, CalendarCheck, Check, Copy, Gift, Headphones, Loader2, MessageCircle, Share2, Sparkles, Ticket, UserPlus,
+    BookOpen, CalendarCheck, Check, Copy, Gift, Headphones, Heart, Image as ImageIcon, Loader2, MessageCircle, Star, Share2, Sparkles, Ticket, UserPlus,
 } from 'lucide-react';
 import { Header } from '@/components/layouts/header';
 import { Sidebar } from '@/components/layouts/sidebar';
@@ -20,11 +20,19 @@ const MISSION_ICON: Record<MissionKey, typeof BookOpen> = {
     read: BookOpen,
     listen: Headphones,
     comment: MessageCircle,
+    follow: UserPlus,
+    rate: Star,
+    favorite: Heart,
+    art: ImageIcon,
 };
 const MISSION_CTA: Record<MissionKey, { href: string; label: string }> = {
     read: { href: '/truyen', label: 'Đi đọc' },
     listen: { href: '/truyen', label: 'Đi nghe' },
     comment: { href: '/truyen', label: 'Đi bình luận' },
+    follow: { href: '/truyen', label: 'Đi theo dõi' },
+    rate: { href: '/truyen', label: 'Đi đánh giá' },
+    favorite: { href: '/truyen', label: 'Đi thả tim' },
+    art: { href: '/nghe-thuat', label: 'Đi đăng ảnh' },
 };
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {

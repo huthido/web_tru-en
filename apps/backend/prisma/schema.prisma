@@ -991,13 +991,13 @@ model Settings {
   // ─── Thưởng giữ chân (xu thưởng — chỉ mua chương, không ra tiền) ───
   rewardsEnabled              Boolean  @default(true)
   // Xu thưởng theo ngày trong chuỗi điểm danh (ngày 1..n, hết mảng thì lặp lại).
-  checkinRewards              Json     @default("[2,2,3,3,5,5,10]")
+  checkinRewards              Json     @default("[1,1,1,1,1,1,3]")
   // Nhiệm vụ ngày [{key: 'read'|'listen'|'comment', target, reward}].
-  dailyMissions               Json     @default("[{\"key\":\"read\",\"target\":3,\"reward\":5},{\"key\":\"listen\",\"target\":1,\"reward\":3},{\"key\":\"comment\",\"target\":1,\"reward\":2}]")
+  dailyMissions               Json     @default("[{\"key\":\"read\",\"target\":3,\"reward\":2},{\"key\":\"listen\",\"target\":1,\"reward\":1},{\"key\":\"comment\",\"target\":1,\"reward\":1},{\"key\":\"follow\",\"target\":1,\"reward\":1},{\"key\":\"rate\",\"target\":1,\"reward\":1},{\"key\":\"favorite\",\"target\":1,\"reward\":1},{\"key\":\"art\",\"target\":1,\"reward\":1}]")
   // Mời bạn: thưởng khi người được mời xác minh email + điểm danh lần đầu.
   referralEnabled             Boolean  @default(true)
-  referralRewardReferrer      Int      @default(20)
-  referralRewardReferee       Int      @default(10)
+  referralRewardReferrer      Int      @default(10)
+  referralRewardReferee       Int      @default(5)
   // Số lượt mời được thưởng tối đa / người mời / 30 ngày (chống farm).
   referralMonthlyCap          Int      @default(20)
   // Quảng cáo — global kill switch + cấu hình network ID. Client gọi

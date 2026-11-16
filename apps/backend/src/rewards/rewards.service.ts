@@ -13,7 +13,12 @@ import { previousDay, vnDay, vnDayStart } from '../common/vn-day';
  * debitForPaidContent) → farm nhiều tài khoản cũng không rút ra tiền được.
  */
 
-export type MissionKey = 'read' | 'listen' | 'comment';
+export type MissionKey = 'read' | 'listen' | 'comment' | 'follow' | 'rate' | 'favorite' | 'art';
+const MISSION_KEYS: MissionKey[] = ['read', 'listen', 'comment', 'follow', 'rate', 'favorite', 'art'];
+/** Nhiệm vụ cố định mỗi ngày; các nhiệm vụ còn lại trong cấu hình xoay vòng theo ngày. */
+const FIXED_MISSIONS: MissionKey[] = ['read', 'listen'];
+/** Tổng số nhiệm vụ mỗi ngày (cố định + xoay vòng). */
+const DAILY_MISSION_COUNT = 4;
 
 interface MissionConfig {
     key: MissionKey;
@@ -25,13 +30,21 @@ const MISSION_LABELS: Record<MissionKey, (target: number) => string> = {
     read: (n) => `Đọc hết ${n} chương`,
     listen: (n) => `Nghe ${n} chương`,
     comment: (n) => `Bình luận ${n} lần`,
+    follow: (n) => `Theo dõi ${n} truyện mới`,
+    rate: (n) => `Đánh giá ${n} truyện`,
+    favorite: (n) => `Thả tim ${n} truyện`,
+    art: (n) => `Đăng ${n} ảnh ở mục Nghệ thuật`,
 };
 
-const DEFAULT_CHECKIN = [2, 2, 3, 3, 5, 5, 10];
+const DEFAULT_CHECKIN = [1, 1, 1, 1, 1, 1, 3];
 const DEFAULT_MISSIONS: MissionConfig[] = [
-    { key: 'read', target: 3, reward: 5 },
-    { key: 'listen', target: 1, reward: 3 },
-    { key: 'comment', target: 1, reward: 2 },
+    { key: 'read', target: 3, reward: 2 },
+    { key: 'listen', target: 1, reward: 1 },
+    { key: 'comment', target: 1, reward: 1 },
+    { key: 'follow', target: 1, reward: 1 },
+    { key: 'rate', target: 1, reward: 1 },
+    { key: 'favorite', target: 1, reward: 1 },
+    { key: 'art', target: 1, reward: 1 },
 ];
 /** Trần an toàn cho mỗi lần thưởng (chặn admin gõ nhầm số quá lớn). */
 const MAX_SINGLE_REWARD = 10_000;
@@ -68,22 +81,39 @@ export class RewardsService {
                     target: toInt(m?.target, 1, 100),
                     reward: toInt(m?.reward, 0, MAX_SINGLE_REWARD),
                 }))
-                .filter((m: any) => (m.key === 'read' || m.key === 'listen' || m.key === 'comment') && m.target !== null && m.reward !== null)
+                .filter((m: any) => MISSION_KEYS.includes(m.key) && m.target !== null && m.reward !== null)
             : [];
         return {
             enabled: s.rewardsEnabled ?? true,
             checkinRewards: checkin.length > 0 ? checkin : (s.checkinRewards ? [] : DEFAULT_CHECKIN),
             missions: s.dailyMissions ? missions : DEFAULT_MISSIONS,
             referralEnabled: s.referralEnabled ?? true,
-            referralRewardReferrer: toInt(s.referralRewardReferrer, 0, MAX_SINGLE_REWARD) ?? 20,
-            referralRewardReferee: toInt(s.referralRewardReferee, 0, MAX_SINGLE_REWARD) ?? 10,
+            referralRewardReferrer: toInt(s.referralRewardReferrer, 0, MAX_SINGLE_REWARD) ?? 10,
+            referralRewardReferee: toInt(s.referralRewardReferee, 0, MAX_SINGLE_REWARD) ?? 5,
             referralMonthlyCap: toInt(s.referralMonthlyCap, 0, 10_000) ?? 20,
         };
     }
 
     /** So nhiem vu ngay dang bat (tinh ngay lam du nhiem vu cho quy tai tro). */
     async getMissionCount(): Promise<number> {
-        return (await this.getConfig()).missions.length;
+        return RewardsService.activeMissions((await this.getConfig()).missions, vnDay()).length;
+    }
+
+    /**
+     * Nhiệm vụ của một ngày: nhiệm vụ cố định (nếu bật) + một vài nhiệm vụ lấy
+     * xoay vòng từ phần còn lại, chọn xác định theo ngày (mọi người cùng thấy
+     * một bộ, đổi mỗi ngày).
+     */
+    private static activeMissions(all: MissionConfig[], day: string): MissionConfig[] {
+        const fixed = all.filter((m) => FIXED_MISSIONS.includes(m.key));
+        const pool = all.filter((m) => !FIXED_MISSIONS.includes(m.key));
+        const want = Math.max(0, DAILY_MISSION_COUNT - fixed.length);
+        if (pool.length <= want) return all;
+        const n = Number(day.replace(/\D/g, '')) || 0;
+        const picked: MissionConfig[] = [];
+        for (let i = 0; i < want; i++) picked.push(pool[(n * want + i) % pool.length]);
+        const keys = new Set(picked.map((m) => m.key));
+        return all.filter((m) => FIXED_MISSIONS.includes(m.key) || keys.has(m.key));
     }
 
     private static rewardForStreak(rewards: number[], streak: number): number {
@@ -106,7 +136,7 @@ export class RewardsService {
     /** Đếm tiến độ nhiệm vụ hôm nay của user. */
     private async missionProgress(userId: string, day: string): Promise<Record<MissionKey, number>> {
         const since = vnDayStart(day);
-        const [read, listenRows, comment] = await Promise.all([
+        const [read, listenRows, comment, follow, rate, favorite, art] = await Promise.all([
             this.prisma.userDailyActivity.count({ where: { userId, day, kind: 'read' } }),
             this.prisma.audioListen.findMany({
                 where: { userId, createdAt: { gte: since }, chapter: { isPublished: true } },
@@ -114,8 +144,12 @@ export class RewardsService {
                 distinct: ['chapterId'],
             }),
             this.prisma.comment.count({ where: { userId, createdAt: { gte: since }, isDeleted: false } }),
+            this.prisma.follow.count({ where: { userId, createdAt: { gte: since } } }),
+            this.prisma.rating.count({ where: { userId, createdAt: { gte: since } } }),
+            this.prisma.favorite.count({ where: { userId, createdAt: { gte: since } } }),
+            this.prisma.artPost.count({ where: { userId, createdAt: { gte: since } } }),
         ]);
-        return { read, listen: listenRows.length, comment };
+        return { read, listen: listenRows.length, comment, follow, rate, favorite, art };
     }
 
     // ─── Trạng thái tổng hợp cho trang Nhiệm vụ ───────────────────────────
@@ -155,7 +189,7 @@ export class RewardsService {
                 nextReward: RewardsService.rewardForStreak(cfg.checkinRewards, nextStreak),
                 schedule: cfg.checkinRewards,
             },
-            missions: cfg.missions.map((m) => ({
+            missions: RewardsService.activeMissions(cfg.missions, day).map((m) => ({
                 key: m.key,
                 label: MISSION_LABELS[m.key](m.target),
                 target: m.target,
@@ -221,7 +255,7 @@ export class RewardsService {
     async claimMission(userId: string, key: string) {
         const cfg = await this.getConfig();
         if (!cfg.enabled) throw new BadRequestException('Tính năng thưởng đang tạm tắt');
-        const mission = cfg.missions.find((m) => m.key === key);
+        const mission = RewardsService.activeMissions(cfg.missions, vnDay()).find((m) => m.key === key);
         if (!mission) throw new NotFoundException('Nhiệm vụ không tồn tại');
         await this.assertEligibleUser(userId);
 

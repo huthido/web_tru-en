@@ -27,8 +27,8 @@ export class TtsSubscriptionPlanDto {
 
 /** Một nhiệm vụ ngày: loại + số lần cần làm + xu thưởng. */
 export class DailyMissionDto {
-  @IsIn(['read', 'listen', 'comment'])
-  key: 'read' | 'listen' | 'comment';
+  @IsIn(['read', 'listen', 'comment', 'follow', 'rate', 'favorite', 'art'])
+  key: 'read' | 'listen' | 'comment' | 'follow' | 'rate' | 'favorite' | 'art';
 
   @IsInt()
   @Min(1)
@@ -239,7 +239,7 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => DailyMissionDto)
   dailyMissions?: DailyMissionDto[];

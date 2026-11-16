@@ -66,18 +66,22 @@ const SETTINGS_TABS = [
 type SettingsTabId = (typeof SETTINGS_TABS)[number]['id'];
 
 // Nhiệm vụ ngày — mỗi key tối đa 1 dòng; key nào không có trong mảng = tắt.
-type MissionKey = 'read' | 'listen' | 'comment';
+type MissionKey = 'read' | 'listen' | 'comment' | 'follow' | 'rate' | 'favorite' | 'art';
 interface DailyMission {
     key: MissionKey;
     target: number;
     reward: number;
 }
 const MISSION_DEFS: { key: MissionKey; label: (n: number) => string; defaultTarget: number; defaultReward: number }[] = [
-    { key: 'read', label: (n) => `Đọc hết ${n} chương`, defaultTarget: 3, defaultReward: 5 },
-    { key: 'listen', label: (n) => `Nghe ${n} chương`, defaultTarget: 1, defaultReward: 3 },
-    { key: 'comment', label: (n) => `Bình luận ${n} lần`, defaultTarget: 1, defaultReward: 2 },
+    { key: 'read', label: (n) => `Đọc hết ${n} chương`, defaultTarget: 3, defaultReward: 2 },
+    { key: 'listen', label: (n) => `Nghe ${n} chương`, defaultTarget: 1, defaultReward: 1 },
+    { key: 'comment', label: (n) => `Bình luận ${n} lần`, defaultTarget: 1, defaultReward: 1 },
+    { key: 'follow', label: (n) => `Theo dõi ${n} truyện mới`, defaultTarget: 1, defaultReward: 1 },
+    { key: 'rate', label: (n) => `Đánh giá ${n} truyện`, defaultTarget: 1, defaultReward: 1 },
+    { key: 'favorite', label: (n) => `Thả tim ${n} truyện`, defaultTarget: 1, defaultReward: 1 },
+    { key: 'art', label: (n) => `Đăng ${n} ảnh ở mục Nghệ thuật`, defaultTarget: 1, defaultReward: 1 },
 ];
-const DEFAULT_CHECKIN_REWARDS = [2, 2, 3, 3, 5, 5, 10];
+const DEFAULT_CHECKIN_REWARDS = [1, 1, 1, 1, 1, 1, 3];
 const DEFAULT_DAILY_MISSIONS: DailyMission[] = MISSION_DEFS.map((m) => ({
     key: m.key,
     target: m.defaultTarget,

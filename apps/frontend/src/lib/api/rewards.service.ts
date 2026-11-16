@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type MissionKey = 'read' | 'listen' | 'comment';
+export type MissionKey = 'read' | 'listen' | 'comment' | 'follow' | 'rate' | 'favorite' | 'art';
 
 export interface RewardsStatus {
     enabled: boolean;
