@@ -28,10 +28,8 @@ export function ArtTab({ currentUserId, isLoggedIn }: Props) {
 
       <AdSlot slotKey="stories.list.top" />
 
-      {/* Header hàng */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-on-surface">Cộng đồng nghệ thuật</h2>
-        {isLoggedIn && (
+      {isLoggedIn && (
+        <div className="flex justify-end mb-4">
           <button
             onClick={() => setShowUpload(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-on-surface text-surface text-sm font-semibold hover:opacity-90 transition-opacity"
@@ -39,8 +37,8 @@ export function ArtTab({ currentUserId, isLoggedIn }: Props) {
             <Plus className="w-4 h-4" />
             Đăng ảnh
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Masonry feed */}
       <ArtMasonryFeed currentUserId={currentUserId} />

@@ -7,6 +7,7 @@ import { ShareButton } from '@/components/common/share-button';
 import { ArtPost, artService } from '@/lib/api/art.service';
 import { useToggleArtLike, useDeleteArtPost } from '@/lib/api/hooks/use-art';
 import { ArtCommentDrawer } from './art-comment-drawer';
+import { getArtStoryPath } from './story-link';
 
 interface Props {
   post: ArtPost;
@@ -106,6 +107,24 @@ export function ArtCard({ post, currentUserId }: Props) {
           )}
         </div>
 
+        {post.caption && (
+          <div className="px-4 pb-3 whitespace-pre-wrap break-words text-sm text-on-surface leading-relaxed">
+            {post.caption.split('\n').map((line, index) => {
+              const href = getArtStoryPath(line);
+              return (
+                <span key={index}>
+                  {index > 0 && '\n'}
+                  {href ? (
+                    <Link href={href} className="text-primary font-medium underline">
+                      Đọc truyện
+                    </Link>
+                  ) : line}
+                </span>
+              );
+            })}
+          </div>
+        )}
+
         {/* Image */}
         <div className="w-full bg-surface-container">
           <img
@@ -149,14 +168,7 @@ export function ArtCard({ post, currentUserId }: Props) {
           </span>
         </div>
 
-        {/* Caption + comment link */}
-        <div className="px-4 pb-4 space-y-1">
-          {post.caption && (
-            <p className="text-sm text-on-surface leading-relaxed">
-              <span className="font-semibold mr-1">{authorName}</span>
-              {post.caption}
-            </p>
-          )}
+        <div className="px-4 pb-4">
           {post.commentCount > 0 && (
             <button
               onClick={() => setShowComments(true)}

@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { X, Upload, ImagePlus } from 'lucide-react';
 import { useUploadArtImage, useCreateArtPost } from '@/lib/api/hooks/use-art';
+import { getArtStoryPath } from './story-link';
 
 interface Props {
   onClose: () => void;
@@ -12,6 +13,7 @@ export function ArtUploadModal({ onClose }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
+  const [storyLink, setStoryLink] = useState('');
   const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
@@ -35,14 +37,21 @@ export function ArtUploadModal({ onClose }: Props) {
     if (f) handleFile(f);
   };
 
+  const storyPath = storyLink.trim()
+    ? getArtStoryPath(storyLink, window.location.origin)
+    : null;
+  const postCaption = [caption.trim(), storyPath].filter(Boolean).join('\n');
+  const invalidLink = Boolean(storyLink.trim() && !storyPath);
+  const tooLong = postCaption.length > 500;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) return;
+    if (!file || invalidLink || tooLong) return;
     const result = await uploadImage(file);
     const { url } = result as { url: string };
     await createPost({
       imageUrl: url,
-      caption: caption.trim() || undefined,
+      caption: postCaption || undefined,
       width: imgDims?.w,
       height: imgDims?.h,
     });
@@ -55,7 +64,7 @@ export function ArtUploadModal({ onClose }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60" />
       <div
-        className="relative w-full max-w-md bg-surface rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md max-h-full bg-surface rounded-2xl shadow-2xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -67,6 +76,40 @@ export function ArtUploadModal({ onClose }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <div>
+            <textarea
+              aria-label="Mô tả bài viết"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="Viết mô tả... (tuỳ chọn)"
+              rows={3}
+              maxLength={500}
+              className="w-full bg-surface-container rounded-xl px-4 py-3 text-sm text-on-surface outline-none focus:ring-1 focus:ring-primary resize-none"
+            />
+            <div className="text-right text-xs text-on-surface-variant">{postCaption.length}/500</div>
+          </div>
+          <div>
+            <label htmlFor="art-story-link" className="block mb-1 text-sm font-medium text-on-surface">
+              Chèn link truyện <span className="font-normal text-on-surface-variant">(tuỳ chọn)</span>
+            </label>
+            <input
+              id="art-story-link"
+              type="text"
+              inputMode="url"
+              value={storyLink}
+              onChange={(e) => setStoryLink(e.target.value)}
+              placeholder="https://yeuyeu.net/truyen/ten-truyen"
+              aria-invalid={invalidLink}
+              aria-describedby={invalidLink || tooLong ? 'art-story-error' : undefined}
+              className="w-full bg-surface-container rounded-xl px-4 py-2.5 text-sm text-on-surface outline-none focus:ring-1 focus:ring-primary"
+            />
+            {(invalidLink || tooLong) && (
+              <p id="art-story-error" className="mt-1 text-xs text-error">
+                {invalidLink ? 'Hãy dán đường dẫn tới trang truyện trên YÊU.' : 'Mô tả và link truyện vượt quá 500 ký tự. Hãy rút ngắn mô tả hoặc bỏ link.'}
+              </p>
+            )}
+          </div>
+
           {/* Drop zone / Preview */}
           {preview ? (
             <div className="relative rounded-xl overflow-hidden bg-surface-container">
@@ -102,21 +145,10 @@ export function ArtUploadModal({ onClose }: Props) {
             onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
           />
 
-          {/* Caption */}
-          <textarea
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder="Viết mô tả... (tuỳ chọn)"
-            rows={3}
-            maxLength={500}
-            className="w-full bg-surface-container rounded-xl px-4 py-3 text-sm text-on-surface outline-none focus:ring-1 focus:ring-primary resize-none"
-          />
-          <div className="text-right text-xs text-on-surface-variant">{caption.length}/500</div>
-
           {/* Submit */}
           <button
             type="submit"
-            disabled={!file || busy}
+            disabled={!file || busy || invalidLink || tooLong}
             className="w-full py-2.5 rounded-xl bg-on-surface text-surface font-semibold text-sm disabled:opacity-40 hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
           >
             {busy ? (

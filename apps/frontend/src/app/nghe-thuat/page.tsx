@@ -9,9 +9,9 @@ import ArtClient from './art-client';
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: 'Cộng đồng Nghệ thuật',
+  title: 'Mày tao',
   description:
-    'Cộng đồng nghệ thuật của YÊU: ảnh vẽ, tranh minh hoạ và tác phẩm sáng tạo do thành viên chia sẻ mỗi ngày.',
+    'Ảnh vẽ, tranh minh hoạ và tác phẩm sáng tạo do thành viên YÊU chia sẻ mỗi ngày.',
   alternates: { canonical: absoluteUrl('/nghe-thuat') },
 };
 
@@ -51,7 +51,7 @@ export default async function ArtPage() {
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Cộng đồng Nghệ thuật',
+        name: 'Mày tao',
         item: absoluteUrl('/nghe-thuat'),
       },
     ],
