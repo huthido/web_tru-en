@@ -794,6 +794,10 @@ function ChapterAudioPlayerInner(props, ref) {
         };
     }, [metaTitle, metaArtist, metaArtwork, hasNext, hasPrev, getFileAudio]);
 
+    // Thu gọn: bỏ nền/viền/đổ bóng, chỉ còn nút Nghe (hoặc thanh audio) + nút mở rộng.
+    const containerCls = collapsed
+        ? 'mb-3 sticky top-[72px] md:top-[80px] z-30'
+        : 'mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30';
     const extras = (fileMode: boolean) => collapsed ? null : (
         <ListenExtras
             showRate={fileMode}
@@ -817,11 +821,11 @@ function ChapterAudioPlayerInner(props, ref) {
     // --- Trường hợp 1: có file audio của tác giả ---
     if (audioUrl) {
         return (
-            <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+            <div className={containerCls}>
                 <div className="flex items-center gap-2 mb-2 text-sm font-medium text-on-surface">
-                    <Headphones size={18} className="text-primary" />
-                    <span>Nghe chương này</span>
-                    <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(audio do tác giả tải lên)</span>
+                    {!collapsed && <Headphones size={18} className="text-primary" />}
+                    {!collapsed && <span>Nghe chương này</span>}
+                    <span className={`text-xs font-normal text-on-surface-variant hidden ${collapsed ? '' : 'sm:inline'}`}>(audio do tác giả tải lên)</span>
                     {collapseBtn}
                 </div>
                 <audio ref={authorAudioRef} controls preload="metadata" src={audioUrl} className="w-full" onPlay={() => { setAutoplayBlocked(false); trackListen('author'); }} {...fileAudioEvents} {...audioGuardProps}>
@@ -836,11 +840,11 @@ function ChapterAudioPlayerInner(props, ref) {
     // --- Trường hợp 2: audio AI (VieNeu-TTS) đã sinh xong ---
     if (aiUrl) {
         return (
-            <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+            <div className={containerCls}>
                 <div className="flex flex-wrap items-center gap-2 mb-2 text-sm font-medium text-on-surface">
-                    <Headphones size={18} className="text-primary" />
-                    <span>Nghe chương này</span>
-                    <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(giọng đọc AI)</span>
+                    {!collapsed && <Headphones size={18} className="text-primary" />}
+                    {!collapsed && <span>Nghe chương này</span>}
+                    <span className={`text-xs font-normal text-on-surface-variant hidden ${collapsed ? '' : 'sm:inline'}`}>(giọng đọc AI)</span>
                     {/* Tác giả/admin: sinh lại audio sau khi đổi giọng đọc AI. */}
                     {!collapsed && canRegenerateTts && chapterId && (
                         <button
@@ -879,9 +883,9 @@ function ChapterAudioPlayerInner(props, ref) {
     if (!ttsSupported && !showAiSection) return null;
 
     return (
-        <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+        <div className={containerCls}>
             <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-on-surface">
+                <div className={`${collapsed ? 'hidden ' : ''}flex items-center gap-2 text-sm font-medium text-on-surface`}>
                     <Headphones size={18} className="text-primary" />
                     <span>Nghe chương này</span>
                 </div>
