@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Headphones, Loader2, Pause, Play, Sparkles, Square } from 'lucide-react';
+import { ChevronDown, Headphones, Loader2, Pause, Play, Sparkles, Square } from 'lucide-react';
 import { chaptersService, type TtsAudioStatus } from '@/lib/api/chapters.service';
 import { statisticsService } from '@/lib/api/statistics.service';
 import { stripTtsEmotionTags } from '@/utils/tts-emotion';
@@ -51,6 +51,7 @@ const AUTONEXT_KEY = 'yeu-audio-autonext';
 /** sessionStorage: hẹn giờ phải sống qua các lần tự chuyển chương. */
 const SLEEP_KEY = 'yeu-audio-sleep';
 const SLEEP_OPTIONS = [15, 30, 45, 60];
+const COLLAPSE_KEY = 'yeu-audio-collapsed';
 
 type SleepState = { kind: 'time'; until: number } | { kind: 'end' } | null;
 
@@ -98,7 +99,7 @@ function ListenExtras({ showRate, rate, onRate, sleep, onSleep, showAutoNext, au
     const selectCls = 'px-2 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface';
 
     return (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             {showRate && (
                 <select value={rate} onChange={(e) => onRate(Number(e.target.value))} className={selectCls} aria-label="Tốc độ nghe">
                     {FILE_RATES.map((r) => (
@@ -353,6 +354,35 @@ function ChapterAudioPlayerInner(props, ref) {
         } catch { /* private mode */ }
         setSleepState(readSleep());
     }, []);
+
+    // Thu gọn: ẩn các tuỳ chọn phụ (giọng, tốc độ, hẹn giờ...). Mặc định thu gọn
+    // trên điện thoại; lựa chọn của người dùng được nhớ lại. Chỉ ẩn bằng CSS để
+    // audio đang phát không bị ngắt.
+    const [collapsed, setCollapsed] = useState(false);
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(COLLAPSE_KEY);
+            if (saved === '1' || saved === '0') { setCollapsed(saved === '1'); return; }
+        } catch { /* private mode */ }
+        setCollapsed(window.innerWidth < 768);
+    }, []);
+    const toggleCollapsed = useCallback(() => {
+        setCollapsed((c) => {
+            try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* private mode */ }
+            return !c;
+        });
+    }, []);
+    const collapseBtn = (
+        <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Hiện tuỳ chọn nghe' : 'Ẩn tuỳ chọn nghe'}
+            className="ml-auto p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
+        >
+            <ChevronDown size={18} className={`transition-transform ${collapsed ? '' : 'rotate-180'}`} />
+        </button>
+    );
 
     const getFileAudio = useCallback(
         () => aiAudioRef.current || authorAudioRef.current,
@@ -764,7 +794,7 @@ function ChapterAudioPlayerInner(props, ref) {
         };
     }, [metaTitle, metaArtist, metaArtwork, hasNext, hasPrev, getFileAudio]);
 
-    const extras = (fileMode: boolean) => (
+    const extras = (fileMode: boolean) => collapsed ? null : (
         <ListenExtras
             showRate={fileMode}
             rate={fileRate}
@@ -787,11 +817,12 @@ function ChapterAudioPlayerInner(props, ref) {
     // --- Trường hợp 1: có file audio của tác giả ---
     if (audioUrl) {
         return (
-            <div className="mb-6 p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
-                <div className="flex items-center gap-2 mb-3 text-sm font-medium text-on-surface">
+            <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+                <div className="flex items-center gap-2 mb-2 text-sm font-medium text-on-surface">
                     <Headphones size={18} className="text-primary" />
                     <span>Nghe chương này</span>
-                    <span className="text-xs font-normal text-on-surface-variant">(audio do tác giả tải lên)</span>
+                    <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(audio do tác giả tải lên)</span>
+                    {collapseBtn}
                 </div>
                 <audio ref={authorAudioRef} controls preload="metadata" src={audioUrl} className="w-full" onPlay={() => { setAutoplayBlocked(false); trackListen('author'); }} {...fileAudioEvents} {...audioGuardProps}>
                     Trình duyệt không hỗ trợ phát audio.
@@ -805,19 +836,19 @@ function ChapterAudioPlayerInner(props, ref) {
     // --- Trường hợp 2: audio AI (VieNeu-TTS) đã sinh xong ---
     if (aiUrl) {
         return (
-            <div className="mb-6 p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
-                <div className="flex flex-wrap items-center gap-2 mb-3 text-sm font-medium text-on-surface">
+            <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+                <div className="flex flex-wrap items-center gap-2 mb-2 text-sm font-medium text-on-surface">
                     <Headphones size={18} className="text-primary" />
                     <span>Nghe chương này</span>
-                    <span className="text-xs font-normal text-on-surface-variant">(giọng đọc AI)</span>
+                    <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(giọng đọc AI)</span>
                     {/* Tác giả/admin: sinh lại audio sau khi đổi giọng đọc AI. */}
-                    {canRegenerateTts && chapterId && (
+                    {!collapsed && canRegenerateTts && chapterId && (
                         <button
                             type="button"
                             onClick={requestAi}
                             disabled={aiRequesting}
                             title="Sinh lại audio bằng giọng đọc AI hiện tại của bạn"
-                            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-outline-variant text-primary hover:bg-surface-container-high transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-outline-variant text-primary hover:bg-surface-container-high transition-colors disabled:opacity-50"
                         >
                             {aiRequesting ? (
                                 <Loader2 size={13} className="animate-spin" />
@@ -827,6 +858,7 @@ function ChapterAudioPlayerInner(props, ref) {
                             Tạo lại với giọng mới
                         </button>
                     )}
+                    {collapseBtn}
                 </div>
                 <audio ref={aiAudioRef} controls preload="metadata" src={aiUrl} className="w-full" onPlay={() => { setAutoplayBlocked(false); trackListen('ai'); }} {...fileAudioEvents} {...audioGuardProps}>
                     Trình duyệt không hỗ trợ phát audio.
@@ -847,7 +879,7 @@ function ChapterAudioPlayerInner(props, ref) {
     if (!ttsSupported && !showAiSection) return null;
 
     return (
-        <div className="mb-6 p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
+        <div className="mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30">
             <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 text-sm font-medium text-on-surface">
                     <Headphones size={18} className="text-primary" />
@@ -893,7 +925,7 @@ function ChapterAudioPlayerInner(props, ref) {
                         </button>
                     )}
 
-                    {visibleVoices.length > 0 && (
+                    {!collapsed && visibleVoices.length > 0 && (
                         <select
                             value={voiceURI}
                             onChange={(e) => changeVoice(e.target.value)}
@@ -907,7 +939,7 @@ function ChapterAudioPlayerInner(props, ref) {
                         </select>
                     )}
 
-                    <select
+                    {!collapsed && <select
                         value={rate}
                         onChange={(e) => changeRate(Number(e.target.value))}
                         className="px-2 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface"
@@ -916,9 +948,11 @@ function ChapterAudioPlayerInner(props, ref) {
                         {TTS_RATES.map((r) => (
                             <option key={r} value={r}>{r}x</option>
                         ))}
-                    </select>
+                    </select>}
+                    {collapseBtn}
                 </div>
                 )}
+                {!ttsSupported && collapseBtn}
             </div>
 
             {ttsSupported && extras(false)}
@@ -932,7 +966,7 @@ function ChapterAudioPlayerInner(props, ref) {
                 </div>
             )}
 
-            {ttsSupported && (
+            {ttsSupported && !collapsed && (
                 <p className="mt-2 text-xs text-on-surface-variant">
                     {hasHiddenVoices && !showAllVoices
                         ? 'Giọng đọc được lọc theo ngôn ngữ của truyện.'
@@ -952,7 +986,7 @@ function ChapterAudioPlayerInner(props, ref) {
             {/* Giọng đọc AI: sinh 1 lần trên server (VieNeu-TTS), mọi người
                 dùng chung. Đang sinh thì poll (useEffect) tới khi có URL.
                 Nút tạo chỉ hiện cho tác giả (showAiRequest). */}
-            {showAiSection && (
+            {showAiSection && (!collapsed || aiInProgress) && (
                 <div className="mt-3 pt-3 border-t border-outline-variant/50 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     {aiInProgress ? (
                         <span
