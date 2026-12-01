@@ -3,10 +3,10 @@
  *
  * Trước đây mỗi nút tự chọn một token màu khác nhau, và ba trong số đó chọn sai:
  *
- *   Đọc truyện        bg-primary            #635d60
+ *   Đọc truyện        bg-primary            (xám #635d60 cũ — nay primary là hồng #db2777)
  *   Ủng hộ tác giả    bg-tertiary           #6a5a61  ← lệch #635d60 không đáng kể
  *   Tài trợ quảng cáo bg-primary-container  #fcf2f6  ← TRÙNG HỆT --md-background
- *   Theo dõi (icon)   bg-primary            #635d60  ← tối ngang CTA chính
+ *   Theo dõi (icon)   bg-primary            (xám #635d60 cũ) ← tối ngang CTA chính
  *   Thích, Chia sẻ    bg-surface-container-high      ← nhạt
  *
  * Hai nút đầu gần như cùng màu nên không tạo ra phân cấp nào, chỉ trông như lỗi.

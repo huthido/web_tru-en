@@ -43,9 +43,9 @@
   --background: #fcf2f6;
   --foreground: #1a1c1c;
 
-  /* Legacy semantic colors — HSL for opacity. Primary đổi sang warm gray-brown
+  /* Legacy semantic colors — HSL for opacity. Primary: hồng đậm #db2777 (trước là xám nâu, trông tối/quê)
      theo Luminous Petal (Hue ~300° rất nhạt). */
-  --primary: 320 4% 38%;
+  --primary: 333 71% 51%;
   --primary-foreground: 0 0% 100%;
   --secondary: 0 1% 37%;
   --secondary-foreground: 0 0% 100%;
@@ -70,57 +70,57 @@
   --md-surface-container-high: 238 222 232;   /* #eedee8 hồng trung */
   --md-surface-container-highest: 231 212 224; /* #e7d4e0 hồng đậm hơn */
   --md-surface-variant: 220 200 213;          /* #dcc8d5 hover/border state */
-  --md-primary: 99 93 96;                /* #635d60 warm gray-brown */
+  --md-primary: 219 39 119;              /* #db2777 hồng đậm — nút chính nổi trên nền hồng nhạt */
   --md-on-primary: 255 255 255;
   --md-primary-container: 252 242 246;   /* #fcf2f6 soft pink-white */
   --md-on-primary-container: 116 110 113; /* #746e71 */
-  --md-tertiary: 106 90 97;              /* #6a5a61 */
+  --md-tertiary: 190 24 93;              /* #be185d hồng mận — nút phụ tô màu */
   --md-on-tertiary: 255 255 255;
   --md-tertiary-container: 255 241 245;  /* #fff1f5 lighter pink */
   --md-on-tertiary-container: 123 107 114;
   --md-outline: 124 117 121;             /* #7c7579 */
   --md-outline-variant: 205 196 200;     /* #cdc4c8 soft pink-gray border */
-  --md-glow: 99 93 96;
+  --md-glow: 219 39 119;
 }
 
 .dark {
-  /* Base — "Vivid Reader" DARK */
-  --background: #0b1326;
-  --foreground: #dae2fd;
+  /* Base — DARK đơn sắc: chỉ đen / trắng / xám trung tính (không ánh xanh, hồng). */
+  --background: #000000;
+  --foreground: #f5f5f5;
 
-  --primary: 330 81% 60%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 217 91% 60%;
-  --secondary-foreground: 0 0% 100%;
+  --primary: 0 0% 100%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 0 0% 85%;
+  --secondary-foreground: 0 0% 0%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   --success: 142 71% 45%;
   --success-foreground: 0 0% 100%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 65%;
 
-  /* === Vivid Reader theme tokens — DARK === */
-  --md-background: 11 19 38;
-  --md-surface: 11 19 38;
-  --md-on-surface: 218 226 253;
-  --md-on-surface-variant: 229 189 190;
-  --md-surface-container-lowest: 6 14 32;
-  --md-surface-container-low: 19 27 46;
-  --md-surface-container: 23 31 51;
-  --md-surface-container-high: 34 42 61;
-  --md-surface-container-highest: 45 52 73;
-  --md-surface-variant: 45 52 73;
-  --md-primary: 255 179 182;
-  --md-on-primary: 104 0 26;
-  --md-primary-container: 225 29 72;
-  --md-on-primary-container: 255 250 249;
-  --md-tertiary: 116 216 189;
-  --md-on-tertiary: 0 56 45;
-  --md-tertiary-container: 0 131 108;
-  --md-on-tertiary-container: 238 255 247;
-  --md-outline: 172 136 137;
-  --md-outline-variant: 92 63 64;
-  --md-glow: 255 179 182;
+  /* === Theme tokens — DARK đơn sắc === */
+  --md-background: 0 0 0;                    /* #000 */
+  --md-surface: 0 0 0;
+  --md-on-surface: 245 245 245;              /* #f5f5f5 */
+  --md-on-surface-variant: 170 170 170;      /* #aaa */
+  --md-surface-container-lowest: 0 0 0;
+  --md-surface-container-low: 12 12 12;
+  --md-surface-container: 20 20 20;          /* #141414 */
+  --md-surface-container-high: 32 32 32;
+  --md-surface-container-highest: 44 44 44;
+  --md-surface-variant: 44 44 44;
+  --md-primary: 255 255 255;                 /* nút chính: nền trắng */
+  --md-on-primary: 0 0 0;                    /* chữ đen */
+  --md-primary-container: 38 38 38;
+  --md-on-primary-container: 245 245 245;
+  --md-tertiary: 229 229 229;
+  --md-on-tertiary: 0 0 0;
+  --md-tertiary-container: 38 38 38;
+  --md-on-tertiary-container: 245 245 245;
+  --md-outline: 115 115 115;
+  --md-outline-variant: 51 51 51;
+  --md-glow: 255 255 255;
 }
 
 * {
