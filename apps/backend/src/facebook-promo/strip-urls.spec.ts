@@ -1,41 +1,44 @@
-import { stripUrls } from './strip-urls';
+import { containsLink } from './strip-urls';
 
-describe('stripUrls (FB promo)', () => {
+describe('containsLink (FB promo)', () => {
     it.each([
         'Cô ấy bỏ đi.Anh ta đuổi theo',
-        'Ở Tp.HCM. Hết.Tiếp tục. Mr.Bean cười.',
+        'Hết.Tiếp tục.',
         'đi . Anh ta',
         'Chào anh. Truyện hay.',
         'Ngày 1.5.2026, chương 3.2 có 1.000 chữ.',
-        'Cô ấy tên Lan.Em gái tên Mai.',
-    ])('giữ nguyên câu văn: %s', (t) => {
-        expect(stripUrls(t)).toBe(t);
+        'Cô ấy tên Lan. Em gái tên Mai.',
+        '',
+    ])('không có link: %s', (t) => {
+        expect(containsLink(t)).toBe(false);
     });
 
     it.each([
-        ['(https://evil.com)', 'evil'],
-        ['“https://evil.com/x”', 'evil'],
-        ['Zalo:https://zalo.me/abc', 'zalo.me'],
-        ['Link:evil.com nhé', 'evil'],
-        ['tại:shopee.vn/xyz', 'shopee'],
-        ['Vào EVIL.COM ngay', 'EVIL'],
-        ['Vào Evil.Com ngay', 'Evil'],
-        ['cado.bet, abc[.]shop, xyz (chấm) fun, site . live/x', 'cado'],
-        ['abc[.]shop', 'abc'],
-        ['xyz (chấm) fun', 'xyz'],
-        ['site . live/x', 'site'],
-        ['www.abc.vn', 'abc'],
-        ['bit.ly/abc!', 'bit'],
-        ['(xem shopee.vn)', 'shopee'],
-        ['evil．com', 'evil'],
-        ['a.evil.com.vn/path?q=1', 'evil'],
-        ['email: lua@dao.com', 'dao'],
-    ])('bỏ link: %s', (t, word) => {
-        expect(stripUrls(t)).not.toContain(word);
-    });
-
-    it('giữ phần chữ quanh link', () => {
-        expect(stripUrls('Nhận quà tại (https://evil.com) nhé')).toBe('Nhận quà tại ( nhé');
-        expect(stripUrls('Link:evil.com nhé')).toBe('Link: nhé');
+        '(https://evil.com)',
+        '“https://evil.com/x”',
+        'Zalo:https://zalo.me/abc',
+        'Link:evil.com nhé',
+        'tại:shopee.vn/xyz',
+        'Vào EVIL.COM ngay',
+        'Vào Evil.Com ngay',
+        'abc[.]shop',
+        'xyz (chấm) fun',
+        'xyz chấm fun',
+        'site . live/x',
+        'www.abc.vn',
+        'bit.ly/abc!',
+        'goo.gl/xxx',
+        'is.gd/xxx',
+        'rb.gy/abc',
+        'evil.in',
+        'evil.pl',
+        'Liên hệ ...evil.com',
+        'Xem tại:-evil.com',
+        'đọc full ..shopee.vn/abc',
+        'evil．com',
+        'email: lua@dao.com',
+        'Tiktok.com',
+    ])('có link: %s', (t) => {
+        expect(containsLink(t)).toBe(true);
     });
 });

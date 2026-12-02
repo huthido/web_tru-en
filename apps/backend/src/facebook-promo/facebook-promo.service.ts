@@ -4,7 +4,7 @@ import { StoryMaturity } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { PUBLIC_STORY_WHERE } from '../stories/stories.service';
-import { stripUrls } from './strip-urls';
+import { containsLink } from './strip-urls';
 
 /**
  * Tự lên lịch bài giới thiệu truyện MỚI ĐƯỢC DUYỆT lên Trang Facebook qua
@@ -156,6 +156,20 @@ export class FacebookPromoService {
             if (batch.length < 100) break;
             cursor = { id: batch[batch.length - 1].id };
         }
+        // Tên truyện / tác giả có dấu hiệu link: KHÔNG tự đăng (không xoá chữ — xoá thì hoặc lọt link,
+        // hoặc ra bài khuyết tên). Bỏ bản chụp để truyện rời hàng chờ; admin sửa tên rồi chụp lại.
+        for (let i = todo.length - 1; i >= 0; i--) {
+            const t = todo[i];
+            const bad = containsLink(t.snap.title) ? 'tên truyện' : containsLink(t.snap.author) ? 'tên tác giả' : '';
+            if (!bad) continue;
+            this.logger.error(
+                `FB promo: truyện ${t.id} KHÔNG tự đăng Facebook — ${bad} có dấu hiệu link ` +
+                `("${(bad === 'tên truyện' ? t.snap.title : t.snap.author).slice(0, 80)}"). ` +
+                `Sửa xong chạy: node dist/scripts/fb-promo-snapshot.js ${t.id}`,
+            );
+            await this.dropSnapshot(t.id);
+            todo.splice(i, 1);
+        }
         if (!todo.length) return 0;
 
         const out = await this.callTool('push_content', {
@@ -190,10 +204,15 @@ export class FacebookPromoService {
     private toItem(s: StoryRef) {
         const { snap } = s;
         const link = `${this.siteUrl}/truyen/${s.slug}`;
-        const desc = excerpt(stripUrls(stripHtml(snap.description)), 450);
+        let desc = excerpt(stripHtml(snap.description), 450);
+        if (containsLink(desc)) {
+            // Không cắt chữ: bỏ cả mô tả, bài vẫn có tên + thể loại + link truyện.
+            this.logger.warn(`FB promo: mô tả truyện ${s.id} có dấu hiệu link — đăng bài không kèm mô tả.`);
+            desc = '';
+        }
         const lines = [
-            `📖 Truyện mới trên YÊU: ${stripUrls(snap.title)}`,
-            snap.author ? `✍️ Tác giả: ${stripUrls(snap.author)}` : '',
+            `📖 Truyện mới trên YÊU: ${snap.title}`,
+            snap.author ? `✍️ Tác giả: ${snap.author}` : '',
             snap.categories.length ? `🏷️ Thể loại: ${snap.categories.join(', ')}` : '',
             desc ? `\n${desc}` : '',
             `\n👉 Đọc ngay: ${link}`,
@@ -248,6 +267,11 @@ export class FacebookPromoService {
         } catch {
             throw new Error(`Kết quả tool ${name} không phải JSON: ${String(content).slice(0, 300)}`);
         }
+    }
+
+    private async dropSnapshot(id: string): Promise<void> {
+        if (this.redis.isEnabled()) await this.redis.del(`fbpromo:snap:${id}`);
+        else this.memSnap.delete(id);
     }
 
     private async getSnapshot(id: string): Promise<Snapshot | null> {
