@@ -394,11 +394,13 @@ function stripHtml(s: string): string {
         .trim();
 }
 
-function excerpt(s: string, max: number): string {
+export function excerpt(s: string, max: number): string {
     if (s.length <= max) return s;
     const cut = s.slice(0, max);
     const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '), cut.lastIndexOf('\n'));
-    return (end > max * 0.5 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '')) + '…';
+    // Cắt ở cuối câu/đoạn: giữ nguyên, không thêm "…" (trước đây cắt ở "\n" ra một dòng "…" lẻ).
+    if (end > max * 0.5) return cut.slice(0, end + 1).trimEnd();
+    return cut.replace(/\s+\S*$/, '').trimEnd() + '…';
 }
 
 function noBrackets(s: string): string {
