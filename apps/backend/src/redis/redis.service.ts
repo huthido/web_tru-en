@@ -108,6 +108,15 @@ export class RedisService implements OnModuleDestroy {
         }
     }
 
+    /**
+     * Key có tồn tại không — NÉM lỗi khi Redis hỏng/không bật (khác get() trả null),
+     * dùng khi cần CHỨNG MINH key đã ghi/đã xoá.
+     */
+    async existsStrict(key: string): Promise<boolean> {
+        if (!this.commands) throw new Error('Redis chưa bật (REDIS_URL trống)');
+        return (await this.commands.exists(key)) === 1;
+    }
+
     async del(...keys: string[]): Promise<void> {
         if (!this.commands || keys.length === 0) return;
         try {

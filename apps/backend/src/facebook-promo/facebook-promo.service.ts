@@ -110,10 +110,14 @@ export class FacebookPromoService {
                 // Bỏ cả bản chụp cũ (nếu có) cho khớp thông báo "không tự đăng" gửi admin.
                 await this.block(storyId, snap, blocked);
                 await this.dropSnapshot(storyId);
-                // RedisService.del nuốt lỗi → kiểm tra lại. Cron còn bỏ qua mọi truyện có cờ chặn,
-                // nên kể cả xoá hỏng bản chụp cũ cũng không được đăng (miễn cờ chặn đã ghi).
-                if (await this.getSnapshot(storyId)) {
-                    return fail('bị chặn nhưng CHƯA xoá được bản chụp cũ — chỉ cờ fbpromo:blocked giữ nó lại');
+                // RedisService.set/del nuốt lỗi → xác minh bằng existsStrict (ném khi Redis hỏng → fail).
+                if (this.redis.isEnabled()) {
+                    if (!(await this.redis.existsStrict(`fbpromo:blocked:${storyId}`))) {
+                        return fail('không ghi được cờ chặn fbpromo:blocked');
+                    }
+                    if (await this.redis.existsStrict(`fbpromo:snap:${storyId}`)) {
+                        return fail('bị chặn nhưng CHƯA xoá được bản chụp cũ — chỉ cờ chặn giữ nó lại');
+                    }
                 }
                 return 'blocked-link';
             }
@@ -127,7 +131,9 @@ export class FacebookPromoService {
             // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
             if ((await this.redis.get(key)) !== raw) return fail('Redis không lưu được');
             await this.redis.del(`fbpromo:blocked:${storyId}`);
-            if (await this.isBlocked(storyId)) return fail('không xoá được cờ chặn cũ fbpromo:blocked');
+            if (await this.redis.existsStrict(`fbpromo:blocked:${storyId}`)) {
+                return fail('không xoá được cờ chặn cũ fbpromo:blocked');
+            }
             this.logger.log(`FB promo: đã lưu bản duyệt của truyện ${storyId}, chờ có chương công khai để lên lịch.`);
             return 'saved';
         } catch (e: any) {
@@ -169,7 +175,10 @@ export class FacebookPromoService {
             for (const s of batch) {
                 if (todo.length >= 20) break;
                 if (await this.isDone(s.id)) continue;
-                if (await this.isBlocked(s.id)) continue;
+                if (await this.isBlocked(s.id)) {
+                    this.logger.debug(`FB promo: bỏ qua truyện ${s.id} — có cờ chặn (xem pendingReason/script).`);
+                    continue;
+                }
                 const snap = await this.getSnapshot(s.id);
                 if (snap) todo.push({ id: s.id, slug: s.slug, snap });
             }
