@@ -68,11 +68,18 @@ export class FacebookPromoService {
     }
 
     /**
-     * Gọi lúc admin duyệt truyện lần đầu: lưu bản nội dung admin đã duyệt.
-     * Best-effort — không bao giờ làm hỏng việc duyệt.
+     * Gọi khi admin duyệt tay / tự xuất bản truyện lần đầu: lưu bản nội dung admin đã xem.
+     * Không bao giờ ném lỗi (không làm hỏng việc duyệt) — trả kết quả để script báo đúng.
      */
-    async snapshotApproved(storyId: string): Promise<void> {
-        if (!this.isEnabled()) return;
+    async snapshotApproved(storyId: string): Promise<SnapshotResult> {
+        if (!this.isEnabled()) return 'disabled';
+        const fail = (why: string): SnapshotResult => {
+            this.logger.error(
+                `FB promo: KHÔNG lưu được bản duyệt của truyện ${storyId} (${why}) — truyện sẽ không lên Facebook. ` +
+                `Chụp lại: node dist/scripts/fb-promo-snapshot.js ${storyId}`,
+            );
+            return 'failed';
+        };
         try {
             const s = await this.prisma.story.findUnique({
                 where: { id: storyId },
@@ -82,7 +89,11 @@ export class FacebookPromoService {
                     storyCategories: { select: { category: { select: { name: true } } } },
                 },
             });
-            if (!s || s.maturity !== StoryMaturity.ALL) return;
+            if (!s) return 'not-found';
+            if (s.maturity !== StoryMaturity.ALL) {
+                this.logger.log(`FB promo: truyện ${storyId} là 18+ — không đăng Facebook.`);
+                return 'skipped-mature';
+            }
             const snap: Snapshot = {
                 title: s.title,
                 description: s.description || '',
@@ -91,24 +102,34 @@ export class FacebookPromoService {
                 categories: s.storyCategories.map((c) => c.category?.name).filter(Boolean).slice(0, 4) as string[],
             };
             const raw = JSON.stringify(snap);
-            if (this.redis.isEnabled()) {
-                const key = `fbpromo:snap:${storyId}`;
-                await this.redis.set(key, raw, (this.lookbackDays + 7) * 86400);
-                // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
-                if ((await this.redis.get(key)) !== raw) {
-                    this.logger.error(
-                        `FB promo: KHÔNG lưu được bản duyệt của truyện ${storyId} — truyện sẽ không lên Facebook. ` +
-                        `Chụp lại: node dist/scripts/fb-promo-snapshot.js ${storyId}`,
-                    );
-                    return;
-                }
-            } else {
-                this.memSnap.set(storyId, raw);
+            if (!this.redis.isEnabled()) {
+                this.memSnap.set(storyId, raw); // dev: chỉ sống trong process này
+                return 'saved-memory';
             }
+            const key = `fbpromo:snap:${storyId}`;
+            await this.redis.set(key, raw, (this.lookbackDays + 7) * 86400);
+            // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
+            if ((await this.redis.get(key)) !== raw) return fail('Redis không lưu được');
             this.logger.log(`FB promo: đã lưu bản duyệt của truyện ${storyId}, chờ có chương công khai để lên lịch.`);
+            return 'saved';
         } catch (e: any) {
-            this.logger.warn(`FB promo: không lưu được bản duyệt của truyện ${storyId}: ${e?.message ?? e}`);
+            return fail(e?.message ?? String(e));
         }
+    }
+
+    /** Truyện có đủ điều kiện để cron đẩy không (dùng cho script kiểm tra). */
+    async pendingReason(storyId: string): Promise<string | null> {
+        if (await this.isDone(storyId)) return 'đã đẩy sang Page Manager trước đó (fbpromo:done)';
+        const since = new Date(Date.now() - this.lookbackDays * 86400_000);
+        const s = await this.prisma.story.findFirst({
+            where: { id: storyId, ...PUBLIC_STORY_WHERE },
+            select: { publishedAt: true },
+        });
+        if (!s) return 'chưa công khai (chưa xuất bản hoặc chưa có chương đăng) — cron sẽ đẩy khi đủ điều kiện';
+        if (!s.publishedAt || s.publishedAt < since) {
+            return `publishedAt ngoài ${this.lookbackDays} ngày — cron sẽ KHÔNG đẩy (tăng FB_PROMO_LOOKBACK_DAYS)`;
+        }
+        return null;
     }
 
     /** Đẩy tối đa 20 truyện có bản duyệt, chưa đẩy. Trả số truyện đã gửi. */
@@ -258,21 +279,40 @@ interface Snapshot {
     categories: string[];
 }
 
+export type SnapshotResult = 'saved' | 'saved-memory' | 'skipped-mature' | 'not-found' | 'failed' | 'disabled';
+
 interface StoryRef {
     id: string;
     slug: string;
     snap: Snapshot;
 }
 
-/** Bỏ mọi URL/tên miền trong nội dung do tác giả viết — bài chỉ được có link truyện của YÊU. */
+/**
+ * Bỏ mọi URL/tên miền trong nội dung do tác giả viết — bài chỉ được có link truyện của YÊU.
+ * Xét theo TỪNG TỪ (tách bởi khoảng trắng), chỉ ký tự ASCII và TLD viết thường: chữ tiếng Việt
+ * dính dấu chấm ("đi.Anh", "Hết.Tiếp", "Tp.HCM", "Mr.Bean") không bị coi là tên miền.
+ */
+const OBFUSCATED_TLD = '(?:com|net|org|vn|io|me|xyz|top|info|shop|site|live|fun|bet|app|link|club|online|store|biz|cc|tv|ly|gg|co)';
+const DOMAIN_TOKEN = /^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,24}(?:[/:?#]\S*)?$/;
+
 function stripUrls(s: string): string {
-    return s
-        // chuẩn hoá kiểu né lọc: abc[.]com, abc(.)com, abc[dot]com, abc (chấm) com, abc . com
+    const norm = s
+        // kiểu né lọc: abc[.]com, abc(.)com, abc[dot]com, abc (chấm) com, abc . com
         .replace(/\s*[\[(]\s*(?:\.|dot|chấm|cham)\s*[\])]\s*/gi, '.')
-        .replace(/\s+\.\s+(?=[a-z]{2,}\b)/gi, '.')
-        .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '')
-        // mọi dạng nhãn.nhãn có TLD chữ cái (≥2) — không cần khoảng trắng nên "anh. Truyện" không bị ăn
-        .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b(?:[/:?#]\S*)?/gi, '')
+        .replace(new RegExp(`\\s+\\.\\s+(?=${OBFUSCATED_TLD}\\b)`, 'gi'), '.');
+    return norm
+        .split(/([ \t\n]+)/)
+        .map((tok) => {
+            if (/^[ \t\n]+$/.test(tok)) return tok;
+            if (/^(?:https?:\/\/|www\.)/i.test(tok)) return '';
+            const core = tok.replace(/^[("'“‘]+|[)"'”’.,!?;:…]+$/g, '');
+            const host = core.replace(/^[^.]*@/, '');
+            // phần trước TLD không phân biệt hoa thường, TLD phải viết thường
+            const lowerLabels = host.replace(/^(.*\.)([a-z]{2,24})((?:[/:?#]\S*)?)$/i, (_m, a, tld, rest) =>
+                tld === tld.toLowerCase() ? a.toLowerCase() + tld + rest : host);
+            return DOMAIN_TOKEN.test(lowerLabels) ? tok.replace(core, '') : tok;
+        })
+        .join('')
         .replace(/[ \t]{2,}/g, ' ')
         .trim();
 }
