@@ -107,6 +107,8 @@ export class FacebookPromoService {
             };
             const blocked = nameLinkProblem(snap);
             if (blocked) {
+                // Bỏ cả bản chụp cũ (nếu có) cho khớp thông báo "không tự đăng" gửi admin.
+                await this.dropSnapshot(storyId);
                 await this.block(storyId, snap, blocked);
                 return 'blocked-link';
             }
@@ -321,8 +323,12 @@ export class FacebookPromoService {
     }
 
     private async markDone(id: string): Promise<void> {
-        if (this.redis.isEnabled()) await this.redis.set(`fbpromo:done:${id}`, '1', 45 * 86400);
-        else this.memDone.add(id);
+        if (this.redis.isEnabled()) {
+            await this.redis.set(`fbpromo:done:${id}`, '1', 45 * 86400);
+            await this.redis.del(`fbpromo:blocked:${id}`);
+        } else {
+            this.memDone.add(id);
+        }
     }
 }
 
