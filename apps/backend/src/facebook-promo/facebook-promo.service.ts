@@ -4,6 +4,7 @@ import { StoryMaturity } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { PUBLIC_STORY_WHERE } from '../stories/stories.service';
+import { stripUrls } from './strip-urls';
 
 /**
  * Tự lên lịch bài giới thiệu truyện MỚI ĐƯỢC DUYỆT lên Trang Facebook qua
@@ -285,36 +286,6 @@ interface StoryRef {
     id: string;
     slug: string;
     snap: Snapshot;
-}
-
-/**
- * Bỏ mọi URL/tên miền trong nội dung do tác giả viết — bài chỉ được có link truyện của YÊU.
- * Xét theo TỪNG TỪ (tách bởi khoảng trắng), chỉ ký tự ASCII và TLD viết thường: chữ tiếng Việt
- * dính dấu chấm ("đi.Anh", "Hết.Tiếp", "Tp.HCM", "Mr.Bean") không bị coi là tên miền.
- */
-const OBFUSCATED_TLD = '(?:com|net|org|vn|io|me|xyz|top|info|shop|site|live|fun|bet|app|link|club|online|store|biz|cc|tv|ly|gg|co)';
-const DOMAIN_TOKEN = /^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,24}(?:[/:?#]\S*)?$/;
-
-function stripUrls(s: string): string {
-    const norm = s
-        // kiểu né lọc: abc[.]com, abc(.)com, abc[dot]com, abc (chấm) com, abc . com
-        .replace(/\s*[\[(]\s*(?:\.|dot|chấm|cham)\s*[\])]\s*/gi, '.')
-        .replace(new RegExp(`\\s+\\.\\s+(?=${OBFUSCATED_TLD}\\b)`, 'gi'), '.');
-    return norm
-        .split(/([ \t\n]+)/)
-        .map((tok) => {
-            if (/^[ \t\n]+$/.test(tok)) return tok;
-            if (/^(?:https?:\/\/|www\.)/i.test(tok)) return '';
-            const core = tok.replace(/^[("'“‘]+|[)"'”’.,!?;:…]+$/g, '');
-            const host = core.replace(/^[^.]*@/, '');
-            // phần trước TLD không phân biệt hoa thường, TLD phải viết thường
-            const lowerLabels = host.replace(/^(.*\.)([a-z]{2,24})((?:[/:?#]\S*)?)$/i, (_m, a, tld, rest) =>
-                tld === tld.toLowerCase() ? a.toLowerCase() + tld + rest : host);
-            return DOMAIN_TOKEN.test(lowerLabels) ? tok.replace(core, '') : tok;
-        })
-        .join('')
-        .replace(/[ \t]{2,}/g, ' ')
-        .trim();
 }
 
 function stripHtml(s: string): string {
