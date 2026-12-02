@@ -570,9 +570,10 @@ export class ApprovalsService {
         const publishedChapters = await this.publishStoryChapters(storyId, adminId);
 
         if (isFirstPublish) {
-            // Chụp nội dung admin vừa duyệt để đăng Facebook (tác giả sửa sau không lọt lên Trang).
+            // Chụp nội dung admin vừa duyệt TAY để đăng Facebook (tác giả sửa sau không lọt lên Trang).
+            // Tự duyệt (tác giả tin cậy, adminId = null) KHÔNG lên Trang: chưa có người xem nội dung.
             // Best-effort: tự nuốt lỗi, không làm hỏng việc duyệt.
-            await this.facebookPromo?.snapshotApproved(storyId);
+            if (adminId) await this.facebookPromo?.snapshotApproved(storyId);
             // Fire-and-forget, sau khi đã commit — không bao giờ làm hỏng việc duyệt.
             void this.notificationsService.fanoutAuthorNewStory(storyId);
         }

@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FacebookPromoService } from '../facebook-promo/facebook-promo.service';
 import { CreateStoryDto } from './dto/create-story.dto';
 import { UpdateStoryDto } from './dto/update-story.dto';
 import { StoryQueryDto } from './dto/story-query.dto';
@@ -64,6 +65,8 @@ export class StoriesService {
     private monetization: MonetizationService,
     // Optional: thiếu NotificationsModule thì xuất bản vẫn chạy, chỉ không báo follower.
     @Optional() private notificationsService?: NotificationsService,
+    // Optional: chụp bản truyện admin tự xuất bản để tự đăng Trang Facebook.
+    @Optional() private facebookPromo?: FacebookPromoService,
   ) { }
 
   /**
@@ -74,6 +77,8 @@ export class StoriesService {
   private notifyFirstPublish(storyId: string, wasPublished: boolean, prevPublishedAt: Date | null) {
     if (wasPublished || prevPublishedAt) return;
     void this.notificationsService?.fanoutAuthorNewStory(storyId);
+    // Mọi đường gọi hàm này đều chỉ ADMIN xuất bản → nội dung coi như đã duyệt.
+    void this.facebookPromo?.snapshotApproved(storyId);
   }
 
   // Truyện VIP/FREEMIUM + giá chương mở tự do cho mọi tác giả (tách khỏi

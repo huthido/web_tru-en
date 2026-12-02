@@ -7,9 +7,10 @@ import { SearchModule } from '../search/search.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { MonetizationModule } from '../monetization/monetization.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { FacebookPromoModule } from '../facebook-promo/facebook-promo.module';
 
 @Module({
-  imports: [PrismaModule, CloudinaryModule, forwardRef(() => SearchModule), WalletModule, MonetizationModule, NotificationsModule],
+  imports: [PrismaModule, CloudinaryModule, forwardRef(() => SearchModule), WalletModule, MonetizationModule, NotificationsModule, FacebookPromoModule],
   controllers: [StoriesController],
   providers: [StoriesService],
   exports: [StoriesService],

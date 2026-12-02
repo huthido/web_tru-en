@@ -233,6 +233,8 @@ services:
       FB_PROMO_PAGE: ${FB_PROMO_PAGE:-}
       FB_PROMO_MAX_PER_DAY: ${FB_PROMO_MAX_PER_DAY:-}
       FB_PROMO_MIN_GAP_HOURS: ${FB_PROMO_MIN_GAP_HOURS:-}
+      FB_PROMO_LOOKBACK_DAYS: ${FB_PROMO_LOOKBACK_DAYS:-}
+      FB_PROMO_IMAGE_HOSTS: ${FB_PROMO_IMAGE_HOSTS:-}
       # Khoá chung để request SSR của frontend không bị giới hạn theo IP
       # container (Coolify tự sinh SERVICE_PASSWORD_*; trống = tắt, như cũ).
       INTERNAL_API_SECRET: ${SERVICE_PASSWORD_64_INTERNALAPI:-}

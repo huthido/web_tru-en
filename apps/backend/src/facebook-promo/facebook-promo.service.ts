@@ -92,10 +92,20 @@ export class FacebookPromoService {
             };
             const raw = JSON.stringify(snap);
             if (this.redis.isEnabled()) {
-                await this.redis.set(`fbpromo:snap:${storyId}`, raw, (this.lookbackDays + 7) * 86400);
+                const key = `fbpromo:snap:${storyId}`;
+                await this.redis.set(key, raw, (this.lookbackDays + 7) * 86400);
+                // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
+                if ((await this.redis.get(key)) !== raw) {
+                    this.logger.error(
+                        `FB promo: KHÔNG lưu được bản duyệt của truyện ${storyId} — truyện sẽ không lên Facebook. ` +
+                        `Chụp lại: node dist/scripts/fb-promo-snapshot.js ${storyId}`,
+                    );
+                    return;
+                }
             } else {
                 this.memSnap.set(storyId, raw);
             }
+            this.logger.log(`FB promo: đã lưu bản duyệt của truyện ${storyId}, chờ có chương công khai để lên lịch.`);
         } catch (e: any) {
             this.logger.warn(`FB promo: không lưu được bản duyệt của truyện ${storyId}: ${e?.message ?? e}`);
         }
@@ -223,7 +233,8 @@ export class FacebookPromoService {
         if (!raw) return null;
         try {
             return JSON.parse(raw) as Snapshot;
-        } catch {
+        } catch (e: any) {
+            this.logger.warn(`FB promo: bản duyệt của truyện ${id} hỏng (${e?.message ?? e}) — bỏ qua.`);
             return null;
         }
     }
@@ -256,8 +267,12 @@ interface StoryRef {
 /** Bỏ mọi URL/tên miền trong nội dung do tác giả viết — bài chỉ được có link truyện của YÊU. */
 function stripUrls(s: string): string {
     return s
+        // chuẩn hoá kiểu né lọc: abc[.]com, abc(.)com, abc[dot]com, abc (chấm) com, abc . com
+        .replace(/\s*[\[(]\s*(?:\.|dot|chấm|cham)\s*[\])]\s*/gi, '.')
+        .replace(/\s+\.\s+(?=[a-z]{2,}\b)/gi, '.')
         .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '')
-        .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|vn|io|me|xyz|top|info|link|site|online|club|app|ly|gg|co)\b\S*/gi, '')
+        // mọi dạng nhãn.nhãn có TLD chữ cái (≥2) — không cần khoảng trắng nên "anh. Truyện" không bị ăn
+        .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b(?:[/:?#]\S*)?/gi, '')
         .replace(/[ \t]{2,}/g, ' ')
         .trim();
 }
