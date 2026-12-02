@@ -14,6 +14,7 @@ import { ReviewApprovalDto } from './dto/review-approval.dto';
 import { ApprovalType, ApprovalStatus, UserRole, StoryStatus, NotificationType } from '@prisma/client';
 import { getPaginationParams, createPaginatedResult } from '../common/utils/pagination.util';
 import { TtsService } from '../tts/tts.service';
+import { FacebookPromoService } from '../facebook-promo/facebook-promo.service';
 
 /**
  * Tác giả có từng này truyện được admin duyệt TAY thì thành "tác giả tin cậy":
@@ -35,6 +36,7 @@ export class ApprovalsService {
         private notificationsService: NotificationsService,
         // Optional: thiếu TtsModule thì duyệt truyện vẫn chạy bình thường.
         @Optional() private ttsService?: TtsService,
+        @Optional() private facebookPromo?: FacebookPromoService,
     ) { }
 
     async createRequest(
@@ -568,6 +570,9 @@ export class ApprovalsService {
         const publishedChapters = await this.publishStoryChapters(storyId, adminId);
 
         if (isFirstPublish) {
+            // Chụp nội dung admin vừa duyệt để đăng Facebook (tác giả sửa sau không lọt lên Trang).
+            // Best-effort: tự nuốt lỗi, không làm hỏng việc duyệt.
+            await this.facebookPromo?.snapshotApproved(storyId);
             // Fire-and-forget, sau khi đã commit — không bao giờ làm hỏng việc duyệt.
             void this.notificationsService.fanoutAuthorNewStory(storyId);
         }

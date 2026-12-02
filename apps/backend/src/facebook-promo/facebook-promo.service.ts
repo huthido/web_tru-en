@@ -10,10 +10,16 @@ import { PUBLIC_STORY_WHERE } from '../stories/stories.service';
  * Meta Page Manager (D:\code\python\meta-page-manager, tool MCP `push_content`
  * với `auto_schedule: true`).
  *
- * - Cron 10 phút: lấy truyện công khai (PUBLIC_STORY_WHERE — có ≥1 chương đăng),
- *   maturity ALL (truyện 18+ không quảng bá lên Facebook), publishedAt trong
- *   FB_PROMO_LOOKBACK_DAYS ngày và sau mốc bắt đầu (lần chạy đầu = lúc bật,
- *   không đẩy cả kho cũ; muốn đẩy lùi thì đặt FB_PROMO_SINCE).
+ * - Lúc admin duyệt truyện LẦN ĐẦU, ApprovalsService gọi snapshotApproved(): chụp
+ *   tên/mô tả/ảnh bìa đúng bản admin đã duyệt vào Redis (`fbpromo:snap:<id>`).
+ *   Bài Facebook chỉ dùng bản chụp này — tác giả sửa truyện sau khi duyệt
+ *   (PATCH /stories không cần duyệt lại) KHÔNG lọt lên Trang chính thức.
+ *   Truyện duyệt trước khi bật tính năng không có bản chụp → không bị đẩy.
+ * - Cron 10 phút: truyện có bản chụp, đã công khai (PUBLIC_STORY_WHERE — có ≥1
+ *   chương đăng), maturity ALL (18+ không lên Facebook), publishedAt trong
+ *   FB_PROMO_LOOKBACK_DAYS ngày.
+ * - Mô tả bị bỏ mọi URL; ảnh bìa chỉ gửi khi thuộc FB_PROMO_IMAGE_HOSTS
+ *   (mặc định cdn.yeuyeu.net) — tránh tác giả đưa ảnh/host tuỳ ý lên Trang.
  * - Page Manager tự xếp giờ: tối đa FB_PROMO_MAX_PER_DAY bài/ngày, cách nhau
  *   ≥ FB_PROMO_MIN_GAP_HOURS giờ, và giãn lại cả hàng đợi khi nhiều truyện
  *   được duyệt cùng lúc. external_id = `story-<id>` nên đẩy lại không tạo trùng.
@@ -26,7 +32,7 @@ export class FacebookPromoService {
     private readonly logger = new Logger(FacebookPromoService.name);
     private running = false;
     private memDone = new Set<string>(); // khi không có Redis (dev)
-    private memStart: string | null = null;
+    private memSnap = new Map<string, string>();
 
     private readonly url = (process.env.FB_PROMO_MCP_URL || '').trim();
     private readonly key = (process.env.FB_PROMO_API_KEY || '').trim();
@@ -36,6 +42,8 @@ export class FacebookPromoService {
     private readonly maxPerDay = Number(process.env.FB_PROMO_MAX_PER_DAY || 3);
     private readonly minGapHours = Number(process.env.FB_PROMO_MIN_GAP_HOURS || 3);
     private readonly lookbackDays = Number(process.env.FB_PROMO_LOOKBACK_DAYS || 7);
+    private readonly imageHosts = (process.env.FB_PROMO_IMAGE_HOSTS || 'cdn.yeuyeu.net')
+        .split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 
     constructor(
         private readonly prisma: PrismaService,
@@ -59,30 +67,62 @@ export class FacebookPromoService {
         }
     }
 
-    /** Đẩy tối đa 20 truyện mới chưa đẩy. Trả số truyện đã gửi. */
+    /**
+     * Gọi lúc admin duyệt truyện lần đầu: lưu bản nội dung admin đã duyệt.
+     * Best-effort — không bao giờ làm hỏng việc duyệt.
+     */
+    async snapshotApproved(storyId: string): Promise<void> {
+        if (!this.isEnabled()) return;
+        try {
+            const s = await this.prisma.story.findUnique({
+                where: { id: storyId },
+                select: {
+                    title: true, description: true, coverImage: true, authorName: true, maturity: true,
+                    author: { select: { displayName: true, username: true } },
+                    storyCategories: { select: { category: { select: { name: true } } } },
+                },
+            });
+            if (!s || s.maturity !== StoryMaturity.ALL) return;
+            const snap: Snapshot = {
+                title: s.title,
+                description: s.description || '',
+                coverImage: s.coverImage || '',
+                author: s.authorName || s.author?.displayName || s.author?.username || '',
+                categories: s.storyCategories.map((c) => c.category?.name).filter(Boolean).slice(0, 4) as string[],
+            };
+            const raw = JSON.stringify(snap);
+            if (this.redis.isEnabled()) {
+                await this.redis.set(`fbpromo:snap:${storyId}`, raw, (this.lookbackDays + 7) * 86400);
+            } else {
+                this.memSnap.set(storyId, raw);
+            }
+        } catch (e: any) {
+            this.logger.warn(`FB promo: không lưu được bản duyệt của truyện ${storyId}: ${e?.message ?? e}`);
+        }
+    }
+
+    /** Đẩy tối đa 20 truyện có bản duyệt, chưa đẩy. Trả số truyện đã gửi. */
     async syncNewStories(): Promise<number> {
-        const start = await this.startMark();
-        const lookback = new Date(Date.now() - this.lookbackDays * 86400_000);
-        const since = start > lookback ? start : lookback;
-        const stories = await this.prisma.story.findMany({
-            where: {
-                ...PUBLIC_STORY_WHERE,
-                maturity: StoryMaturity.ALL,
-                publishedAt: { gte: since },
-            },
-            orderBy: { publishedAt: 'asc' },
-            take: 100,
-            select: {
-                id: true, title: true, slug: true, description: true, coverImage: true,
-                authorName: true, accessType: true,
-                author: { select: { displayName: true, username: true } },
-                storyCategories: { select: { category: { select: { name: true } } } },
-            },
-        });
-        const todo: typeof stories = [];
-        for (const s of stories) {
-            if (!(await this.isDone(s.id))) todo.push(s);
-            if (todo.length >= 20) break;
+        const since = new Date(Date.now() - this.lookbackDays * 86400_000);
+        const todo: StoryRef[] = [];
+        // Phân trang tới khi gom đủ 20 — truyện đã đẩy không chiếm chỗ của truyện mới.
+        let cursor: { id: string } | undefined;
+        for (let pageNo = 0; pageNo < 50 && todo.length < 20; pageNo++) {
+            const batch = await this.prisma.story.findMany({
+                where: { ...PUBLIC_STORY_WHERE, maturity: StoryMaturity.ALL, publishedAt: { gte: since } },
+                orderBy: [{ publishedAt: 'asc' }, { id: 'asc' }],
+                take: 100,
+                ...(cursor ? { cursor, skip: 1 } : {}),
+                select: { id: true, slug: true },
+            });
+            for (const s of batch) {
+                if (todo.length >= 20) break;
+                if (await this.isDone(s.id)) continue;
+                const snap = await this.getSnapshot(s.id);
+                if (snap) todo.push({ id: s.id, slug: s.slug, snap });
+            }
+            if (batch.length < 100) break;
+            cursor = { id: batch[batch.length - 1].id };
         }
         if (!todo.length) return 0;
 
@@ -115,27 +155,36 @@ export class FacebookPromoService {
         return todo.length;
     }
 
-    private toItem(s: any) {
+    private toItem(s: StoryRef) {
+        const { snap } = s;
         const link = `${this.siteUrl}/truyen/${s.slug}`;
-        const author = s.authorName || s.author?.displayName || s.author?.username || '';
-        const cats = (s.storyCategories ?? []).map((c: any) => c.category?.name).filter(Boolean).slice(0, 4);
-        const desc = excerpt(stripHtml(s.description || ''), 450);
+        const desc = excerpt(stripUrls(stripHtml(snap.description)), 450);
         const lines = [
-            `📖 Truyện mới trên YÊU: ${s.title}`,
-            author ? `✍️ Tác giả: ${author}` : '',
-            cats.length ? `🏷️ Thể loại: ${cats.join(', ')}` : '',
+            `📖 Truyện mới trên YÊU: ${stripUrls(snap.title)}`,
+            snap.author ? `✍️ Tác giả: ${stripUrls(snap.author)}` : '',
+            snap.categories.length ? `🏷️ Thể loại: ${snap.categories.join(', ')}` : '',
             desc ? `\n${desc}` : '',
             `\n👉 Đọc ngay: ${link}`,
         ].filter(Boolean);
         const item: Record<string, unknown> = {
             external_id: `story-${s.id}`,
-            title: noBrackets(s.title).slice(0, 120),
+            title: noBrackets(snap.title).slice(0, 120),
             // Page Manager chặn duyệt bài có [NGOẶC VUÔNG] (chỗ cần điền) — tên/mô tả truyện hay có "[Hoàn]".
             message: noBrackets(lines.join('\n')),
             link,
         };
-        if (s.coverImage && /^https?:\/\//.test(s.coverImage)) item.image_urls = [s.coverImage];
+        if (this.trustedImage(snap.coverImage)) item.image_urls = [snap.coverImage];
         return item;
+    }
+
+    private trustedImage(url: string): boolean {
+        try {
+            const u = new URL(url);
+            return u.protocol === 'https:' && !u.username && !u.password && !u.port
+                && this.imageHosts.includes(u.hostname.toLowerCase());
+        } catch {
+            return false;
+        }
     }
 
     private async callTool(name: string, args: Record<string, unknown>): Promise<any> {
@@ -152,25 +201,31 @@ export class FacebookPromoService {
         });
         const text = await res.text();
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
-        const data = JSON.parse(text);
+        const ct = res.headers.get('content-type') || '';
+        let data: any;
+        try {
+            data = JSON.parse(text);
+        } catch {
+            throw new Error(`Page Manager (${this.url}) trả phản hồi không phải JSON (ct=${ct}): ${text.slice(0, 300)}`);
+        }
         if (data.error) throw new Error(`JSON-RPC: ${JSON.stringify(data.error).slice(0, 300)}`);
         const content = data.result?.content?.[0]?.text ?? '';
         if (data.result?.isError) throw new Error(content.slice(0, 500));
-        return JSON.parse(content);
+        try {
+            return JSON.parse(content);
+        } catch {
+            throw new Error(`Kết quả tool ${name} không phải JSON: ${String(content).slice(0, 300)}`);
+        }
     }
 
-    private async startMark(): Promise<Date> {
-        const env = process.env.FB_PROMO_SINCE;
-        if (env && !isNaN(Date.parse(env))) return new Date(env);
-        if (this.redis.isEnabled()) {
-            const v = await this.redis.get('fbpromo:start');
-            if (v) return new Date(v);
-            const now = new Date().toISOString();
-            await this.redis.set('fbpromo:start', now);
-            return new Date(now);
+    private async getSnapshot(id: string): Promise<Snapshot | null> {
+        const raw = this.redis.isEnabled() ? await this.redis.get(`fbpromo:snap:${id}`) : this.memSnap.get(id) ?? null;
+        if (!raw) return null;
+        try {
+            return JSON.parse(raw) as Snapshot;
+        } catch {
+            return null;
         }
-        this.memStart ??= new Date().toISOString();
-        return new Date(this.memStart);
     }
 
     private async isDone(id: string): Promise<boolean> {
@@ -182,6 +237,29 @@ export class FacebookPromoService {
         if (this.redis.isEnabled()) await this.redis.set(`fbpromo:done:${id}`, '1', 45 * 86400);
         else this.memDone.add(id);
     }
+}
+
+interface Snapshot {
+    title: string;
+    description: string;
+    coverImage: string;
+    author: string;
+    categories: string[];
+}
+
+interface StoryRef {
+    id: string;
+    slug: string;
+    snap: Snapshot;
+}
+
+/** Bỏ mọi URL/tên miền trong nội dung do tác giả viết — bài chỉ được có link truyện của YÊU. */
+function stripUrls(s: string): string {
+    return s
+        .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '')
+        .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|vn|io|me|xyz|top|info|link|site|online|club|app|ly|gg|co)\b\S*/gi, '')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
 }
 
 function stripHtml(s: string): string {
