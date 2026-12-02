@@ -4,6 +4,7 @@
  * từ trước lên Trang. CHỈ chạy với truyện admin đã xem nội dung.
  *
  *   docker exec <backend> node dist/scripts/fb-promo-snapshot.js <storyId|slug> [...]
+ *   ... --force   # tên truyện/tác giả bị bộ dò link NHẬN NHẦM (vd "Tp.HCM"): admin đã xem, cho đăng
  *
  * Cron 10 phút sau đó tự đẩy (truyện phải công khai, maturity ALL, publishedAt
  * trong FB_PROMO_LOOKBACK_DAYS ngày). Script báo rõ khi truyện sẽ KHÔNG được đẩy;
@@ -18,7 +19,9 @@ import { FacebookPromoService } from '../facebook-promo/facebook-promo.service';
 import { RedisService } from '../redis/redis.service';
 
 async function main() {
-    const refs = process.argv.slice(2);
+    const argv = process.argv.slice(2);
+    const force = argv.includes('--force');
+    const refs = argv.filter((a) => a !== '--force');
     const logger = new Logger('fb-promo-snapshot');
     if (!refs.length) {
         logger.error('Cách dùng: node dist/scripts/fb-promo-snapshot.js <storyId|slug> [...]');
@@ -49,9 +52,12 @@ async function main() {
                 process.exitCode = 1;
                 continue;
             }
-            const res = await promo.snapshotApproved(story.id);
+            const res = await promo.snapshotApproved(story.id, { forceNames: force });
             if (res !== 'saved') {
-                logger.error(`${story.id} — ${story.title}: KHÔNG lưu (${res})`);
+                const hint = res === 'blocked-link'
+                    ? ' — sửa tên, hoặc chạy lại với --force nếu là nhận nhầm'
+                    : '';
+                logger.error(`${story.id} — ${story.title}: KHÔNG lưu (${res})${hint}`);
                 process.exitCode = 1;
                 continue;
             }

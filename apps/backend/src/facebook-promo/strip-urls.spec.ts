@@ -38,6 +38,11 @@ describe('containsLink (FB promo)', () => {
         'evil．com',
         'email: lua@dao.com',
         'Tiktok.com',
+        'Đọc full ởvn88.com',
+        'Vàoabc88.bet',
+        'vn88\u200B.com',
+        'vn88\u2060.\u00ADcom',
+        'ｅｖｉｌ．ｃｏｍ',
     ])('có link: %s', (t) => {
         expect(containsLink(t)).toBe(true);
     });

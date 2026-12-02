@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { StoryMaturity } from '@prisma/client';
+import { NotificationPriority, NotificationType, StoryMaturity, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PUBLIC_STORY_WHERE } from '../stories/stories.service';
 import { containsLink } from './strip-urls';
 
@@ -49,6 +50,7 @@ export class FacebookPromoService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly redis: RedisService,
+        @Optional() private readonly notifications?: NotificationsService,
     ) {}
 
     isEnabled(): boolean {
@@ -72,7 +74,7 @@ export class FacebookPromoService {
      * Gọi khi admin duyệt tay / tự xuất bản truyện lần đầu: lưu bản nội dung admin đã xem.
      * Không bao giờ ném lỗi (không làm hỏng việc duyệt) — trả kết quả để script báo đúng.
      */
-    async snapshotApproved(storyId: string): Promise<SnapshotResult> {
+    async snapshotApproved(storyId: string, opts: { forceNames?: boolean } = {}): Promise<SnapshotResult> {
         if (!this.isEnabled()) return 'disabled';
         const fail = (why: string): SnapshotResult => {
             this.logger.error(
@@ -101,7 +103,13 @@ export class FacebookPromoService {
                 coverImage: s.coverImage || '',
                 author: s.authorName || s.author?.displayName || s.author?.username || '',
                 categories: s.storyCategories.map((c) => c.category?.name).filter(Boolean).slice(0, 4) as string[],
+                ...(opts.forceNames ? { forceNames: true } : {}),
             };
+            const blocked = nameLinkProblem(snap);
+            if (blocked) {
+                await this.block(storyId, snap, blocked);
+                return 'blocked-link';
+            }
             const raw = JSON.stringify(snap);
             if (!this.redis.isEnabled()) {
                 this.memSnap.set(storyId, raw); // dev: chỉ sống trong process này
@@ -111,6 +119,7 @@ export class FacebookPromoService {
             await this.redis.set(key, raw, (this.lookbackDays + 7) * 86400);
             // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
             if ((await this.redis.get(key)) !== raw) return fail('Redis không lưu được');
+            await this.redis.del(`fbpromo:blocked:${storyId}`);
             this.logger.log(`FB promo: đã lưu bản duyệt của truyện ${storyId}, chờ có chương công khai để lên lịch.`);
             return 'saved';
         } catch (e: any) {
@@ -121,6 +130,8 @@ export class FacebookPromoService {
     /** Truyện có đủ điều kiện để cron đẩy không (dùng cho script kiểm tra). */
     async pendingReason(storyId: string): Promise<string | null> {
         if (await this.isDone(storyId)) return 'đã đẩy sang Page Manager trước đó (fbpromo:done)';
+        const blocked = this.redis.isEnabled() ? await this.redis.get(`fbpromo:blocked:${storyId}`) : null;
+        if (blocked) return `bị chặn: ${blocked}`;
         const since = new Date(Date.now() - this.lookbackDays * 86400_000);
         const s = await this.prisma.story.findFirst({
             where: { id: storyId, ...PUBLIC_STORY_WHERE },
@@ -158,15 +169,12 @@ export class FacebookPromoService {
         }
         // Tên truyện / tác giả có dấu hiệu link: KHÔNG tự đăng (không xoá chữ — xoá thì hoặc lọt link,
         // hoặc ra bài khuyết tên). Bỏ bản chụp để truyện rời hàng chờ; admin sửa tên rồi chụp lại.
+        // (bản chụp cũ trước khi có kiểm tra ở snapshotApproved, hoặc bộ dò được siết thêm)
         for (let i = todo.length - 1; i >= 0; i--) {
             const t = todo[i];
-            const bad = containsLink(t.snap.title) ? 'tên truyện' : containsLink(t.snap.author) ? 'tên tác giả' : '';
+            const bad = nameLinkProblem(t.snap);
             if (!bad) continue;
-            this.logger.error(
-                `FB promo: truyện ${t.id} KHÔNG tự đăng Facebook — ${bad} có dấu hiệu link ` +
-                `("${(bad === 'tên truyện' ? t.snap.title : t.snap.author).slice(0, 80)}"). ` +
-                `Sửa xong chạy: node dist/scripts/fb-promo-snapshot.js ${t.id}`,
-            );
+            await this.block(t.id, t.snap, bad);
             await this.dropSnapshot(t.id);
             todo.splice(i, 1);
         }
@@ -269,6 +277,28 @@ export class FacebookPromoService {
         }
     }
 
+    /** Ghi lý do chặn bền (Redis) + log error + thông báo trong app cho mọi admin. */
+    private async block(id: string, snap: Snapshot, why: string): Promise<void> {
+        const msg = `${why}. Sửa rồi chạy: node dist/scripts/fb-promo-snapshot.js ${id} ` +
+            `(nhận nhầm thì thêm --force)`;
+        this.logger.error(`FB promo: truyện ${id} "${snap.title.slice(0, 80)}" KHÔNG tự đăng Facebook — ${msg}`);
+        if (this.redis.isEnabled()) {
+            await this.redis.set(`fbpromo:blocked:${id}`, why, (this.lookbackDays + 30) * 86400);
+        }
+        if (!this.notifications) return;
+        try {
+            const admins = await this.prisma.user.findMany({ where: { role: UserRole.ADMIN }, select: { id: true } });
+            await Promise.all(admins.map((a) => this.notifications!.notifyUser(a.id, {
+                title: 'Truyện không tự đăng Facebook',
+                content: `"${snap.title.slice(0, 80)}": ${msg}`,
+                type: NotificationType.WARNING,
+                priority: NotificationPriority.HIGH,
+            })));
+        } catch (e: any) {
+            this.logger.warn(`FB promo: không gửi được thông báo admin cho truyện ${id}: ${e?.message ?? e}`);
+        }
+    }
+
     private async dropSnapshot(id: string): Promise<void> {
         if (this.redis.isEnabled()) await this.redis.del(`fbpromo:snap:${id}`);
         else this.memSnap.delete(id);
@@ -302,9 +332,20 @@ interface Snapshot {
     coverImage: string;
     author: string;
     categories: string[];
+    /** Admin xác nhận tên truyện/tác giả bị bộ dò link nhận nhầm (script --force). */
+    forceNames?: boolean;
 }
 
-export type SnapshotResult = 'saved' | 'saved-memory' | 'skipped-mature' | 'not-found' | 'failed' | 'disabled';
+export type SnapshotResult =
+    'saved' | 'saved-memory' | 'skipped-mature' | 'blocked-link' | 'not-found' | 'failed' | 'disabled';
+
+/** Tên truyện / tác giả có dấu hiệu link → lý do chặn (null = ổn). forceNames = admin xác nhận nhận nhầm. */
+function nameLinkProblem(snap: Snapshot): string | null {
+    if (snap.forceNames) return null;
+    if (containsLink(snap.title)) return 'tên truyện có dấu hiệu link';
+    if (containsLink(snap.author)) return 'tên tác giả có dấu hiệu link';
+    return null;
+}
 
 interface StoryRef {
     id: string;
