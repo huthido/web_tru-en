@@ -71,6 +71,13 @@ export const StoriesApi = {
     topRated: homepageList('top-rated'),
     mostLiked: homepageList('most-liked'),
 
+    /** "Dành cho bạn": gợi ý theo lịch sử đọc (cần đăng nhập). */
+    async forYou(limit = 15): Promise<Story[]> {
+        const res = await apiClient.get(`/stories/recommended?limit=${limit}`);
+        const data = unwrap<Story[]>(res);
+        return Array.isArray(data) ? data : [];
+    },
+
     async getAccess(slug: string): Promise<StoryAccessInfo> {
         const res = await apiClient.get(`/stories/${slug}/access`);
         return unwrap<StoryAccessInfo>(res);

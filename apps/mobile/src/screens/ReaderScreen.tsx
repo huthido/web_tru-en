@@ -26,6 +26,11 @@ import { useBuyChapter, useBuyStory, useChapter, useChapters } from '@/lib/hooks
 import { useChapterProgress, useSaveProgress } from '@/lib/hooks/library';
 import { describeError } from '@/lib/error';
 import { ErrorView, Loading } from '@/components/ui';
+import { ChapterAudioBar } from '@/components/ChapterAudioBar';
+import { ChapterCommentsSheet } from '@/components/ChapterCommentsSheet';
+import { useAuth } from '@/contexts/auth-context';
+import { StatisticsApi } from '@/lib/api/statistics.service';
+import { DEFAULT_READER_PREFS, readerPrefsStorage, type ReaderPrefs } from '@/lib/reader-prefs';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Reader'>;
 
@@ -38,7 +43,7 @@ const SAVE_DEBOUNCE_MS = 1500;
 export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
-    const { storySlug, chapterSlug } = route.params;
+    const { storySlug, chapterSlug, autoPlay } = route.params;
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
 
@@ -50,9 +55,28 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
     const buyChapter = useBuyChapter(storySlug, chapterSlug);
     const buyStory = useBuyStory(storySlug);
 
-    const [readerFontSize, setReaderFontSize] = useState(18);
-    const [themeKey, setThemeKey] = useState<ReaderThemeKey>('light');
+    const { user } = useAuth();
+    const [prefs, setPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
+    const prefsLoaded = useRef(false);
+    const readerFontSize = prefs.fontSize;
+    const themeKey: ReaderThemeKey = prefs.theme;
+    const setReaderFontSize = (fn: (v: number) => number) => updatePrefs({ fontSize: fn(prefs.fontSize) });
+    const setThemeKey = (t: ReaderThemeKey) => updatePrefs({ theme: t });
+    const updatePrefs = (patch: Partial<ReaderPrefs>) => {
+        const next = { ...prefs, ...patch };
+        setPrefs(next);
+        readerPrefsStorage.save(next);
+    };
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [commentsOpen, setCommentsOpen] = useState(false);
+
+    // Nạp cài đặt đọc đã lưu (cỡ chữ, giãn dòng, nền, tự chuyển chương).
+    useEffect(() => {
+        readerPrefsStorage.load().then((p) => {
+            prefsLoaded.current = true;
+            setPrefs(p);
+        });
+    }, []);
     const theme = readerThemes[themeKey];
 
     const scrollRef = useRef<ScrollView>(null);
@@ -64,6 +88,15 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
     const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const isLocked = !!chapter.data?.isLocked;
+
+    // Ghi lượt đọc thật sau 3 giây (bỏ chương khoá + chính tác giả/admin).
+    const storyAuthorId = chapter.data?.story?.authorId;
+    const isOwner = !!user && (user.role === 'ADMIN' || user.id === storyAuthorId);
+    useEffect(() => {
+        if (!chapterId || isLocked || isOwner) return;
+        const t = setTimeout(() => StatisticsApi.recordView({ chapterId }), 3000);
+        return () => clearTimeout(t);
+    }, [chapterId, isLocked, isOwner]);
 
     const blocks = useMemo(
         () => htmlToBlocks(chapter.data?.content),
@@ -137,8 +170,8 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
         [flushSave],
     );
 
-    const goToChapter = (slug: string) =>
-        navigation.replace('Reader', { storySlug, chapterSlug: slug });
+    const goToChapter = (slug: string, play?: boolean) =>
+        navigation.replace('Reader', { storySlug, chapterSlug: slug, autoPlay: play });
 
     const onUnlock = async () => {
         if (!chapter.data) return;
@@ -210,10 +243,26 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                 <Text numberOfLines={1} style={[styles.headerTitle, { color: theme.text }]}>
                     {c.title}
                 </Text>
+                <Pressable hitSlop={8} onPress={() => setCommentsOpen(true)}>
+                    <Ionicons name="chatbubble-ellipses-outline" size={22} color={theme.text} />
+                </Pressable>
                 <Pressable hitSlop={8} onPress={() => setSettingsOpen(true)}>
                     <Ionicons name="text" size={22} color={theme.text} />
                 </Pressable>
             </View>
+
+            {!isLocked ? (
+                <ChapterAudioBar
+                    chapterId={c.id}
+                    authorAudioUrl={c.audioUrl}
+                    canGenerate={isOwner}
+                    autoPlay={!!autoPlay}
+                    background={prefs.backgroundAudio}
+                    onEnded={() => {
+                        if (prefs.autoNext && nextChapter) goToChapter(nextChapter.slug, true);
+                    }}
+                />
+            ) : null}
 
             <ScrollView
                 ref={scrollRef}
@@ -246,7 +295,7 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                             key={i}
                             style={{
                                 fontSize: readerFontSize,
-                                lineHeight: readerFontSize * 1.7,
+                                lineHeight: readerFontSize * prefs.lineHeight,
                                 color: theme.text,
                                 marginBottom: spacing.md,
                             }}
@@ -335,6 +384,12 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                 )}
             </ScrollView>
 
+            <ChapterCommentsSheet
+                visible={commentsOpen}
+                chapterId={c.id}
+                onClose={() => setCommentsOpen(false)}
+            />
+
             {/* Reading settings */}
             <Modal
                 visible={settingsOpen}
@@ -366,6 +421,38 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                                 <Text style={styles.fontBtnLarge}>A</Text>
                             </Pressable>
                         </View>
+
+                        <Text style={styles.sheetLabel}>Giãn dòng</Text>
+                        <View style={styles.fontRow}>
+                            {[1.4, 1.7, 2.0].map((lh) => (
+                                <Pressable
+                                    key={lh}
+                                    style={[styles.fontBtn, prefs.lineHeight === lh && styles.themeSwatchActive, { borderWidth: 2, borderColor: prefs.lineHeight === lh ? colors.primary : 'transparent' }]}
+                                    onPress={() => updatePrefs({ lineHeight: lh })}
+                                >
+                                    <Text style={styles.fontBtnSmall}>{lh === 1.4 ? 'Gọn' : lh === 1.7 ? 'Vừa' : 'Thoáng'}</Text>
+                                </Pressable>
+                            ))}
+                        </View>
+
+                        <Text style={styles.sheetLabel}>Audio</Text>
+                        <Pressable
+                            style={[styles.fontBtn, { borderWidth: 2, borderColor: prefs.autoNext ? colors.primary : 'transparent' }]}
+                            onPress={() => updatePrefs({ autoNext: !prefs.autoNext })}
+                        >
+                            <Text style={styles.fontBtnSmall}>
+                                {prefs.autoNext ? 'Tự chuyển chương khi nghe xong: BẬT' : 'Tự chuyển chương khi nghe xong: TẮT'}
+                            </Text>
+                        </Pressable>
+
+                        <Pressable
+                            style={[styles.fontBtn, { marginTop: spacing.sm, borderWidth: 2, borderColor: prefs.backgroundAudio ? colors.primary : 'transparent' }]}
+                            onPress={() => updatePrefs({ backgroundAudio: !prefs.backgroundAudio })}
+                        >
+                            <Text style={styles.fontBtnSmall}>
+                                {prefs.backgroundAudio ? 'Nghe nền khi tắt màn hình: BẬT' : 'Nghe nền khi tắt màn hình: TẮT'}
+                            </Text>
+                        </Pressable>
 
                         <Text style={styles.sheetLabel}>Nền</Text>
                         <View style={styles.themeRow}>

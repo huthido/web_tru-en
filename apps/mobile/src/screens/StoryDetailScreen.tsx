@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Linking,
     FlatList,
     Modal,
     Pressable,
@@ -30,6 +31,11 @@ import { EmptyView, ErrorView, Loading, Stars } from '@/components/ui';
 import { StoryCover } from '@/components/StoryCover';
 import { AdBanner } from '@/components/AdBanner';
 import { QuickFollowAuthorButton } from '@/components/QuickFollowAuthorButton';
+import { PromoteStoryModal } from '@/components/PromoteStoryModal';
+import { useAuth } from '@/contexts/auth-context';
+import { StatisticsApi } from '@/lib/api/statistics.service';
+import { PromotionsApi } from '@/lib/api/promotions.service';
+import { useQuery } from '@tanstack/react-query';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StoryDetail'>;
 
@@ -76,6 +82,25 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     const liked = useStoryLiked(storyId);
     const toggleFollow = useToggleFollow(storyId ?? '');
     const toggleLike = useToggleLike(storyId ?? '', slug);
+
+    const { user: authUser, isAuthenticated } = useAuth();
+    const [promoteOpen, setPromoteOpen] = useState(false);
+    const promoInfo = useQuery({
+        queryKey: ['promotion-info', storyId],
+        queryFn: () => PromotionsApi.getInfo(storyId!),
+        enabled: !!storyId,
+        staleTime: 5 * 60_000,
+    });
+    const canPromote = !!promoInfo.data?.enabled && !!promoInfo.data?.eligible && isAuthenticated;
+
+    // Ghi lượt xem thật sau 3 giây (bỏ chính tác giả/admin).
+    const viewAuthorId = story.data?.author?.id ?? story.data?.authorId;
+    useEffect(() => {
+        if (!storyId) return;
+        if (authUser && (authUser.role === 'ADMIN' || authUser.id === viewAuthorId)) return;
+        const t = setTimeout(() => StatisticsApi.recordView({ storyId }), 3000);
+        return () => clearTimeout(t);
+    }, [storyId, authUser, viewAuthorId]);
 
     const [descExpanded, setDescExpanded] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -245,6 +270,22 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                     </Text>
                 </Pressable>
             </View>
+
+            <Pressable
+                style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]}
+                onPress={() => Linking.openURL('https://yeuyeu.net/lien-he-quang-cao')}
+            >
+                <Ionicons name="business-outline" size={18} color={colors.primary} />
+                <Text style={styles.actionText}>Tài trợ truyện (doanh nghiệp)</Text>
+            </Pressable>
+
+            {canPromote ? (
+                <Pressable style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]} onPress={() => setPromoteOpen(true)}>
+                    <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
+                    <Text style={styles.actionText}>Quảng bá truyện này</Text>
+                </Pressable>
+            ) : null}
+            <PromoteStoryModal visible={promoteOpen} storyId={storyId} onClose={() => setPromoteOpen(false)} />
 
             {firstChapter ? (
                 <Pressable

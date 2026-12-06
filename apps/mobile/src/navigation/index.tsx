@@ -14,6 +14,7 @@ import { LibraryScreen } from '@/screens/LibraryScreen';
 import { BugReportScreen } from '@/screens/BugReportScreen';
 import { ChangePasswordScreen } from '@/screens/ChangePasswordScreen';
 import { WalletScreen } from '@/screens/WalletScreen';
+import { RewardsScreen } from '@/screens/RewardsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { StoryDetailScreen } from '@/screens/StoryDetailScreen';
 import { ReaderScreen } from '@/screens/ReaderScreen';
@@ -188,6 +189,11 @@ export const RootNavigator: React.FC = () => {
                             name="Wallet"
                             component={WalletScreen}
                             options={{ title: 'Ví xu' }}
+                        />
+                        <Stack.Screen
+                            name="Rewards"
+                            component={RewardsScreen}
+                            options={{ title: 'Xu thưởng' }}
                         />
                         <Stack.Screen
                             name="Transactions"

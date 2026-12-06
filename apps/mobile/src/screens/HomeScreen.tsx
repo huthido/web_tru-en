@@ -9,7 +9,10 @@ import {
     View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PromotionsApi } from '@/lib/api/promotions.service';
+import { StoriesApi } from '@/lib/api/stories.service';
+import { useAuth } from '@/contexts/auth-context';
 import { fontSize, radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import type { RootNavigation } from '@/navigation/types';
@@ -52,6 +55,14 @@ export const HomeScreen: React.FC = () => {
     };
     const activeSection = sections[activeTab];
     const continueReading = useContinueReading(10);
+    const { isAuthenticated } = useAuth();
+    const forYou = useQuery({
+        queryKey: ['stories', 'for-you'],
+        queryFn: () => StoriesApi.forYou(15),
+        enabled: isAuthenticated,
+        staleTime: 5 * 60_000,
+    });
+    const promoted = useQuery({ queryKey: ['promoted'], queryFn: () => PromotionsApi.getFeatured(10), staleTime: 5 * 60_000 });
 
     const openStory = useCallback(
         (story: Story) => nav.navigate('StoryDetail', { slug: story.slug }),
@@ -63,6 +74,7 @@ export const HomeScreen: React.FC = () => {
         await Promise.all([
             qc.invalidateQueries({ queryKey: ['stories', 'home'] }),
             qc.invalidateQueries({ queryKey: ['continue-reading'] }),
+            qc.invalidateQueries({ queryKey: ['promoted'] }),
         ]);
         setRefreshing(false);
     }, [qc]);
@@ -119,6 +131,14 @@ export const HomeScreen: React.FC = () => {
                         }}
                     />
                 </View>
+            ) : null}
+
+            {forYou.data && forYou.data.length > 0 ? (
+                <StoryRow title="Dành cho bạn" stories={forYou.data} onPressStory={openStory} limit={15} />
+            ) : null}
+
+            {promoted.data && promoted.data.length > 0 ? (
+                <StoryRow title="Được quảng bá" stories={promoted.data} onPressStory={openStory} limit={10} />
             ) : null}
 
             <AdBanner position="TOP" />

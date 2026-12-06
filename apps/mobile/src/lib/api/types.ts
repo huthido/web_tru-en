@@ -89,6 +89,11 @@ export interface Chapter {
     lockType?: ChapterLockType;
     lockPrice?: number;
     accessType?: StoryAccessType;
+    /** Audio do tác giả tải lên (nghe thay vì đọc). */
+    audioUrl?: string | null;
+    /** Audio giọng AI (VieNeu-TTS). */
+    ttsAudioUrl?: string | null;
+    ttsAudioStatus?: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED' | null;
 }
 
 export interface StoryAccessInfo {

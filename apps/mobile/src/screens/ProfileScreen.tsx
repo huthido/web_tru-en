@@ -128,6 +128,15 @@ export const ProfileScreen: React.FC = () => {
                 </Pressable>
                 <Pressable
                     style={[styles.legalRow, styles.legalRowDivider]}
+                    onPress={() => rootNav.navigate('Rewards')}
+                >
+                    <Ionicons name="gift-outline" size={20} color={colors.onSurfaceVariant} />
+                    <Text style={styles.legalText}>Xu thưởng · Điểm danh · Nhiệm vụ</Text>
+                    <View style={{ flex: 1 }} />
+                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                </Pressable>
+                <Pressable
+                    style={[styles.legalRow, styles.legalRowDivider]}
                     onPress={() => rootNav.navigate('Library')}
                 >
                     <Ionicons name="library-outline" size={20} color={colors.onSurfaceVariant} />

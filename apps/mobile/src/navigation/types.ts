@@ -6,7 +6,7 @@ export type RootStackParamList = {
     ForgotPassword: undefined;
     MainTabs: undefined;
     StoryDetail: { slug: string };
-    Reader: { storySlug: string; chapterSlug: string };
+    Reader: { storySlug: string; chapterSlug: string; autoPlay?: boolean };
     // Author flows
     MyStories: undefined;
     CreateStory: undefined;
@@ -19,6 +19,7 @@ export type RootStackParamList = {
     Eligibility: undefined;
     Withdrawals: undefined;
     Wallet: undefined;
+    Rewards: undefined;
     Transactions: undefined;
     Notifications: undefined;
     Settings: undefined;

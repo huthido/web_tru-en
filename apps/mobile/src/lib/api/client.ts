@@ -69,6 +69,30 @@ export const tokenStorage = {
     },
 };
 
+const VISITOR_ID_KEY = 'webtruyen.visitorId';
+let visitorIdCache: string | null = null;
+
+/**
+ * Mã khách ẩn danh (ngẫu nhiên, lưu secure-store) gửi kèm mọi request qua
+ * header X-Visitor-Id — backend chỉ lưu băm để đếm người đọc thật.
+ */
+export async function getVisitorId(): Promise<string> {
+    if (visitorIdCache) return visitorIdCache;
+    try {
+        const saved = await SecureStore.getItemAsync(VISITOR_ID_KEY);
+        if (saved) {
+            visitorIdCache = saved;
+            return saved;
+        }
+    } catch { /* rơi xuống sinh mã mới */ }
+    let id = '';
+    for (let i = 0; i < 4; i++) id += Math.random().toString(36).slice(2, 10);
+    id = `m${id}`;
+    visitorIdCache = id;
+    try { await SecureStore.setItemAsync(VISITOR_ID_KEY, id); } catch { /* không lưu được cũng không sao */ }
+    return id;
+}
+
 /** Hook callers can register so the auth context can react to a forced logout. */
 let onAuthFailureHandler: (() => void) | null = null;
 export function registerAuthFailureHandler(handler: () => void) {
@@ -96,10 +120,9 @@ class ApiClient {
     private setupInterceptors() {
         this.client.interceptors.request.use(async (config) => {
             const token = await tokenStorage.getAccess();
-            if (token) {
-                config.headers = config.headers ?? {};
-                (config.headers as any).Authorization = `Bearer ${token}`;
-            }
+            config.headers = config.headers ?? {};
+            if (token) (config.headers as any).Authorization = `Bearer ${token}`;
+            (config.headers as any)['X-Visitor-Id'] = await getVisitorId();
             return config;
         });
 

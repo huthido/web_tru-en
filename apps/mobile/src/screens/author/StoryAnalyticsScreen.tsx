@@ -30,6 +30,7 @@ interface StoryStats {
         ratings: number;
         recentComments: number;
     };
+    listens?: { total: number; byChapter: Record<string, number> };
     views: {
         story: number;
         chapters: number;
@@ -103,6 +104,11 @@ export const StoryAnalyticsScreen: React.FC = () => {
                     icon="chatbubble-outline"
                     label="Bình luận"
                     value={formatCount(s.counts.comments)}
+                />
+                <StatCard
+                    icon="headset-outline"
+                    label="Lượt nghe audio"
+                    value={formatCount(s.listens?.total ?? 0)}
                 />
                 <StatCard
                     icon="time-outline"
