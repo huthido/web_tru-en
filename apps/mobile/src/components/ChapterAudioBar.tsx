@@ -110,7 +110,9 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
             await qc.invalidateQueries({ queryKey: ['tts', chapterId] });
         } catch (err) {
             const e = err as { response?: { status?: number } };
-            if (e.response?.status === 403) {
+            // 403 do thiếu/hết gói tháng (thông báo server nhắc "gói giọng đọc AI")
+            // mới mời mua gói; các 403 khác hiện đúng lời server.
+            if (e.response?.status === 403 && /gói giọng đọc AI/i.test(describeError(err))) {
                 offerSubscription(() => generate());
             } else {
                 Alert.alert('Không tạo được giọng AI', describeError(err));
@@ -123,6 +125,17 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
     if (!source) {
         const st = tts.data?.status;
         if (tts.isLoading) return null;
+        if (tts.isError) {
+            return (
+                <View style={styles.bar}>
+                    <Ionicons name="alert-circle-outline" size={20} color={colors.danger} />
+                    <Text style={[styles.hint, styles.flex]}>Không tải được trạng thái audio.</Text>
+                    <Pressable style={styles.genBtn} onPress={() => tts.refetch()}>
+                        <Text style={styles.genText}>Thử lại</Text>
+                    </Pressable>
+                </View>
+            );
+        }
         if (tts.data && tts.data.enabled === false) return null;
         if (st === 'PENDING' || st === 'PROCESSING') {
             return (

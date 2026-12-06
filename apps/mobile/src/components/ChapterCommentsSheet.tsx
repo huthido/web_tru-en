@@ -58,6 +58,7 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     const like = useMutation({
         mutationFn: (id: string) => CommentsApi.like(id),
         onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+        onError: (e) => setError(describeError(e)),
     });
 
     const renderItem = ({ item }: { item: Comment }) => (
@@ -113,6 +114,13 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
                         ListEmptyComponent={
                             query.isLoading ? (
                                 <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+                            ) : query.isError ? (
+                                <View style={{ alignItems: 'center' }}>
+                                    <Text style={styles.empty}>{describeError(query.error)}</Text>
+                                    <Pressable onPress={() => query.refetch()}>
+                                        <Text style={styles.mention}>Thử lại</Text>
+                                    </Pressable>
+                                </View>
                             ) : (
                                 <Text style={styles.empty}>Chưa có bình luận nào.</Text>
                             )

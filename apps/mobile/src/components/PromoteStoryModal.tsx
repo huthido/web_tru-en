@@ -48,6 +48,12 @@ export function PromoteStoryModal({ visible, storyId, onClose }: Props) {
                 <Pressable style={styles.card}>
                     <Text style={styles.title}>Quảng bá truyện</Text>
                     {info.isLoading ? <Text style={styles.note}>Đang tải…</Text> : null}
+                    {info.isError ? (
+                        <>
+                            <Text style={styles.note}>{describeError(info.error)}</Text>
+                            <Pressable onPress={() => info.refetch()}><Text style={styles.close}>Thử lại</Text></Pressable>
+                        </>
+                    ) : null}
                     {d && (!d.enabled || !d.eligible) ? (
                         <Text style={styles.note}>
                             {!d.enabled ? 'Tính năng quảng bá đang tắt.' : 'Chỉ truyện công khai, không 18+ mới quảng bá được.'}
