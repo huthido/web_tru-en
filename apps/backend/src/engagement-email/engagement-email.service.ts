@@ -52,7 +52,22 @@ export interface EmailRunResult {
   authorReport?: number;
   /** Bị cắt vì chạm giới hạn mỗi lần chạy */
   capped: boolean;
+  /** Số thư gửi KHÔNG được (SMTP từ chối…) — không tính vào các số ở trên */
+  failed?: number;
+  /** Lượt bị dừng sớm vì SMTP lỗi liên tiếp */
+  aborted?: boolean;
 }
+
+/** Trạng thái lỗi gửi của một lượt chạy. */
+interface SendState {
+  failed: number;
+  /** Số lần lỗi LIÊN TIẾP — đủ MAX_CONSECUTIVE_SEND_FAILURES thì dừng lượt */
+  streak: number;
+  aborted: boolean;
+}
+
+/** SMTP lỗi liên tiếp chừng này lần thì dừng cả lượt (hết hạn mức / máy chủ thư sập). */
+const MAX_CONSECUTIVE_SEND_FAILURES = 3;
 
 function esc(value: string | null | undefined): string {
   return String(value ?? '')
@@ -207,15 +222,48 @@ export class EngagementEmailService {
 </html>`;
   }
 
-  private async send(user: { id: string; email: string }, subject: string, html: string, text: string) {
+  /**
+   * Gửi một thư; trả `false` khi SMTP không nhận (đã ghi vào `state`). Bên gọi
+   * phải tự hoàn lại mốc "đã gửi" và KHÔNG đếm thư này.
+   */
+  private async send(
+    state: SendState,
+    user: { id: string; email: string },
+    subject: string,
+    html: string,
+    text: string,
+  ): Promise<boolean> {
     const unsub = this.unsubscribeUrl(user.id);
-    await this.email.sendRaw({
-      to: user.email,
-      subject,
-      html,
-      text: `${text}\n\nHuỷ nhận email cập nhật: ${unsub}`,
-      headers: { 'List-Unsubscribe': `<${unsub}>` },
-    });
+    try {
+      await this.email.sendRaw({
+        to: user.email,
+        subject,
+        html,
+        text: `${text}\n\nHuỷ nhận email cập nhật: ${unsub}`,
+        headers: { 'List-Unsubscribe': `<${unsub}>` },
+      });
+      state.streak = 0;
+      return true;
+    } catch (e: any) {
+      state.failed++;
+      state.streak++;
+      this.logger.warn(`Không gửi được email cập nhật cho người dùng ${user.id}: ${e?.message ?? e}`);
+      if (state.streak >= MAX_CONSECUTIVE_SEND_FAILURES) state.aborted = true;
+      return false;
+    }
+  }
+
+  private newSendState(): SendState {
+    return { failed: 0, streak: 0, aborted: false };
+  }
+
+  /** Ghi một dòng tổng kết lỗi cuối lượt (nếu có). */
+  private logSendFailures(label: string, state: SendState) {
+    if (state.failed === 0) return;
+    this.logger.error(
+      `${label}: ${state.failed} thư KHÔNG gửi được` +
+        (state.aborted ? ` — dừng lượt sớm vì lỗi ${MAX_CONSECUTIVE_SEND_FAILURES} lần liên tiếp (kiểm tra SMTP / hạn mức gửi)` : ''),
+    );
   }
 
   private storyRow(opts: { title: string; url: string; cover: string | null; line: string }) {
@@ -239,7 +287,8 @@ export class EngagementEmailService {
       const res = await this.runReaderDigest(false);
       if (res.enabled) {
         this.logger.log(
-          `Email chương mới: ${res.digest} · truyện nổi bật: ${res.winback}${res.capped ? ' (chạm trần mỗi lần chạy)' : ''}`,
+          `Email chương mới: ${res.digest} · truyện nổi bật: ${res.winback}${res.capped ? ' (chạm trần mỗi lần chạy)' : ''}` +
+            (res.failed ? ` · LỖI gửi: ${res.failed}` : ''),
         );
       }
     } catch (e: any) {
@@ -289,8 +338,10 @@ export class EngagementEmailService {
 
     let digest = 0;
     let capped = false;
+    const state = this.newSendState();
     const digestSent = new Set<string>();
     for (const user of users) {
+      if (state.aborted) break;
       // Chỉ nhắc những gì mới xuất hiện SAU email trước của chính người này.
       const since = user.lastDigestEmailAt && user.lastDigestEmailAt > lookback ? user.lastDigestEmailAt : lookback;
       const items = [...(perUser.get(user.id)?.values() ?? [])]
@@ -302,23 +353,36 @@ export class EngagementEmailService {
         capped = true;
         break;
       }
+      // Đã thử gửi lượt này (kể cả lỗi) thì không gửi thêm "truyện nổi bật".
+      digestSent.add(user.id);
       if (!dryRun) {
         if (!(await this.claimDigest(user, now))) continue;
-        await this.sendDigest(user, items);
+        if (!(await this.sendDigest(state, user, items))) {
+          // Thư không đi → trả lại mốc cũ để lượt sau nhắc lại, không tính là đã gửi.
+          await this.releaseDigest(user, now);
+          continue;
+        }
       }
-      digestSent.add(user.id);
       digest++;
     }
 
     // Người không có gì để nhắc → "truyện nổi bật tuần" (thưa hơn nhiều).
     let winback = 0;
-    if (!capped) {
-      const res = await this.runWinback(now, cap - digest, digestSent, dryRun);
+    if (!capped && !state.aborted) {
+      const res = await this.runWinback(now, cap - digest, digestSent, dryRun, state);
       winback = res.sent;
       capped = res.capped;
     }
 
-    return { enabled: settings.digest, dryRun, digest, winback, capped };
+    this.logSendFailures('Email chương mới / truyện nổi bật', state);
+    return {
+      enabled: settings.digest,
+      dryRun,
+      digest,
+      winback,
+      capped,
+      ...(state.failed ? { failed: state.failed, aborted: state.aborted } : {}),
+    };
   }
 
   /** Giành quyền gửi cho người này (chống gửi đôi khi 2 tiến trình cùng chạy). */
@@ -328,6 +392,18 @@ export class EngagementEmailService {
       data: { lastDigestEmailAt: now },
     });
     return res.count === 1;
+  }
+
+  /** Hoàn lại mốc "đã gửi" khi thư không đi được (chỉ khi mốc vẫn là của lượt này). */
+  private async releaseDigest(user: Recipient, now: Date): Promise<void> {
+    try {
+      await this.prisma.user.updateMany({
+        where: { id: user.id, lastDigestEmailAt: now },
+        data: { lastDigestEmailAt: user.lastDigestEmailAt },
+      });
+    } catch (e: any) {
+      this.logger.error(`Không hoàn được mốc email của người dùng ${user.id}: ${e?.message ?? e}`);
+    }
   }
 
   /**
@@ -465,7 +541,7 @@ export class EngagementEmailService {
     return perUser;
   }
 
-  private async sendDigest(user: Recipient, items: DigestItem[]) {
+  private async sendDigest(state: SendState, user: Recipient, items: DigestItem[]): Promise<boolean> {
     const name = user.displayName || user.username;
     const total = items.reduce((sum, i) => sum + i.newCount, 0);
     const subject =
@@ -497,7 +573,7 @@ export class EngagementEmailService {
       items
         .map((i) => `- ${i.storyTitle}: ${i.chapterTitle} — ${this.frontendUrl}/truyen/${i.storySlug}/chuong/${i.chapterSlug}`)
         .join('\n');
-    await this.send(user, subject, html, text);
+    return this.send(state, user, subject, html, text);
   }
 
   /** Top truyện tuần (theo lượt xem thật trong 7 ngày; thiếu thì bù theo tổng lượt xem). */
@@ -529,7 +605,7 @@ export class EngagementEmailService {
     return ordered.slice(0, limit);
   }
 
-  private async runWinback(now: Date, budget: number, exclude: Set<string>, dryRun: boolean) {
+  private async runWinback(now: Date, budget: number, exclude: Set<string>, dryRun: boolean, state: SendState) {
     if (budget <= 0) return { sent: 0, capped: true };
     const gapCutoff = new Date(now.getTime() - WINBACK_GAP_DAYS * DAY_MS);
     const activeCutoff = new Date(now.getTime() - WINBACK_ACTIVE_DAYS * DAY_MS);
@@ -559,6 +635,7 @@ export class EngagementEmailService {
     if (stories.length === 0) return { sent: 0, capped: false };
     let sent = 0;
     for (const user of batch) {
+      if (state.aborted) break;
       if (!(await this.claimDigest(user, now))) continue;
       const name = user.displayName || user.username;
       const rows = stories
@@ -581,7 +658,10 @@ export class EngagementEmailService {
       const text =
         `Chào ${name},\n\nTruyện được đọc nhiều tuần này trên YÊU:\n` +
         stories.map((s) => `- ${s.title} — ${this.frontendUrl}/truyen/${s.slug}`).join('\n');
-      await this.send(user, 'Truyện đang được đọc nhiều tuần này trên YÊU', html, text);
+      if (!(await this.send(state, user, 'Truyện đang được đọc nhiều tuần này trên YÊU', html, text))) {
+        await this.releaseDigest(user, now);
+        continue;
+      }
       sent++;
     }
     return { sent, capped };
@@ -598,7 +678,10 @@ export class EngagementEmailService {
       await this.redis.set(key, '1', 6 * 60 * 60);
       const res = await this.runAuthorReport(false);
       if (res.enabled) {
-        this.logger.log(`Báo cáo tuần tác giả: ${res.authorReport}${res.capped ? ' (chạm trần mỗi lần chạy)' : ''}`);
+        this.logger.log(
+          `Báo cáo tuần tác giả: ${res.authorReport}${res.capped ? ' (chạm trần mỗi lần chạy)' : ''}` +
+            (res.failed ? ` · LỖI gửi: ${res.failed}` : ''),
+        );
       }
     } catch (e: any) {
       this.logger.error(`authorReportCron failed: ${e?.message ?? e}`);
@@ -712,7 +795,10 @@ export class EngagementEmailService {
     const batch = authors.slice(0, cap);
     if (dryRun) return { enabled: settings.authorReport, dryRun, authorReport: batch.length, capped };
 
+    const state = this.newSendState();
+    let sentReports = 0;
     for (const author of batch) {
+      if (state.aborted) break;
       const agg = perAuthor.get(author.id)!;
       const followers = newAuthorFollowers.get(author.id) ?? 0;
       const name = author.displayName || author.username;
@@ -759,9 +845,16 @@ export class EngagementEmailService {
         `- Người theo dõi mới: ${fmt(agg.follows + followers)}\n` +
         `- Bình luận mới: ${fmt(agg.comments)}\n` +
         `- Đánh giá mới: ${fmt(agg.ratings)}\n\n${this.frontendUrl}/tac-gia`;
-      await this.send(author, `Truyện của bạn tuần qua: ${fmt(agg.views)} lượt đọc`, html, text);
+      if (await this.send(state, author, `Truyện của bạn tuần qua: ${fmt(agg.views)} lượt đọc`, html, text)) sentReports++;
     }
-    return { enabled: settings.authorReport, dryRun, authorReport: batch.length, capped };
+    this.logSendFailures('Báo cáo tuần tác giả', state);
+    return {
+      enabled: settings.authorReport,
+      dryRun,
+      authorReport: sentReports,
+      capped,
+      ...(state.failed ? { failed: state.failed, aborted: state.aborted } : {}),
+    };
   }
 
   /** Admin xem trước: nếu bật thì lượt chạy kế tiếp gửi bao nhiêu email. */

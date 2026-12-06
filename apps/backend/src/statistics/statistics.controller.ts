@@ -7,6 +7,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('admin/statistics')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -111,6 +112,10 @@ export class PublicStatisticsController {
    */
   @Public()
   @Post('views')
+  // Đọc bình thường chỉ vài lượt/phút/người; hạn mức riêng chặt hơn mặc định để
+  // một máy không bơm được lượt xem hàng loạt (đếm theo tài khoản nếu đăng nhập,
+  // theo IP nếu là khách). Service còn có trần lượt/IP/truyện mỗi giờ.
+  @Throttle({ default: { limit: 40, ttl: 60000 } })
   async recordView(
     @Body() body: { storyId?: string; chapterId?: string } = {},
     @Req() req: Request,
@@ -123,6 +128,7 @@ export class PublicStatisticsController {
       visitorId: typeof visitor === 'string' ? visitor : undefined,
       userId: user?.id,
       ua: req.headers['user-agent'],
+      ip: req.ip,
     });
   }
 

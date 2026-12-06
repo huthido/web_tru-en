@@ -182,6 +182,65 @@ describe('EngagementEmailService — email chương mới', () => {
   });
 });
 
+describe('EngagementEmailService — SMTP lỗi', () => {
+  const readers = (n: number) => Array.from({ length: n }, (_, i) => reader({ id: `u${i + 1}`, email: `u${i + 1}@example.com` }));
+  const prismaFor = (n: number) =>
+    makePrisma({
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(6, 1)]) },
+      readingHistory: {
+        findMany: jest.fn().mockResolvedValue(
+          readers(n).map((u) => ({ userId: u.id, storyId: 'story-a', lastRead: ago(5), chapter: { order: 5 } })),
+        ),
+      },
+      user: { findMany: jest.fn().mockImplementation(async (args: any) => (args.where?.id?.in ? readers(n) : [])) },
+    });
+
+  it('thư không gửi được thì không tính là đã gửi và trả lại mốc để lượt sau nhắc lại', async () => {
+    const prisma = prismaFor(2);
+    const { service, email } = makeService(prisma);
+    email.sendRaw.mockRejectedValueOnce(new Error('550 quota exceeded')).mockResolvedValueOnce(undefined);
+
+    const res = await service.runReaderDigest(false);
+
+    expect(res).toMatchObject({ digest: 1, failed: 1, aborted: false });
+    // u1 lỗi: giành mốc rồi trả lại đúng giá trị cũ (null); u2 chỉ có lượt giành.
+    const calls = prisma.user.updateMany.mock.calls.map((c: any[]) => c[0]);
+    const released = calls.filter((c: any) => c.data.lastDigestEmailAt === null);
+    expect(released).toHaveLength(1);
+    expect(released[0].where.id).toBe('u1');
+    expect(released[0].where.lastDigestEmailAt).toBeInstanceOf(Date);
+  });
+
+  it('lỗi 3 lần liên tiếp thì dừng lượt, không thử tiếp người sau và không gửi "truyện nổi bật"', async () => {
+    const prisma = prismaFor(5);
+    const { service, email } = makeService(prisma);
+    email.sendRaw.mockRejectedValue(new Error('ECONNREFUSED'));
+
+    const res = await service.runReaderDigest(false);
+
+    expect(email.sendRaw).toHaveBeenCalledTimes(3);
+    expect(res).toMatchObject({ digest: 0, winback: 0, failed: 3, aborted: true });
+  });
+
+  it('báo cáo tuần chỉ đếm thư thật sự gửi được', async () => {
+    const prisma = makePrisma({
+      story: { findMany: jest.fn().mockResolvedValue([{ id: 's1', title: 'T', slug: 't', authorId: 'a1' }]) },
+      viewLog: {
+        groupBy: jest.fn().mockResolvedValueOnce([{ storyId: 's1', _count: { _all: 5 } }]).mockResolvedValueOnce([]),
+      },
+      user: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'a1', email: 'a1@example.com', username: 'a1', displayName: null }]),
+      },
+    });
+    const { service, email } = makeService(prisma);
+    email.sendRaw.mockRejectedValue(new Error('SMTP down'));
+
+    const res = await service.runAuthorReport(false);
+
+    expect(res).toMatchObject({ authorReport: 0, failed: 1 });
+  });
+});
+
 describe('EngagementEmailService — huỷ nhận', () => {
   it('token đúng thì tắt được, token sai / của người khác thì từ chối', async () => {
     const prisma = makePrisma();

@@ -364,10 +364,13 @@ export class EmailService {
 
     /**
      * Gửi một email đã dựng sẵn (dùng cho email giữ chân: chương mới, báo cáo
-     * tuần — xem EngagementEmailService). Đi cùng hàng đợi/retry như email khác.
+     * tuần — xem EngagementEmailService). Khác các hàm gửi còn lại: gửi ĐỒNG BỘ
+     * (không qua hàng đợi) và NÉM lỗi khi SMTP từ chối / chưa cấu hình, để bên
+     * gọi biết thư nào thật sự đã đi — không thì người nhận bị ghi "đã gửi" và
+     * mất lượt nhắc dù không có thư nào ra.
      */
     async sendRaw(options: EmailOptions): Promise<void> {
-        return this.sendEmail(options);
+        return this.sendEmailSync(options, true);
     }
 
     /**
@@ -390,7 +393,7 @@ export class EmailService {
     /**
      * Actually deliver the email via nodemailer (or log in dev).
      */
-    private async sendEmailSync(options: EmailOptions): Promise<void> {
+    private async sendEmailSync(options: EmailOptions, throwOnError = false): Promise<void> {
         // 🔥 FIX: For Gmail SMTP, FROM must match EMAIL_USER
         const isGmail = this.emailHost?.includes('gmail.com') || false;
         let emailFrom: string;
@@ -427,10 +430,15 @@ export class EmailService {
                 this.logger.log(`✅ Email sent successfully to ${options.to} (Message ID: ${info.messageId})`);
             } catch (error: any) {
                 this.logger.error(`❌ Failed to send email to ${options.to}: ${error.message}`);
+                if (throwOnError) throw error;
                 // Don't throw error - log instead to prevent registration from failing
                 // In production, you might want to queue failed emails for retry
             }
         } else {
+            // Production mà chưa cấu hình SMTP: bên gọi cần biết là KHÔNG gửi được.
+            if (throwOnError && process.env.NODE_ENV === 'production') {
+                throw new Error('SMTP chưa được cấu hình (thiếu EMAIL_HOST/EMAIL_USER/EMAIL_PASSWORD)');
+            }
             // Development mode: Log email to console
             this.logger.log(`
 ═══════════════════════════════════════════════════════════

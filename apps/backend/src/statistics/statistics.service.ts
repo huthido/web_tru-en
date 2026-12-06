@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -6,10 +6,16 @@ import { ApprovalStatus } from '@prisma/client';
 
 /** Cùng một khách mở lại cùng trang trong khoảng này chỉ tính 1 lượt. */
 const VIEW_DEDUPE_SEC = 30 * 60;
+/** Trần lượt xem được tính cho một truyện từ một IP trong một giờ. */
+const VIEW_IP_STORY_MAX = 30;
+const VIEW_IP_WINDOW_SEC = 60 * 60;
 const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|headless|lighthouse|preview|python-|curl\/|wget\//i;
 
 @Injectable()
 export class StatisticsService {
+  private readonly logger = new Logger(StatisticsService.name);
+  private lastViewWriteWarnAt = 0;
+
   constructor(
     private prisma: PrismaService,
     @Optional() private redis?: RedisService,
@@ -25,6 +31,16 @@ export class StatisticsService {
    * dạng băm — đủ để đếm người đọc khác nhau mỗi ngày mà không cần IP (IP thật
    * bị mất sau proxy). Không có mã = không ghi (bot không chạy JS, script lạ).
    * Bộ đếm Story.viewCount / Chapter.viewCount KHÔNG đổi ở đây.
+   *
+   * Chống thổi số (mã khách do client tự đặt nên KHÔNG đủ tin để khử trùng):
+   *  - route có @Throttle riêng — theo tài khoản nếu đăng nhập, theo IP nếu là
+   *    khách (IP thật lấy từ X-Forwarded-For do Traefik đặt, `trust proxy` = 1);
+   *  - đã đăng nhập thì khử trùng theo TÀI KHOẢN, đổi mã khách không thêm lượt;
+   *  - mỗi IP chỉ được tính tối đa VIEW_IP_STORY_MAX lượt/giờ cho MỘT truyện
+   *    (gộp cả các chương của truyện đó — thứ quyết định xếp hạng theo kỳ).
+   * GIỚI HẠN ĐÃ BIẾT: người có nhiều IP vẫn bơm được trong các trần trên; và
+   * nhiều độc giả thật chung một IP (mạng di động) đọc dồn cùng một truyện có
+   * thể bị đếm thiếu. Lượt xem ẩn danh không bao giờ chống giả tuyệt đối.
    */
   async recordView(opts: {
     storyId?: string;
@@ -32,6 +48,7 @@ export class StatisticsService {
     visitorId?: string;
     userId?: string;
     ua?: string;
+    ip?: string;
   }) {
     const rawVisitor = (opts.visitorId || '').trim();
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(rawVisitor)) return { recorded: false };
@@ -59,9 +76,19 @@ export class StatisticsService {
     }
 
     const visitorId = createHash('sha256').update(rawVisitor).digest('hex').slice(0, 24);
-    const key = `view:${visitorId}:${chapterId ?? storyId}`;
+    const who = opts.userId ? `u:${opts.userId}` : visitorId;
+    const key = `view:${who}:${chapterId ?? storyId}`;
     if (this.redis) {
       if (await this.redis.get(key)) return { recorded: false };
+      const ip = (opts.ip || '').trim();
+      if (ip) {
+        const ipHash = createHash('sha256').update(ip).digest('hex').slice(0, 16);
+        const bucket = Math.floor(Date.now() / (VIEW_IP_WINDOW_SEC * 1000));
+        const ipKey = `view:ip:${ipHash}:${storyId}:${bucket}`;
+        const used = parseInt((await this.redis.get(ipKey)) || '0', 10) || 0;
+        if (used >= VIEW_IP_STORY_MAX) return { recorded: false };
+        await this.redis.set(ipKey, String(used + 1), VIEW_IP_WINDOW_SEC);
+      }
       await this.redis.set(key, '1', VIEW_DEDUPE_SEC);
     }
 
@@ -75,8 +102,17 @@ export class StatisticsService {
           userAgent: opts.ua ? opts.ua.slice(0, 200) : null,
         },
       });
-    } catch {
-      // Tracking không được làm hỏng trang đọc.
+    } catch (e: any) {
+      // Tracking không được làm hỏng trang đọc — nhưng lượt này CHƯA được ghi:
+      // gỡ khoá khử trùng để lần gửi sau của khách không bị chặn oan, và để lại
+      // dấu vết (tối đa 1 dòng/phút) — không thì DB lỗi kéo dài chỉ hiện ra là
+      // "người đọc thật = 0" mà không ai biết vì sao.
+      if (this.redis) await this.redis.del(key);
+      const nowMs = Date.now();
+      if (nowMs - this.lastViewWriteWarnAt > 60 * 1000) {
+        this.lastViewWriteWarnAt = nowMs;
+        this.logger.warn(`recordView: không ghi được view_logs: ${e?.message ?? e}`);
+      }
       return { recorded: false };
     }
     return { recorded: true };
