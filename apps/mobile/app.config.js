@@ -51,6 +51,12 @@ const config = {
     runtimeVersion: {
       policy: 'appVersion',
     },
+    infoPlist: {
+      // Nghe truyện nền (tuỳ chọn trong cài đặt đọc) cần background mode audio.
+      UIBackgroundModes: ['audio'],
+      // App chỉ dùng HTTPS/TLS chuẩn → khỏi hỏi export compliance mỗi lần upload.
+      ITSAppUsesNonExemptEncryption: false,
+    },
   },
   android: {
     package: 'com.yeuyeu.webtruyen',
@@ -69,6 +75,9 @@ const config = {
   },
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3009/api',
+    // AdMob iOS chỉ bật khi có App ID iOS thật (EXPO_PUBLIC_ADMOB_IOS_APP_ID);
+    // thiếu thì iOS không init SDK và không hiện banner AdMob.
+    admobIosEnabled: !!process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID,
     eas: {
       projectId: '582547a6-04e0-49ca-91b9-b58dd2ce428f',
     },
@@ -111,7 +120,9 @@ const config = {
             'react-native-google-mobile-ads',
             {
               androidAppId: process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID,
-              iosAppId: process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID || '',
+              ...(process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID
+                ? { iosAppId: process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID }
+                : {}),
               userTrackingUsageDescription:
                 'App YÊU dùng dữ liệu này để hiển thị quảng cáo phù hợp hơn với sở thích của bạn.',
               skAdNetworkItems: [],

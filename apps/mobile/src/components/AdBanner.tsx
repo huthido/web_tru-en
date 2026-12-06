@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
@@ -152,6 +153,7 @@ function AdmobBannerStub({ ad, height }: { ad: Ad; height: number }) {
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const realUnitId = ad.networkConfig?.adUnitId;
     if (!realUnitId) return null;
+    if (Platform.OS === 'ios' && !Constants.expoConfig?.extra?.admobIosEnabled) return null;
 
     const unitId = __DEV__ ? TestIds.BANNER : realUnitId;
 

@@ -5,6 +5,7 @@ import {
     Linking,
     FlatList,
     Modal,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -271,13 +272,16 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                 </Pressable>
             </View>
 
-            <Pressable
-                style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]}
-                onPress={() => Linking.openURL('https://yeuyeu.net/lien-he-quang-cao')}
-            >
-                <Ionicons name="business-outline" size={18} color={colors.primary} />
-                <Text style={styles.actionText}>Tài trợ truyện (doanh nghiệp)</Text>
-            </Pressable>
+            {/* Ẩn trên iOS: tránh bị coi là dẫn ra ngoài app (Apple 3.1.1/3.1.3). */}
+            {Platform.OS !== 'ios' ? (
+                <Pressable
+                    style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]}
+                    onPress={() => Linking.openURL('https://yeuyeu.net/lien-he-quang-cao')}
+                >
+                    <Ionicons name="business-outline" size={18} color={colors.primary} />
+                    <Text style={styles.actionText}>Tài trợ truyện (doanh nghiệp)</Text>
+                </Pressable>
+            ) : null}
 
             {canPromote ? (
                 <Pressable style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]} onPress={() => setPromoteOpen(true)}>

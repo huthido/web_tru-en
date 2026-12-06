@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler';
 import React, { useCallback, useEffect } from 'react';
 import { Platform, View } from 'react-native';
+import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
@@ -52,6 +53,8 @@ const queryClient = new QueryClient({
 });
 
 async function bootstrapAdMob() {
+    // iOS chưa có AdMob App ID → không init SDK (thiếu GADApplicationIdentifier sẽ crash).
+    if (Platform.OS === 'ios' && !Constants.expoConfig?.extra?.admobIosEnabled) return;
     try {
         if (Platform.OS === 'ios') {
             await requestTrackingPermissionsAsync();
