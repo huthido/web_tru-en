@@ -23,6 +23,9 @@
     <!-- KHÔNG đặt android:screenOrientation: Android 16 bỏ qua khoá hướng trên
          màn hình lớn, và Play Console cảnh báo nếu còn khai báo. UI đã dùng
          useWindowDimensions nên xoay ngang / chia đôi màn hình vẫn co giãn đúng. -->
+    <!-- Activity quét mã của ML Kit (kéo vào từ expo-dev-launcher) khoá dọc; Android 16 bỏ qua
+         khoá hướng trên màn hình lớn và Play Console cảnh báo → ghi đè thành không khoá. -->
+    <activity android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity" android:screenOrientation="unspecified" tools:replace="android:screenOrientation"/>
     <activity android:name=".MainActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.App.SplashScreen" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
