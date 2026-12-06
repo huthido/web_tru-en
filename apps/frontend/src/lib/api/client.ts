@@ -19,6 +19,33 @@ export interface PaginatedResponse<T> {
   };
 }
 
+const VISITOR_KEY = 'yeu_vid';
+let cachedVisitorId: string | null = null;
+
+/** Mã ngẫu nhiên lưu localStorage; trả null khi chạy trên server hoặc bị chặn storage. */
+function getVisitorId(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (cachedVisitorId) return cachedVisitorId;
+  try {
+    let id = window.localStorage.getItem(VISITOR_KEY);
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      const bytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      id = '';
+      for (let i = 0; i < bytes.length; i++) id += ('0' + bytes[i].toString(16)).slice(-2);
+      window.localStorage.setItem(VISITOR_KEY, id);
+    }
+    cachedVisitorId = id;
+    return id;
+  } catch {
+    return null;
+  }
+}
+
 class ApiClient {
   private client: AxiosInstance;
   private isRefreshing = false;
@@ -63,6 +90,12 @@ class ApiClient {
     this.client.interceptors.request.use(
       (config) => {
         // Cookies are automatically sent with withCredentials: true
+        // Mã khách ẩn danh (chỉ ở trình duyệt) — backend dùng để đếm người đọc
+        // thật khác nhau mỗi ngày (POST /statistics/views), không định danh ai.
+        const visitorId = getVisitorId();
+        if (visitorId && config.headers) {
+          (config.headers as any)['X-Visitor-Id'] = visitorId;
+        }
         return config;
       },
       (error) => {

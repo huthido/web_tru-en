@@ -1033,7 +1033,11 @@ export class StoriesService {
       whereClause = { slug: slugOrId };
     }
 
-    const updated = await this.prisma.story.update({
+    // Chỉ tăng bộ đếm tổng dồn. `view_logs` (thống kê theo thời gian, xếp hạng
+    // theo kỳ) nay do trình duyệt gửi qua POST /statistics/views — xem
+    // StatisticsService.recordView: GET này còn bị gọi bởi SSR/ISR và crawler
+    // nên không phản ánh người đọc thật.
+    await this.prisma.story.update({
       where: whereClause,
       data: {
         viewCount: {
@@ -1041,12 +1045,6 @@ export class StoriesService {
         },
       },
       select: { id: true },
-    });
-
-    // Ghi view_logs để thống kê lượt xem theo thời gian (theo tháng...).
-    // Story.viewCount chỉ là tổng dồn, không tách được theo thời điểm.
-    await this.prisma.viewLog.create({
-      data: { storyId: updated.id },
     });
   }
 
@@ -1479,8 +1477,9 @@ export class StoriesService {
   // week = 7 ngày qua, month = 30 ngày qua; all = tổng dồn từ trước tới nay.
   //
   // Nguồn dữ liệu theo từng chỉ số (đều là dữ liệu thật, không phải proxy):
-  //   views   — đếm hàng `view_logs` (mỗi lần mở trang chi tiết truyện ghi 1
-  //             hàng, xem StoriesService.incrementViewCount). Lưu ý: view_logs
+  //   views   — đếm hàng `view_logs` (mỗi lần TRÌNH DUYỆT mở trang truyện hoặc
+  //             đọc một chương ghi 1 hàng, khử trùng 30 phút/khách — xem
+  //             StatisticsService.recordView). Lưu ý: view_logs
   //             chỉ có từ khi bật ghi log, nên "Mọi lúc" dùng Story.viewCount
   //             (tổng dồn) chứ không cộng view_logs.
   //   follows — đếm hàng `follows` có createdAt trong cửa sổ = lượt theo dõi MỚI

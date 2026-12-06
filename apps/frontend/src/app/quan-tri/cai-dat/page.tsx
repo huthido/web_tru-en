@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useSettings, useUpdateSettings, useUploadLogo, useUploadFavicon, useUploadFooterBanner } from '@/lib/api/hooks/use-settings';
 import { useToast } from '@/components/ui/toast';
 import { Loading } from '@/components/ui/loading';
+import { apiClient } from '@/lib/api/client';
 import Image from 'next/image';
 import { isUsableImageSrc } from '@/utils/image-utils';
 import type { TtsSubscriptionPlan, FooterBannerSlide } from '@/lib/api/settings.service';
@@ -50,6 +51,39 @@ const VN_BANKS: { bin: string; name: string }[] = [
     { bin: '970414', name: 'Ocean Bank' },
     { bin: '546034', name: 'Cake by VPBank' },
 ];
+
+/** Admin xem trước: bật thì lượt chạy kế tiếp gửi bao nhiêu email (không gửi gì). */
+function EmailPreviewLine() {
+    const [state, setState] = useState<{ loading: boolean; text: string | null }>({ loading: false, text: null });
+    const load = async () => {
+        setState({ loading: true, text: null });
+        try {
+            const res = await apiClient.get('/email-preferences/admin/preview');
+            const d = res.data as any;
+            setState({
+                loading: false,
+                text:
+                    `Nếu bật, lượt chạy kế tiếp sẽ gửi: ${d.digest} thư "chương mới", ${d.winback} thư "truyện nổi bật", ` +
+                    `${d.authorReport} báo cáo tuần cho tác giả (tối đa ${d.maxPerRun} thư mỗi lượt).`,
+            });
+        } catch {
+            setState({ loading: false, text: 'Không tải được số liệu xem trước.' });
+        }
+    };
+    return (
+        <div className="border-t border-outline-variant pt-4 flex flex-wrap items-center gap-3">
+            <button
+                type="button"
+                onClick={load}
+                disabled={state.loading}
+                className="px-3 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface text-on-surface hover:bg-surface-container-high disabled:opacity-50"
+            >
+                {state.loading ? 'Đang đếm…' : 'Xem trước số thư sẽ gửi'}
+            </button>
+            {state.text && <span className="text-sm text-on-surface-variant">{state.text}</span>}
+        </div>
+    );
+}
 
 const SETTINGS_TABS = [
     { id: 'basic', label: 'Cơ bản' },
@@ -143,6 +177,13 @@ export default function AdminSettingsPage() {
         referralRewardReferrer: 20,
         referralRewardReferee: 10,
         referralMonthlyCap: 20,
+        // --- Email giữ chân + quảng bá truyện ---
+        emailDigestEnabled: false,
+        authorWeeklyReportEnabled: false,
+        storyPromotionEnabled: false,
+        storyPromotionPricePerDay: 20,
+        storyPromotionMaxActive: 10,
+        storyPromotionFreeDays: 0,
         // --- Thanh toán thủ công (chuyển khoản) ---
         vnpayPaymentEnabled: true,
         manualPaymentEnabled: false,
@@ -295,6 +336,12 @@ export default function AdminSettingsPage() {
                 referralRewardReferrer: (settings as any).referralRewardReferrer ?? 20,
                 referralRewardReferee: (settings as any).referralRewardReferee ?? 10,
                 referralMonthlyCap: (settings as any).referralMonthlyCap ?? 20,
+                emailDigestEnabled: (settings as any).emailDigestEnabled ?? false,
+                authorWeeklyReportEnabled: (settings as any).authorWeeklyReportEnabled ?? false,
+                storyPromotionEnabled: (settings as any).storyPromotionEnabled ?? false,
+                storyPromotionPricePerDay: (settings as any).storyPromotionPricePerDay ?? 20,
+                storyPromotionMaxActive: (settings as any).storyPromotionMaxActive ?? 10,
+                storyPromotionFreeDays: (settings as any).storyPromotionFreeDays ?? 0,
                 vnpayPaymentEnabled: (settings as any).vnpayPaymentEnabled ?? true,
                 manualPaymentEnabled: (settings as any).manualPaymentEnabled ?? false,
                 manualPaymentBankBin: (settings as any).manualPaymentBankBin || '',
@@ -1418,6 +1465,126 @@ export default function AdminSettingsPage() {
                                 trong 30 ngày. Nhớ bấm Lưu cài đặt.
                             </p>
                         </div>
+                    </div>
+
+                    {/* === Email giữ chân === */}
+                    <div className="bg-surface-container rounded-lg shadow-sm border border-outline-variant p-6 space-y-6">
+                        <div>
+                            <h2 className="text-xl font-semibold text-on-surface mb-1">Email giữ chân</h2>
+                            <p className="text-sm text-on-surface-variant">
+                                Gửi email kéo người đọc và tác giả quay lại. Chỉ gửi tới email đã xác minh; mỗi thư có link huỷ nhận một chạm; truyện 18+ không xuất hiện trong thư.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <label htmlFor="emailDigestEnabled" className="text-sm font-medium text-on-surface-variant">
+                                    Email &quot;chương mới&quot; cho người đọc
+                                </label>
+                                <p className="text-xs text-on-surface-variant">
+                                    19:00 mỗi ngày: nhắc chương mới của truyện đang theo dõi / đang đọc dở, tối đa 1 thư mỗi 3 ngày cho một người.
+                                    Người chưa đọc gì nhưng mới hoạt động trong 90 ngày nhận &quot;truyện nổi bật tuần&quot; tối đa 14 ngày một lần.
+                                </p>
+                            </div>
+                            <input
+                                id="emailDigestEnabled"
+                                type="checkbox"
+                                checked={formData.emailDigestEnabled}
+                                onChange={(e) => setFormData({ ...formData, emailDigestEnabled: e.target.checked })}
+                                className="w-4 h-4 text-primary border-outline-variant rounded focus:ring-primary"
+                            />
+                        </div>
+                        <div className="flex items-center justify-between gap-4 border-t border-outline-variant pt-4">
+                            <div>
+                                <label htmlFor="authorWeeklyReportEnabled" className="text-sm font-medium text-on-surface-variant">
+                                    Báo cáo tuần cho tác giả
+                                </label>
+                                <p className="text-xs text-on-surface-variant">
+                                    09:00 thứ Hai: lượt đọc, người theo dõi mới, bình luận và đánh giá trong 7 ngày. Tác giả không có hoạt động nào trong tuần thì không gửi.
+                                </p>
+                            </div>
+                            <input
+                                id="authorWeeklyReportEnabled"
+                                type="checkbox"
+                                checked={formData.authorWeeklyReportEnabled}
+                                onChange={(e) => setFormData({ ...formData, authorWeeklyReportEnabled: e.target.checked })}
+                                className="w-4 h-4 text-primary border-outline-variant rounded focus:ring-primary"
+                            />
+                        </div>
+                        <EmailPreviewLine />
+                    </div>
+
+                    {/* === Quảng bá truyện === */}
+                    <div className="bg-surface-container rounded-lg shadow-sm border border-outline-variant p-6 space-y-6">
+                        <div>
+                            <h2 className="text-xl font-semibold text-on-surface mb-1">Quảng bá truyện</h2>
+                            <p className="text-sm text-on-surface-variant">
+                                Tác giả hoặc độc giả trả xu để một truyện hiện ở mục &quot;Được quảng bá&quot; (trang chủ + bảng tin Nghệ thuật).
+                                Chỉ nhận xu nạp / xu doanh thu, không nhận xu thưởng; chỉ truyện công khai, không 18+.
+                                Xem và cấp/gỡ đợt quảng bá ở{' '}
+                                <a href="/quan-tri/quang-ba" className="text-primary hover:underline">Quảng bá truyện</a>.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <label htmlFor="storyPromotionEnabled" className="text-sm font-medium text-on-surface-variant">
+                                    Bật quảng bá truyện
+                                </label>
+                                <p className="text-xs text-on-surface-variant">
+                                    Tắt thì nút &quot;Quảng bá&quot; ở trang truyện và mục &quot;Được quảng bá&quot; đều ẩn.
+                                </p>
+                            </div>
+                            <input
+                                id="storyPromotionEnabled"
+                                type="checkbox"
+                                checked={formData.storyPromotionEnabled}
+                                onChange={(e) => setFormData({ ...formData, storyPromotionEnabled: e.target.checked })}
+                                className="w-4 h-4 text-primary border-outline-variant rounded focus:ring-primary"
+                            />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-outline-variant pt-4">
+                            <div>
+                                <label htmlFor="storyPromotionPricePerDay" className="block text-xs text-on-surface-variant mb-1">Giá mỗi ngày (xu)</label>
+                                <input
+                                    id="storyPromotionPricePerDay"
+                                    type="number"
+                                    min={1}
+                                    max={1000000}
+                                    step={1}
+                                    value={formData.storyPromotionPricePerDay}
+                                    onChange={(e) => setFormData({ ...formData, storyPromotionPricePerDay: clampInt(e.target.value, 1, 1000000) })}
+                                    className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface focus:ring-2 focus:ring-primary focus:border-transparent"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="storyPromotionMaxActive" className="block text-xs text-on-surface-variant mb-1">Số truyện chạy cùng lúc tối đa</label>
+                                <input
+                                    id="storyPromotionMaxActive"
+                                    type="number"
+                                    min={1}
+                                    max={200}
+                                    step={1}
+                                    value={formData.storyPromotionMaxActive}
+                                    onChange={(e) => setFormData({ ...formData, storyPromotionMaxActive: clampInt(e.target.value, 1, 200) })}
+                                    className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface focus:ring-2 focus:ring-primary focus:border-transparent"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="storyPromotionFreeDays" className="block text-xs text-on-surface-variant mb-1">Tặng truyện mới được duyệt (ngày)</label>
+                                <input
+                                    id="storyPromotionFreeDays"
+                                    type="number"
+                                    min={0}
+                                    max={30}
+                                    step={1}
+                                    value={formData.storyPromotionFreeDays}
+                                    onChange={(e) => setFormData({ ...formData, storyPromotionFreeDays: clampInt(e.target.value, 0, 30) })}
+                                    className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface focus:ring-2 focus:ring-primary focus:border-transparent"
+                                />
+                            </div>
+                        </div>
+                        <p className="text-xs text-on-surface-variant">
+                            Đặt &quot;Tặng truyện mới&quot; lớn hơn 0 thì mỗi truyện được duyệt lần đầu tự nhận bấy nhiêu ngày quảng bá miễn phí (0 = không tặng). Nhớ bấm Lưu cài đặt.
+                        </p>
                     </div>
                         </>
                     )}

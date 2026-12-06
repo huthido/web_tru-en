@@ -11,6 +11,7 @@ import { Loading } from '@/components/ui/loading';
 import { useChapter, useChapters } from '@/lib/api/hooks/use-chapters';
 import { useStory } from '@/lib/api/hooks/use-stories';
 import { useAuth } from '@/lib/api/hooks/use-auth';
+import { statisticsService } from '@/lib/api/statistics.service';
 import { useActiveAds, useTrackAdView, useTrackAdClick } from '@/lib/api/hooks/use-ads';
 import { AdType, AdPosition } from '@/lib/api/ads.service';
 import { AdSlot } from '@/components/ads/ad-slot';
@@ -58,6 +59,22 @@ export default function ChapterReadingPage() {
         !!user &&
         (user.id === ((story as any)?.data?.authorId || (story as any)?.authorId) ||
             (user as any).role === 'ADMIN');
+
+    // Ghi lượt ĐỌC thật từ trình duyệt (trang được cache ISR nên backend không
+    // tự đếm được). Chỉ tính khi mở được nội dung (không tính chương đang khoá)
+    // và không phải chủ truyện/admin; chờ 3 giây để bỏ lượt thoát ngay.
+    const viewedChapterRef = useRef<string | null>(null);
+    const viewChapterId: string | undefined = (chapter as any)?.data?.id || (chapter as any)?.id;
+    const viewChapterLocked: boolean = !!((chapter as any)?.data?.isLocked ?? (chapter as any)?.isLocked);
+    useEffect(() => {
+        if (!viewChapterId || viewChapterLocked || isStoryOwner) return;
+        if (viewedChapterRef.current === viewChapterId) return;
+        const timer = setTimeout(() => {
+            viewedChapterRef.current = viewChapterId;
+            statisticsService.recordView({ chapterId: viewChapterId });
+        }, 3000);
+        return () => clearTimeout(timer);
+    }, [viewChapterId, viewChapterLocked, isStoryOwner]);
 
     // Chống copy nội dung chương (chặn mềm client): bật theo settings admin
     // (mặc định bật kể cả khi settings chưa load), miễn cho tác giả/admin.

@@ -1,10 +1,110 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { ApprovalStatus } from '@prisma/client';
+
+/** Cùng một khách mở lại cùng trang trong khoảng này chỉ tính 1 lượt. */
+const VIEW_DEDUPE_SEC = 30 * 60;
+const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|headless|lighthouse|preview|python-|curl\/|wget\//i;
 
 @Injectable()
 export class StatisticsService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private redis?: RedisService,
+  ) { }
+
+  /**
+   * Ghi 1 lượt XEM thật từ trình duyệt (trang chi tiết truyện hoặc trang đọc
+   * chương) vào `view_logs`. Đây là NGUỒN DUY NHẤT của view_logs: trang truyện
+   * và trang chương được Next.js cache (ISR) nên số lần backend nhận GET không
+   * phản ánh số người mở trang — chỉ tín hiệu do JS phía client gửi mới đúng.
+   *
+   * `visitorId` là mã ngẫu nhiên trình duyệt tự sinh (localStorage), chỉ lưu
+   * dạng băm — đủ để đếm người đọc khác nhau mỗi ngày mà không cần IP (IP thật
+   * bị mất sau proxy). Không có mã = không ghi (bot không chạy JS, script lạ).
+   * Bộ đếm Story.viewCount / Chapter.viewCount KHÔNG đổi ở đây.
+   */
+  async recordView(opts: {
+    storyId?: string;
+    chapterId?: string;
+    visitorId?: string;
+    userId?: string;
+    ua?: string;
+  }) {
+    const rawVisitor = (opts.visitorId || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(rawVisitor)) return { recorded: false };
+    if (opts.ua && BOT_UA.test(opts.ua)) return { recorded: false };
+
+    let storyId: string | null = null;
+    let chapterId: string | null = null;
+    if (opts.chapterId) {
+      const chapter = await this.prisma.chapter.findUnique({
+        where: { id: opts.chapterId },
+        select: { id: true, storyId: true, isPublished: true },
+      });
+      if (!chapter || !chapter.isPublished) return { recorded: false };
+      chapterId = chapter.id;
+      storyId = chapter.storyId;
+    } else if (opts.storyId) {
+      const story = await this.prisma.story.findUnique({
+        where: { id: opts.storyId },
+        select: { id: true, isPublished: true },
+      });
+      if (!story || !story.isPublished) return { recorded: false };
+      storyId = story.id;
+    } else {
+      return { recorded: false };
+    }
+
+    const visitorId = createHash('sha256').update(rawVisitor).digest('hex').slice(0, 24);
+    const key = `view:${visitorId}:${chapterId ?? storyId}`;
+    if (this.redis) {
+      if (await this.redis.get(key)) return { recorded: false };
+      await this.redis.set(key, '1', VIEW_DEDUPE_SEC);
+    }
+
+    try {
+      await this.prisma.viewLog.create({
+        data: {
+          storyId,
+          chapterId,
+          visitorId,
+          userId: opts.userId ?? null,
+          userAgent: opts.ua ? opts.ua.slice(0, 200) : null,
+        },
+      });
+    } catch {
+      // Tracking không được làm hỏng trang đọc.
+      return { recorded: false };
+    }
+    return { recorded: true };
+  }
+
+  /**
+   * Admin: người đọc thật theo ngày (giờ VN) trong `days` ngày gần nhất —
+   * lượt xem, số khách khác nhau, số tài khoản đăng nhập khác nhau, và số
+   * khách có đọc ít nhất 1 chương. Chỉ tính hàng có visitorId (ghi từ trình
+   * duyệt); dữ liệu trước khi bật tín hiệu này không có visitorId nên bằng 0.
+   */
+  async getVisitorStats(days = 14) {
+    const rows = await this.prisma.$queryRaw<
+      { day: string; views: number; visitors: number; users: number; readers: number }[]
+    >`
+      SELECT to_char(("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS day,
+             count(*)::int AS views,
+             count(DISTINCT "visitorId")::int AS visitors,
+             count(DISTINCT "userId")::int AS users,
+             count(DISTINCT "visitorId") FILTER (WHERE "chapterId" IS NOT NULL)::int AS readers
+      FROM "view_logs"
+      WHERE "visitorId" IS NOT NULL
+        AND "createdAt" >= now() - make_interval(days => ${days}::int)
+      GROUP BY 1
+      ORDER BY 1 DESC
+    `;
+    return rows;
+  }
 
   async getDashboardStats() {
     // Get basic counts

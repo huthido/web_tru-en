@@ -57,6 +57,14 @@ export interface Settings {
     allowedImageDomains?: string[];
     /** Hiện cổng VNPay trong Hình thức thanh toán ở Cửa hàng (mặc định bật). */
     vnpayPaymentEnabled?: boolean;
+    // --- Email giữ chân (mặc định tắt) ---
+    emailDigestEnabled?: boolean;
+    authorWeeklyReportEnabled?: boolean;
+    // --- Quảng bá truyện ---
+    storyPromotionEnabled?: boolean;
+    storyPromotionPricePerDay?: number;
+    storyPromotionMaxActive?: number;
+    storyPromotionFreeDays?: number;
     // --- Thanh toán thủ công (chuyển khoản, admin xác nhận tay) ---
     manualPaymentEnabled?: boolean;
     manualPaymentBankBin?: string | null;
@@ -103,6 +111,12 @@ export interface UpdateSettingsRequest {
     ttsSubscriptionPlans?: TtsSubscriptionPlan[];
     allowedImageDomains?: string[];
     vnpayPaymentEnabled?: boolean;
+    emailDigestEnabled?: boolean;
+    authorWeeklyReportEnabled?: boolean;
+    storyPromotionEnabled?: boolean;
+    storyPromotionPricePerDay?: number;
+    storyPromotionMaxActive?: number;
+    storyPromotionFreeDays?: number;
     // --- Thanh toán thủ công ---
     manualPaymentEnabled?: boolean;
     manualPaymentBankBin?: string;

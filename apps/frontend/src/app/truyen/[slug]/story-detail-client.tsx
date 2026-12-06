@@ -20,12 +20,15 @@ import { VerifiedBadge } from '@/components/users/verified-badge';
 import { CommentSection } from '@/components/comments/comment-section';
 import { StarRating } from '@/components/stories/star-rating';
 import { DonateAuthorModal } from '@/components/stories/donate-author-modal';
+import { PromoteStoryModal } from '@/components/stories/promote-story-modal';
+import { useSettings } from '@/lib/api/hooks/use-settings';
 import { StoryItemsSection } from '@/components/stories/story-items-section';
 import { StoryVipBanner } from '@/components/stories/story-vip-banner';
 import { StoryOwnerBar } from '@/components/author/story-owner-bar';
 import { useAuth } from '@/lib/api/hooks/use-auth';
+import { statisticsService } from '@/lib/api/statistics.service';
 import { useStoryProgress } from '@/lib/api/hooks/use-reading-history';
-import { ArrowLeft, BookOpen, HeartHandshake, Share2, Megaphone, Lock, ArrowDownUp, RotateCcw } from 'lucide-react';
+import { ArrowLeft, BookOpen, HeartHandshake, Handshake, Share2, Megaphone, Lock, ArrowDownUp, RotateCcw } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
 import { StoryGenres } from '@/components/stories/story-genres';
 import {
@@ -57,6 +60,19 @@ export default function BookDetailPage() {
   // nên không hiện các nút thao tác nội dung này nữa.
   const { user: me } = useAuth();
   const isOwner = !!me && !!story && me.id === story.authorId;
+  // Ghi lượt xem thật từ trình duyệt (trang được cache ISR nên backend không tự
+  // đếm được). Chờ 3 giây: bỏ lượt thoát ngay và đợi biết có phải chủ truyện không.
+  const viewedStoryRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!story?.id || !story.isPublished || isOwner) return;
+    if (viewedStoryRef.current === story.id) return;
+    const storyId = story.id;
+    const timer = setTimeout(() => {
+      viewedStoryRef.current = storyId;
+      statisticsService.recordView({ storyId });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [story?.id, story?.isPublished, isOwner]);
   // Chương đang đọc dở (một bản ghi/truyện) → nút "Đọc tiếp" + đánh dấu đã đọc.
   const { data: storyProgress } = useStoryProgress(story?.id, !!me);
 
@@ -170,6 +186,10 @@ export default function BookDetailPage() {
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showDonateModal, setShowDonateModal] = useState(false);
+  const [showPromoteModal, setShowPromoteModal] = useState(false);
+  // Nút "Quảng bá" chỉ hiện khi admin đã bật tính năng (Settings công khai).
+  const { data: siteSettings } = useSettings();
+  const promotionEnabled = (siteSettings as any)?.storyPromotionEnabled === true;
 
   // Pagination state for chapters
   const [chaptersPage, setChaptersPage] = useState(1);
@@ -528,7 +548,7 @@ export default function BookDetailPage() {
                 components/ui/action-button-styles để ba component không tự chọn
                 token màu khác nhau nữa.
               */}
-              <div className="flex flex-wrap items-center gap-3 md:gap-4 mb-6 md:mb-8">
+              <div className="flex flex-wrap items-center gap-3 md:gap-4 mb-3 md:mb-4">
                 {chapters && chapters.length > 0 && storyProgress ? (
                   <>
                     <Link
@@ -561,18 +581,33 @@ export default function BookDetailPage() {
                   </button>
                 )}
 
+                {/*
+                  Ba nút tiền/hợp tác, nhãn ngắn để vừa một hàng trên điện thoại:
+                    Ủng hộ  — độc giả tặng xu cho tác giả
+                    Tài trợ — doanh nghiệp/cá nhân liên hệ tài trợ
+                    Quảng bá — trả xu để truyện này hiện ở mục "Được quảng bá"
+                              (ẩn khi admin chưa bật tính năng)
+                */}
                 <button onClick={() => setShowDonateModal(true)} className={BTN_TONAL}>
                   <HeartHandshake size={20} className="md:w-6 md:h-6" />
-                  <span className="hidden sm:inline">Ủng hộ tác giả</span>
-                  <span className="sm:hidden">Ủng hộ</span>
+                  <span>Ủng hộ</span>
                 </button>
 
                 <Link href="/lien-he-quang-cao" className={BTN_TONAL}>
-                  <Megaphone size={20} className="md:w-6 md:h-6" />
-                  <span className="hidden sm:inline">Tài trợ quảng cáo</span>
-                  <span className="sm:hidden">Tài trợ</span>
+                  <Handshake size={20} className="md:w-6 md:h-6" />
+                  <span>Tài trợ</span>
                 </Link>
 
+                {promotionEnabled && story.isPublished && (
+                  <button onClick={() => setShowPromoteModal(true)} className={BTN_TONAL}>
+                    <Megaphone size={20} className="md:w-6 md:h-6" />
+                    <span>Quảng bá</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Lưu (theo dõi) · Thích · Chia sẻ — tách hẳn xuống một dòng riêng. */}
+              <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
                 <FollowButton storyId={story.id} showText={false} />
 
                 <LikeButton storyId={story.id} likeCount={story.likeCount} showCount={false} />
@@ -902,6 +937,15 @@ export default function BookDetailPage() {
 
       </div>
 
+      {/* Quảng bá truyện */}
+      {story && (
+        <PromoteStoryModal
+          isOpen={showPromoteModal}
+          onClose={() => setShowPromoteModal(false)}
+          storyId={story.id}
+          storyTitle={story.title}
+        />
+      )}
       {/* Donate Author Modal */}
       <DonateAuthorModal
         isOpen={showDonateModal}

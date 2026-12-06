@@ -7,6 +7,8 @@ import { BookCard, storyHasAudio } from '@/components/books/book-card';
 import { useAuth } from '@/lib/api/hooks/use-auth';
 import { useContinueReading } from '@/lib/api/hooks/use-reading-history';
 import { useRecommendedStoriesForUser } from '@/lib/api/hooks/use-stories';
+import { useQuery } from '@tanstack/react-query';
+import { storyPromotionsService } from '@/lib/api/story-promotions.service';
 import type { Story } from '@/lib/api/stories.service';
 
 function RowHeader({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
@@ -99,6 +101,55 @@ export function ForYouRow() {
   return (
     <section className="mb-10" aria-label="Dành cho bạn">
       <RowHeader title="Dành cho bạn" />
+      <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 md:px-6 pb-1 snap-x">
+        {stories.map((story: Story) => (
+          <div key={story.id} className="snap-start flex-shrink-0 w-[118px] sm:w-[140px] md:w-[156px]">
+            <BookCard
+              id={story.id}
+              title={story.title}
+              author={story.authorName || story.author?.displayName || story.author?.username || null}
+              viewCount={story.viewCount || 0}
+              rating={story.rating || 0}
+              ratingCount={story.ratingCount || 0}
+              coverImage={story.coverImage}
+              slug={story.slug}
+              storyId={story.id}
+              hasAudio={storyHasAudio(story)}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Truyện đang được quảng bá (trả xu) — dùng chung cho trang chủ và bảng tin. */
+export function usePromotedStories(limit = 12) {
+  return useQuery({
+    queryKey: ['story-promotions', 'featured', limit],
+    queryFn: () => storyPromotionsService.getFeatured(limit),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * "Được quảng bá" — truyện đang chạy quảng bá (tác giả/độc giả trả xu, hoặc
+ * được tặng khi mới duyệt). Luôn gắn nhãn rõ để người đọc phân biệt với xếp
+ * hạng tự nhiên. Không có truyện nào (hoặc tính năng tắt) thì ẩn hẳn.
+ */
+export function PromotedRow() {
+  const { data: stories = [] } = usePromotedStories(12);
+
+  if (stories.length === 0) return null;
+
+  return (
+    <section className="mb-8" aria-label="Truyện được quảng bá">
+      <div className="flex items-center gap-2 mb-3 px-4 md:px-6">
+        <h2 className="text-base md:text-xl font-display font-extrabold tracking-tight text-on-surface">Được quảng bá</h2>
+        <span className="text-[10px] md:text-xs font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+          Quảng bá
+        </span>
+      </div>
       <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 md:px-6 pb-1 snap-x">
         {stories.map((story: Story) => (
           <div key={story.id} className="snap-start flex-shrink-0 w-[118px] sm:w-[140px] md:w-[156px]">

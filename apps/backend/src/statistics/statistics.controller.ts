@@ -44,6 +44,14 @@ export class StatisticsController {
     return this.statisticsService.getStoryViewsByMonth(storyId, clamped);
   }
 
+  /** Người đọc thật theo ngày (lượt xem, khách, tài khoản, khách có đọc chương). */
+  @Get('visitors')
+  async getVisitorStats(@Query('days') days?: string) {
+    const parsed = parseInt(days ?? '', 10);
+    const clamped = Math.min(Math.max(Number.isNaN(parsed) ? 14 : parsed, 1), 90);
+    return this.statisticsService.getVisitorStats(clamped);
+  }
+
   /** Xếp hạng truyện theo tổng lượt nghe (audio). */
   @Get('audio/stories')
   async getAudioTopStories(@Query('limit') limit?: string) {
@@ -94,6 +102,27 @@ export class PublicStatisticsController {
       userId: user?.id,
       ua: req.headers['user-agent'],
       source,
+    });
+  }
+
+  /**
+   * Ghi 1 lượt XEM thật (trang truyện / trang đọc chương) do trình duyệt gửi.
+   * Public: đếm cả khách. Cần header X-Visitor-Id (mã ẩn danh client tự sinh).
+   */
+  @Public()
+  @Post('views')
+  async recordView(
+    @Body() body: { storyId?: string; chapterId?: string } = {},
+    @Req() req: Request,
+    @CurrentUser() user?: { id?: string },
+  ) {
+    const visitor = req.headers['x-visitor-id'];
+    return this.statisticsService.recordView({
+      storyId: typeof body?.storyId === 'string' ? body.storyId : undefined,
+      chapterId: typeof body?.chapterId === 'string' ? body.chapterId : undefined,
+      visitorId: typeof visitor === 'string' ? visitor : undefined,
+      userId: user?.id,
+      ua: req.headers['user-agent'],
     });
   }
 

@@ -208,6 +208,10 @@ services:
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_PASSWORD: ${EMAIL_PASSWORD}
       EMAIL_FROM: ${EMAIL_FROM}
+      # Tên người gửi email (mặc định YÊU) + giới hạn email giữ chân (chương mới / báo cáo tuần).
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-}
+      EMAIL_DIGEST_MIN_GAP_DAYS: ${EMAIL_DIGEST_MIN_GAP_DAYS:-}
+      EMAIL_ENGAGEMENT_MAX_PER_RUN: ${EMAIL_ENGAGEMENT_MAX_PER_RUN:-}
       # Giọng đọc AI (VieNeu-TTS). Để trống TTS_WORKER_URL = tắt tính năng.
       # Nhiều URL phân cách dấu phẩy = nhiều worker song song (concurrency tự theo số URL).
       # Khi bật service tts-worker bên dưới: http://tts-worker:8000

@@ -329,4 +329,36 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsString()
   manualPaymentInstructions?: string;
+
+  // --- Email giữ chân (mặc định tắt) ---
+  @IsOptional()
+  @IsBoolean()
+  emailDigestEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  authorWeeklyReportEnabled?: boolean;
+
+  // --- Quảng bá truyện ---
+  @IsOptional()
+  @IsBoolean()
+  storyPromotionEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000000)
+  storyPromotionPricePerDay?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  storyPromotionMaxActive?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  storyPromotionFreeDays?: number;
 }

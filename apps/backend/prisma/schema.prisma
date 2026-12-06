@@ -54,6 +54,12 @@ model User {
   favoriteCategoryIds      String[]  @default([])
   /// Đã qua bước chọn thể loại (chọn xong hoặc bỏ qua) — không hỏi lại.
   genreOnboardedAt         DateTime?
+  /// Nhận email cập nhật KHÔNG bắt buộc (chương mới của truyện đang theo dõi,
+  /// báo cáo tuần cho tác giả). Tắt qua link "Huỷ nhận" trong email hoặc trang
+  /// tài khoản. Email giao dịch (xác minh, đặt lại mật khẩu…) không phụ thuộc cờ này.
+  emailUpdatesEnabled      Boolean   @default(true)
+  /// Lần gần nhất gửi email "chương mới" cho người này — giãn cách giữa 2 lần gửi.
+  lastDigestEmailAt        DateTime?
   /// Soft-delete timestamp. Khi user tự xoá tài khoản trong app (Apple
   /// §5.1.1(v)): PII bị nullify, email/username đổi thành placeholder
   /// unique theo id, isActive = false, deletedAt = now(). NULL = tài khoản
@@ -132,6 +138,7 @@ model User {
   submittedSponsorPrograms SponsorProgram[]         @relation("SponsorSubmitter")
   createdGiftCodes         GiftCode[]               @relation("GiftCodeCreator")
   webPushSubscriptions     WebPushSubscription[]
+  storyPromotions          StoryPromotion[]         @relation("StoryPromotionBuyer")
 
   @@index([email])
   @@index([username])
@@ -192,6 +199,7 @@ model Story {
   storyItems             StoryItem[]
   storyItemPurchases     StoryItemPurchase[]
   homepageSectionStories HomepageSectionStory[]
+  promotions             StoryPromotion[]
 
   @@index([slug])
   @@index([authorId])
@@ -396,6 +404,10 @@ model ViewLog {
   userId    String?
   ipAddress String?
   userAgent String?
+  /// Băm của mã khách ẩn danh do trình duyệt tự sinh (header X-Visitor-Id) —
+  /// đếm người đọc khác nhau mà không cần IP. NULL = hàng cũ (trước khi view_logs
+  /// chuyển sang ghi từ trình duyệt, xem StatisticsService.recordView).
+  visitorId String?
   createdAt DateTime @default(now())
   chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   story     Story?   @relation(fields: [storyId], references: [id], onDelete: Cascade)
@@ -1028,10 +1040,52 @@ model Settings {
   manualPaymentAccountNumber  String? // Số tài khoản nhận tiền
   manualPaymentAccountHolder  String? // Tên chủ tài khoản
   manualPaymentInstructions   String?  @db.Text // Ghi chú/hướng dẫn thêm cho user
+  // ─── Email giữ chân (mặc định TẮT — admin chủ động bật) ───
+  // Gửi email "truyện bạn theo dõi có chương mới" cho người đọc (tối đa 1 email
+  // / người / EMAIL_DIGEST_MIN_GAP_DAYS ngày, chỉ email đã xác minh).
+  emailDigestEnabled          Boolean  @default(false)
+  // Gửi báo cáo tuần cho tác giả (lượt đọc, người theo dõi mới, bình luận mới).
+  authorWeeklyReportEnabled   Boolean  @default(false)
+  // ─── Quảng bá truyện (trả xu để truyện hiện ở mục "Được quảng bá") ───
+  storyPromotionEnabled       Boolean  @default(false)
+  // Giá 1 ngày quảng bá (xu nạp/doanh thu — KHÔNG nhận xu thưởng).
+  storyPromotionPricePerDay   Int      @default(20)
+  // Số truyện được quảng bá cùng lúc tối đa (hết chỗ thì không bán thêm).
+  storyPromotionMaxActive     Int      @default(10)
+  // Số ngày quảng bá MIỄN PHÍ tặng mỗi truyện khi được duyệt lần đầu (0 = không tặng).
+  storyPromotionFreeDays      Int      @default(0)
   createdAt                   DateTime @default(now())
   updatedAt                   DateTime @updatedAt
 
   @@map("settings")
+}
+
+enum StoryPromotionSource {
+  PAID // người dùng trả xu
+  FREE // tặng khi truyện được duyệt lần đầu, hoặc admin cấp
+}
+
+/// Một đợt quảng bá truyện: trong [startsAt, endsAt) truyện hiện ở mục "Được
+/// quảng bá" (trang chủ + bảng tin Nghệ thuật). Ai cũng mua được cho bất kỳ
+/// truyện công khai, không 18+ nào (tác giả tự đẩy hoặc độc giả đẩy giúp). Mua
+/// thêm khi truyện còn đợt đang chạy thì đợt mới nối tiếp sau đợt cũ.
+model StoryPromotion {
+  id        String               @id @default(cuid())
+  storyId   String
+  buyerId   String? // NULL = tặng tự động khi duyệt
+  days      Int
+  coinsPaid Int                  @default(0)
+  source    StoryPromotionSource @default(PAID)
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime             @default(now())
+  story     Story                @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  buyer     User?                @relation("StoryPromotionBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+
+  @@index([storyId, endsAt])
+  @@index([endsAt])
+  @@index([buyerId])
+  @@map("story_promotions")
 }
 
 model HomepageSection {
@@ -1470,6 +1524,7 @@ enum TransactionType {
   REFERRAL_REWARD // Xu thưởng mời bạn bè
   GIFTCODE_REWARD // Xu thưởng nhập giftcode
   PURCHASE_ITEM // Mua vật phẩm của truyện
+  STORY_PROMOTION // Trả xu quảng bá một truyện (doanh thu nền tảng)
 }
 
 enum WithdrawalStatus {

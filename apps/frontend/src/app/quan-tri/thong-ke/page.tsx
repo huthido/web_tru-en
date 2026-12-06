@@ -16,6 +16,11 @@ export default function AdminStatisticsPage() {
     const { data: storyViews, isLoading: storyViewsLoading, refetch: refetchStoryViews } = useStoryViews();
     const { data: audioTopStories } = useAudioTopStories(20);
     const { data: audioTopUsers } = useAudioTopUsers(20);
+    const { data: visitorStats } = useQuery({
+        queryKey: ['admin', 'statistics', 'visitors', 14],
+        queryFn: () => statisticsService.getVisitorStats(14),
+        staleTime: 5 * 60 * 1000,
+    });
     
     // Get additional stats
     const { data: categoryDist, isLoading: categoryDistLoading } = useQuery({
@@ -218,6 +223,43 @@ export default function AdminStatisticsPage() {
                         </div>
                     </div>
                 )}
+
+                {/* Người đọc thật theo ngày */}
+                <div className="bg-surface-container rounded-lg p-6 shadow-sm">
+                    <h2 className="text-xl font-bold mb-1">Người đọc thật theo ngày</h2>
+                    <p className="text-sm text-on-surface-variant mb-4">
+                        Đếm từ trình duyệt của người đọc (không tính bot và lượt máy chủ dựng trang), 14 ngày gần nhất theo giờ Việt Nam.
+                        Một khách mở lại cùng trang trong 30 phút chỉ tính 1 lượt.
+                    </p>
+                    {visitorStats && visitorStats.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-surface-container-low">
+                                    <tr>
+                                        <th className="px-4 py-3 text-left">Ngày</th>
+                                        <th className="px-4 py-3 text-right">Lượt xem</th>
+                                        <th className="px-4 py-3 text-right">Khách</th>
+                                        <th className="px-4 py-3 text-right">Khách có đọc chương</th>
+                                        <th className="px-4 py-3 text-right">Tài khoản đăng nhập</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-outline-variant">
+                                    {visitorStats.map((d) => (
+                                        <tr key={d.day} className="hover:bg-surface-container-high">
+                                            <td className="px-4 py-3">{d.day.split('-').reverse().join('/')}</td>
+                                            <td className="px-4 py-3 text-right">{d.views.toLocaleString('vi-VN')}</td>
+                                            <td className="px-4 py-3 text-right font-semibold">{d.visitors.toLocaleString('vi-VN')}</td>
+                                            <td className="px-4 py-3 text-right">{d.readers.toLocaleString('vi-VN')}</td>
+                                            <td className="px-4 py-3 text-right">{d.users.toLocaleString('vi-VN')}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="text-on-surface-variant">Chưa có dữ liệu — số liệu bắt đầu ghi từ khi bản cập nhật này lên.</p>
+                    )}
+                </div>
 
                 {/* Top truyện được nghe nhiều nhất */}
                 <div className="bg-surface-container rounded-lg p-6 shadow-sm">

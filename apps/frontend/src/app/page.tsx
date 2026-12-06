@@ -53,8 +53,15 @@ export default async function HomePage() {
       })
   );
 
-  // Prefetch section config (includes manual stories)
-  queryClient.setQueryData(['homepage-sections'], sections);
+  // Prefetch section config (includes manual stories).
+  // KHÔNG hydrate khi đang dùng DEFAULT_SECTIONS (backend không trả lời lúc render —
+  // điển hình là trang được prerender lúc build/ngay sau deploy): section mặc định
+  // có id rỗng, hydrate vào thì client coi đó là dữ liệu tươi 5 phút và gọi
+  // /stories/homepage/section?limit=… → 404, trang chủ trống. Bỏ hydrate để
+  // client tự fetch config thật ngay khi mở trang.
+  if (sections !== DEFAULT_SECTIONS) {
+    queryClient.setQueryData(['homepage-sections'], sections);
+  }
 
   const websiteLd = {
     '@context': 'https://schema.org',

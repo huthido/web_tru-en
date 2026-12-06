@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { UserStats } from '@/components/users/user-stats';
+import { EmailUpdatesToggle } from '@/components/users/email-updates-toggle';
 import { MobileExtraMenu } from '@/components/layouts/mobile-extra-menu';
 import { ExternalLink } from 'lucide-react';
 
@@ -656,6 +657,11 @@ function ProfileContent() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Tuỳ chọn nhận email cập nhật */}
+            <div className="mt-6 md:mt-8">
+              <EmailUpdatesToggle />
             </div>
 
             {/* User Stats Section - Desktop full width */}

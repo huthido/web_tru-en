@@ -72,7 +72,7 @@ async function bootstrap() {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie', 'X-Client-Type'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie', 'X-Client-Type', 'X-Visitor-Id'],
     exposedHeaders: ['Set-Cookie'],
   });
 

@@ -19,6 +19,8 @@ import { AdminModule } from './admin/admin.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { StoryItemsModule } from './story-items/story-items.module';
 import { FacebookPromoModule } from './facebook-promo/facebook-promo.module';
+import { StoryPromotionsModule } from './story-promotions/story-promotions.module';
+import { EngagementEmailModule } from './engagement-email/engagement-email.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { AdsModule } from './ads/ads.module';
 import { RatingsModule } from './ratings/ratings.module';
@@ -118,6 +120,8 @@ import { HomepageSectionsModule } from './homepage-sections/homepage-sections.mo
     HomepageSectionsModule,
     StoryItemsModule,
     FacebookPromoModule,
+    StoryPromotionsModule,
+    EngagementEmailModule,
     MiddlewareModule, // Must be imported to provide MaintenanceMiddleware
   ],
   controllers: [HealthController],

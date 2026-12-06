@@ -11,6 +11,8 @@ export interface EmailOptions {
     subject: string;
     html: string;
     text?: string;
+    /** Header bổ sung (vd List-Unsubscribe cho email không bắt buộc). */
+    headers?: Record<string, string>;
 }
 
 @Injectable()
@@ -361,6 +363,14 @@ export class EmailService {
     }
 
     /**
+     * Gửi một email đã dựng sẵn (dùng cho email giữ chân: chương mới, báo cáo
+     * tuần — xem EngagementEmailService). Đi cùng hàng đợi/retry như email khác.
+     */
+    async sendRaw(options: EmailOptions): Promise<void> {
+        return this.sendEmail(options);
+    }
+
+    /**
      * Producer entry. If a Redis-backed queue is available, enqueue for retry/back-pressure.
      * Otherwise fall through to synchronous delivery.
      */
@@ -403,12 +413,15 @@ export class EmailService {
         // If transporter is configured, send real email
         if (this.transporter) {
             try {
+                // Tên người gửi: thương hiệu hiện tại (YÊU), đổi được qua EMAIL_FROM_NAME.
+                const fromName = (this.configService.get<string>('EMAIL_FROM_NAME') || 'YÊU').replace(/["\r\n]/g, '');
                 const info = await this.transporter.sendMail({
-                    from: `"Web Truyện HungYeu" <${emailFrom}>`,
+                    from: `"${fromName}" <${emailFrom}>`,
                     to: options.to,
                     subject: options.subject,
                     text: options.text,
                     html: options.html,
+                    ...(options.headers ? { headers: options.headers } : {}),
                 });
 
                 this.logger.log(`✅ Email sent successfully to ${options.to} (Message ID: ${info.messageId})`);

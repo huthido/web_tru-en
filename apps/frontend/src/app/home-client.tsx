@@ -7,7 +7,7 @@ import { Sidebar } from '@/components/layouts/sidebar';
 import { AdSlot } from '@/components/ads/ad-slot';
 import { BookSectionSkeleton } from '@/components/ui/loading';
 import { BookSection } from '@/components/books/book-section';
-import { ContinueReadingRow, ForYouRow } from '@/components/home/personal-rows';
+import { ContinueReadingRow, ForYouRow, PromotedRow } from '@/components/home/personal-rows';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 import { Story } from '@/lib/api/stories.service';
@@ -76,7 +76,9 @@ export default function HomeClient({ initialSections }: HomeClientProps) {
     return raw.filter((s) => s.isActive).sort((a, b) => a.order - b.order);
   }, [apiSections, initialSections]);
 
-  const [activeTab, setActiveTab] = useState<string>(() => sections[0]?.key || 'newest');
+  // null = người dùng chưa chọn tab → luôn theo section đầu tiên (kể cả khi danh sách
+  // section đổi từ mặc định sang config thật sau khi fetch xong).
+  const [activeTab, setActiveTab] = useState<string | null>(null);
 
   const activeSection = useMemo(
     () => sections.find((s) => s.key === activeTab) || sections[0],
@@ -124,8 +126,14 @@ export default function HomeClient({ initialSections }: HomeClientProps) {
         <main className="pt-4 md:pt-8 pb-12 min-h-[calc(100vh-60px)]">
           <div className="px-4 md:px-6"><AdSlot slotKey="home.top" /></div>
 
+          {/* Truyện đang chạy quảng bá (trả xu) — ẩn khi không có / tính năng tắt */}
+          <PromotedRow />
+
           {activeSection ? (
-            activeSection.mode === 'manual' ? (
+            activeSection.mode !== 'manual' && !activeSection.id ? (
+              // Section mặc định (id rỗng, backend chưa trả config): chờ config thật, đừng gọi API với id rỗng.
+              <BookSectionSkeleton />
+            ) : activeSection.mode === 'manual' ? (
               <ManualSectionContent key={activeSection.key} section={activeSection} seeMoreLink={seeMoreUrl} />
             ) : (
               <AutoSectionContent key={activeSection.key} sectionId={activeSection.id} limit={activeSection.limit} label={activeSection.label} seeMoreLink={seeMoreUrl} />

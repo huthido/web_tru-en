@@ -1,0 +1,248 @@
+import { EngagementEmailService } from './engagement-email.service';
+
+const DAY = 24 * 60 * 60 * 1000;
+const ago = (days: number) => new Date(Date.now() - days * DAY);
+
+/** Prisma giả tối thiểu — mỗi test nạp dữ liệu mình cần. */
+function makePrisma(over: Record<string, any> = {}) {
+  const prisma: any = {
+    settings: { findFirst: jest.fn().mockResolvedValue({ emailDigestEnabled: true, authorWeeklyReportEnabled: true }) },
+    chapter: { findMany: jest.fn().mockResolvedValue([]), groupBy: jest.fn().mockResolvedValue([]) },
+    notificationRecipient: { findMany: jest.fn().mockResolvedValue([]) },
+    readingHistory: { findMany: jest.fn().mockResolvedValue([]) },
+    user: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      update: jest.fn(),
+      findUnique: jest.fn(),
+    },
+    story: { findMany: jest.fn().mockResolvedValue([]) },
+    viewLog: { groupBy: jest.fn().mockResolvedValue([]) },
+    follow: { groupBy: jest.fn().mockResolvedValue([]) },
+    rating: { groupBy: jest.fn().mockResolvedValue([]) },
+    comment: { findMany: jest.fn().mockResolvedValue([]) },
+    authorFollow: { groupBy: jest.fn().mockResolvedValue([]) },
+  };
+  for (const [model, methods] of Object.entries(over)) Object.assign(prisma[model], methods);
+  return prisma;
+}
+
+function makeService(prisma: any) {
+  const email = { sendRaw: jest.fn().mockResolvedValue(undefined) };
+  const config = {
+    get: (key: string) =>
+      ({ FRONTEND_URL: 'https://yeuyeu.net', JWT_SECRET: 'test-secret' } as Record<string, string>)[key],
+  };
+  const redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn() };
+  const service = new EngagementEmailService(prisma, email as any, config as any, redis as any);
+  return { service, email };
+}
+
+const story = { slug: 'truyen-a', title: 'Truyện A <b>', coverImage: 'https://cdn.yeuyeu.net/c/a', authorId: 'author-1' };
+const chapter = (order: number, publishedDaysAgo: number, scheduled = false) => ({
+  slug: `chuong-${order}`,
+  title: `Chương ${order}`,
+  order,
+  // Chương hẹn giờ: tạo từ lâu, scheduledPublishAt mới là lúc ra chương.
+  createdAt: scheduled ? ago(30) : ago(publishedDaysAgo),
+  scheduledPublishAt: scheduled ? ago(publishedDaysAgo) : null,
+  storyId: 'story-a',
+  story,
+});
+const reader = (over: Record<string, any> = {}) => ({
+  id: 'u1',
+  email: 'u1@example.com',
+  username: 'docgia',
+  displayName: null,
+  createdAt: ago(40),
+  lastDigestEmailAt: null,
+  ...over,
+});
+
+describe('EngagementEmailService — email chương mới', () => {
+  it('nhắc chương mới của truyện đang đọc dở, kể cả chương hẹn giờ tạo từ trước', async () => {
+    const prisma = makePrisma({
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(5, 20), chapter(6, 2, true), chapter(7, 1, true)]) },
+      readingHistory: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', storyId: 'story-a', lastRead: ago(5), chapter: { order: 5 } },
+        ]),
+      },
+      user: { findMany: jest.fn().mockImplementation(async (args: any) => (args.where?.id?.in ? [reader()] : [])) },
+    });
+    const { service, email } = makeService(prisma);
+
+    const res = await service.runReaderDigest(false);
+
+    expect(res.digest).toBe(1);
+    expect(email.sendRaw).toHaveBeenCalledTimes(1);
+    const sent = email.sendRaw.mock.calls[0][0];
+    expect(sent.to).toBe('u1@example.com');
+    expect(sent.subject).toContain('2 chương mới');
+    // Mở từ chương mới có thứ tự nhỏ nhất; chương 5 (đăng trước lần đọc cuối) không tính.
+    expect(sent.html).toContain('/truyen/truyen-a/chuong/chuong-6');
+    expect(sent.html).not.toContain('chuong-5');
+    // Tên truyện được escape, có link + header huỷ nhận.
+    expect(sent.html).toContain('Truyện A &lt;b&gt;');
+    expect(sent.html).toContain('/huy-nhan-email?u=u1&amp;t=');
+    expect(sent.headers['List-Unsubscribe']).toContain('/huy-nhan-email?u=u1&t=');
+    // Đã ghi mốc gửi để giãn cách lần sau.
+    expect(prisma.user.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'u1', lastDigestEmailAt: null } }),
+    );
+  });
+
+  it('không nhắc lại thứ đã có trong email trước', async () => {
+    const prisma = makePrisma({
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(6, 6)]) },
+      readingHistory: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', storyId: 'story-a', lastRead: ago(10), chapter: { order: 5 } },
+        ]),
+      },
+      // Email trước gửi 4 ngày trước, chương 6 ra 6 ngày trước → đã nhắc rồi.
+      user: {
+        findMany: jest
+          .fn()
+          .mockImplementation(async (args: any) => (args.where?.id?.in ? [reader({ lastDigestEmailAt: ago(4) })] : [])),
+      },
+    });
+    const { service, email } = makeService(prisma);
+
+    const res = await service.runReaderDigest(false);
+
+    expect(res.digest).toBe(0);
+    expect(email.sendRaw).not.toHaveBeenCalled();
+  });
+
+  it('thông báo "chương mới" chưa đọc của truyện đang theo dõi được gom theo truyện', async () => {
+    const prisma = makePrisma({
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(8, 2), chapter(9, 1)]) },
+      notificationRecipient: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', createdAt: ago(2), notification: { actionUrl: '/truyen/truyen-a/chuong/chuong-8' } },
+          { userId: 'u1', createdAt: ago(1), notification: { actionUrl: '/truyen/truyen-a/chuong/chuong-9' } },
+          // Truyện đã ẩn/18+ (không nằm trong danh sách chương hợp lệ) → bỏ.
+          { userId: 'u1', createdAt: ago(1), notification: { actionUrl: '/truyen/truyen-18/chuong/chuong-1' } },
+        ]),
+      },
+      user: { findMany: jest.fn().mockImplementation(async (args: any) => (args.where?.id?.in ? [reader()] : [])) },
+    });
+    const { service, email } = makeService(prisma);
+
+    await service.runReaderDigest(false);
+
+    const sent = email.sendRaw.mock.calls[0][0];
+    expect(sent.subject).toBe('"Truyện A <b>" có 2 chương mới');
+    expect(sent.html).toContain('/truyen/truyen-a/chuong/chuong-8');
+    expect(sent.html).not.toContain('truyen-18');
+  });
+
+  it('tắt trong cài đặt thì không gửi; xem trước (dry run) chỉ đếm, không gửi, không ghi mốc', async () => {
+    const data = {
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(6, 1)]) },
+      readingHistory: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', storyId: 'story-a', lastRead: ago(5), chapter: { order: 5 } },
+        ]),
+      },
+      user: { findMany: jest.fn().mockImplementation(async (args: any) => (args.where?.id?.in ? [reader()] : [])) },
+      settings: { findFirst: jest.fn().mockResolvedValue({ emailDigestEnabled: false, authorWeeklyReportEnabled: false }) },
+    };
+    const prisma = makePrisma(data);
+    const { service, email } = makeService(prisma);
+
+    const off = await service.runReaderDigest(false);
+    expect(off).toMatchObject({ enabled: false, digest: 0 });
+
+    const preview = await service.runReaderDigest(true);
+    expect(preview).toMatchObject({ enabled: false, dryRun: true, digest: 1 });
+    expect(email.sendRaw).not.toHaveBeenCalled();
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('người khác đã giành lượt gửi (chạy song song) thì bỏ qua, không gửi đôi', async () => {
+    const prisma = makePrisma({
+      chapter: { findMany: jest.fn().mockResolvedValue([chapter(6, 1)]) },
+      readingHistory: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', storyId: 'story-a', lastRead: ago(5), chapter: { order: 5 } },
+        ]),
+      },
+      user: {
+        findMany: jest.fn().mockImplementation(async (args: any) => (args.where?.id?.in ? [reader()] : [])),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    });
+    const { service, email } = makeService(prisma);
+
+    await service.runReaderDigest(false);
+
+    expect(email.sendRaw).not.toHaveBeenCalled();
+  });
+});
+
+describe('EngagementEmailService — huỷ nhận', () => {
+  it('token đúng thì tắt được, token sai / của người khác thì từ chối', async () => {
+    const prisma = makePrisma();
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+
+    await expect(service.setByToken('u1', token, false)).resolves.toEqual({ emailUpdatesEnabled: false });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: false } });
+
+    await expect(service.setByToken('u2', token, false)).rejects.toThrow('Liên kết không hợp lệ');
+    await expect(service.setByToken('u1', 'x'.repeat(40), false)).rejects.toThrow('Liên kết không hợp lệ');
+    await expect(service.setByToken('u1', '', false)).rejects.toThrow('Liên kết không hợp lệ');
+  });
+});
+
+describe('EngagementEmailService — báo cáo tuần tác giả', () => {
+  it('gộp số liệu theo tác giả, tính cả bình luận ở chương, bỏ bình luận của chính tác giả và tác giả toàn số 0', async () => {
+    const prisma = makePrisma({
+      story: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 's1', title: 'Truyện 1', slug: 'truyen-1', authorId: 'a1' },
+          { id: 's2', title: 'Truyện 2', slug: 'truyen-2', authorId: 'a1' },
+          { id: 's3', title: 'Truyện 3', slug: 'truyen-3', authorId: 'a2' }, // tuần này không có gì
+        ]),
+      },
+      viewLog: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { storyId: 's1', _count: { _all: 30 } },
+            { storyId: 's2', _count: { _all: 10 } },
+          ])
+          .mockResolvedValueOnce([{ storyId: 's1', _count: { _all: 20 } }]),
+      },
+      follow: { groupBy: jest.fn().mockResolvedValue([{ storyId: 's1', _count: { _all: 2 } }]) },
+      comment: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'r1', storyId: 's1', chapter: null },
+          { userId: 'r2', storyId: null, chapter: { storyId: 's2' } }, // bình luận ở chương
+          { userId: 'a1', storyId: 's1', chapter: null }, // tác giả tự bình luận → không tính
+        ]),
+      },
+      user: {
+        findMany: jest.fn().mockImplementation(async (args: any) =>
+          (args.where.id.in as string[])
+            .filter((id) => id === 'a1')
+            .map((id) => ({ id, email: `${id}@example.com`, username: id, displayName: 'Tác giả' })),
+        ),
+      },
+    });
+    const { service, email } = makeService(prisma);
+
+    const res = await service.runAuthorReport(false);
+
+    expect(res.authorReport).toBe(1);
+    // Chỉ a1 có hoạt động; a2 toàn số 0 nên không nằm trong danh sách hỏi người nhận.
+    expect(prisma.user.findMany.mock.calls[0][0].where.id.in).toEqual(['a1']);
+    const sent = email.sendRaw.mock.calls[0][0];
+    expect(sent.subject).toBe('Truyện của bạn tuần qua: 40 lượt đọc');
+    expect(sent.text).toContain('Lượt đọc: 40 (tăng 100% so với tuần trước)');
+    expect(sent.text).toContain('Người theo dõi mới: 2');
+    expect(sent.text).toContain('Bình luận mới: 2');
+  });
+});

@@ -16,7 +16,7 @@
  * Ở đây quy về ba bậc rõ ràng:
  *
  *   FILLED  — đúng MỘT nút cho hành động chính (Đọc truyện)
- *   TONAL   — các hành động phụ (Ủng hộ, Tài trợ)
+ *   TONAL   — các hành động phụ (Ủng hộ, Tài trợ, Quảng bá)
  *   ICON    — nút chỉ có icon, cùng nền tonal; trạng thái bật thể hiện bằng
  *             ACTIVE chứ không đổi hẳn sang nền tối
  *

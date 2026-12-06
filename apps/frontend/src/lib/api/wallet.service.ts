@@ -180,6 +180,7 @@ export type TransactionType =
     | 'TTS_GENERATION'
     | 'TTS_SUBSCRIPTION'
     | 'PURCHASE_ITEM'
+    | 'STORY_PROMOTION'
     | 'CHECKIN_REWARD'
     | 'MISSION_REWARD'
     | 'REFERRAL_REWARD'

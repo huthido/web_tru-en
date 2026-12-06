@@ -59,6 +59,16 @@ export interface AudioTopUsersResult {
   anonymousListens: number;
 }
 
+export interface VisitorDayStat {
+  /** YYYY-MM-DD theo giờ Việt Nam */
+  day: string;
+  views: number;
+  visitors: number;
+  users: number;
+  /** Số khách có đọc ít nhất 1 chương trong ngày */
+  readers: number;
+}
+
 export const statisticsService = {
   async getStats(): Promise<DashboardStats> {
     const response = await apiClient.get<{ success: boolean; data: DashboardStats }>('/admin/statistics');
@@ -141,6 +151,24 @@ export const statisticsService = {
     } catch {
       // Bỏ qua lỗi tracking.
     }
+  },
+
+  /**
+   * Ghi 1 lượt XEM thật (trang truyện hoặc trang đọc chương) — fire-and-forget.
+   * Backend khử trùng 30 phút/khách nên gọi lại khi quay lại trang không sao.
+   */
+  async recordView(target: { storyId?: string; chapterId?: string }): Promise<void> {
+    try {
+      await apiClient.post('/statistics/views', target);
+    } catch {
+      // Bỏ qua lỗi tracking.
+    }
+  },
+
+  /** Admin: người đọc thật theo ngày (giờ VN). */
+  async getVisitorStats(days = 14): Promise<VisitorDayStat[]> {
+    const response = await apiClient.get(`/admin/statistics/visitors?days=${days}`);
+    return (response.data as any).data ?? response.data;
   },
 
   /** Admin: xếp hạng truyện theo lượt nghe. */

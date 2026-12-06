@@ -290,6 +290,45 @@ export class WalletService implements OnModuleInit {
     }
 
     /**
+     * Trừ xu cho một đợt QUẢNG BÁ TRUYỆN (doanh thu nền tảng — không cộng cho
+     * ai). Trừ mềm như mua nội dung (purchased trước, hết thì earned), KHÔNG
+     * nhận xu thưởng: xu thưởng farm được bằng tài khoản ảo, cho phép dùng thì
+     * mục "Được quảng bá" thành nơi đẩy truyện miễn phí hàng loạt. Gọi TRONG
+     * transaction của bên tạo StoryPromotion để tiền và đợt quảng bá cùng
+     * thành/cùng huỷ.
+     */
+    public async chargeStoryPromotion(
+        tx: WalletTx,
+        userId: string,
+        cost: number,
+        description: string,
+        referenceId: string,
+    ) {
+        if (!Number.isInteger(cost) || cost <= 0) {
+            throw new BadRequestException('Giá quảng bá không hợp lệ');
+        }
+        const w = await tx.userWallet.findUnique({ where: { userId } });
+        if (!w) throw new BadRequestException('Ví chưa được khởi tạo');
+        if (w.purchasedBalance + w.earnedBalance < cost) {
+            throw new BadRequestException(
+                `Số dư không đủ: cần ${cost} xu, ví hiện có ${w.purchasedBalance + w.earnedBalance} xu ` +
+                '(xu thưởng không dùng để quảng bá)',
+            );
+        }
+        const wallet = await this.debitForContent(tx, userId, cost);
+        await tx.coinTransaction.create({
+            data: {
+                walletId: wallet.id,
+                amount: -cost,
+                type: TransactionType.STORY_PROMOTION,
+                description,
+                referenceId,
+            },
+        });
+        return wallet;
+    }
+
+    /**
      * Spend debit (STRICT) — TRANSFER sender only.
      * Purchased bucket only. Blocks the laundering path
      * (earned → friend → friend withdraws).
