@@ -18,6 +18,19 @@ const APPLE_ROOT_CA_FINGERPRINTS = new Set([
 ]);
 
 /**
+ * Dựng lại PEM của file .p8: ô env trên Coolify làm mất xuống dòng (hoặc giữ
+ * dạng "\n"), khi đó thư viện ký không đọc được key.
+ */
+function normalizePem(value: string): string {
+    const body = value
+        .replace(/\\n/g, '\n')
+        .replace(/-----[^-]+-----/g, '')
+        .replace(/\s+/g, '');
+    if (!body) return '';
+    return `-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g)!.join('\n')}\n-----END PRIVATE KEY-----\n`;
+}
+
+/**
  * Verification result the service layer consumes. Backed by App Store Server
  * API V2 — server-to-server lookup of a transactionId returns a JWS-signed
  * payload that we decode for the canonical productId / bundleId / ownership
@@ -49,7 +62,7 @@ export class AppleIapProvider {
         this.bundleId = this.config.get<string>('APPLE_IAP_BUNDLE_ID') || '';
         this.keyId = this.config.get<string>('APPLE_IAP_KEY_ID') || '';
         this.issuerId = this.config.get<string>('APPLE_IAP_ISSUER_ID') || '';
-        this.privateKey = (this.config.get<string>('APPLE_IAP_PRIVATE_KEY') || '').replace(/\\n/g, '\n');
+        this.privateKey = normalizePem(this.config.get<string>('APPLE_IAP_PRIVATE_KEY') || '');
         this.useSandbox = this.config.get<string>('APPLE_IAP_SANDBOX') === 'true';
     }
 
