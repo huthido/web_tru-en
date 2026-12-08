@@ -86,6 +86,7 @@ const CATALOG = [
     { name: 'APPLE_IAP_KEY_ID', level: 'WARN', note: 'App Store Connect → In-App Purchase Keys' },
     { name: 'APPLE_IAP_ISSUER_ID', level: 'WARN', note: 'UUID issuer' },
     { name: 'APPLE_IAP_PRIVATE_KEY', level: 'WARN', note: '.p8 file nội dung PEM' },
+    { name: 'APPLE_IAP_SANDBOX_USER_IDS', level: 'WARN', note: 'rỗng = tài khoản demo/tester không mua thử được; KHÔNG đặt APPLE_IAP_SANDBOX=true trên production' },
 
     // ── Google Play Billing (warn — nạp xu Android không work) ───────
     { name: 'GOOGLE_PLAY_PACKAGE_NAME', level: 'WARN', note: 'com.hungyeu.webtruyen' },

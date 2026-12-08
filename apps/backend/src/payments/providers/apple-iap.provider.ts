@@ -215,6 +215,9 @@ export class AppleIapProvider {
             if (payload.inAppOwnershipType && payload.inAppOwnershipType !== 'PURCHASED') {
                 return { valid: false, error: `Ownership: ${payload.inAppOwnershipType}` };
             }
+            if (payload.revocationDate) {
+                return { valid: false, error: 'Giao dịch đã được Apple hoàn tiền' };
+            }
             return {
                 valid: true,
                 productId: payload.productId,

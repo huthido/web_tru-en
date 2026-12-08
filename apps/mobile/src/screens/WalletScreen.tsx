@@ -160,6 +160,8 @@ export const WalletScreen: React.FC = () => {
         if (restoring) return;
         setRestoring(true);
         let credited = 0;
+        let failed = 0;
+        let lastError = '';
         try {
             const list = await runIapRestore();
             for (const p of list) {
@@ -178,16 +180,23 @@ export const WalletScreen: React.FC = () => {
                     }
                     await finishIap(p);
                     credited += 1;
-                } catch {
-                    // Đã redeem trước đó (idempotent) hoặc giao dịch bị reject —
-                    // bỏ qua từng item để không chặn cả batch.
+                } catch (e: any) {
+                    // Không chặn cả batch; giữ lý do để báo ở cuối.
+                    failed += 1;
+                    lastError = describeError(e) || e?.message || String(e);
                 }
             }
             await Promise.all([
                 qc.invalidateQueries({ queryKey: walletKeys.balance }),
                 qc.invalidateQueries({ queryKey: walletKeys.history }),
             ]);
-            if (credited > 0) {
+            if (failed > 0) {
+                Alert.alert(
+                    'Chưa cộng được xu',
+                    `Đã cộng ${credited}, còn ${failed} giao dịch lỗi: ${lastError}
+Giao dịch vẫn được giữ, hãy thử lại sau hoặc liên hệ hỗ trợ.`,
+                );
+            } else if (credited > 0) {
                 Alert.alert(
                     'Đã khôi phục',
                     `${credited} giao dịch đã được cộng xu lại vào ví.`,

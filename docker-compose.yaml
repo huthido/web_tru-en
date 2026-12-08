@@ -208,8 +208,8 @@ services:
       APPLE_IAP_ISSUER_ID: ${APPLE_IAP_ISSUER_ID:-}
       APPLE_IAP_PRIVATE_KEY: ${APPLE_IAP_PRIVATE_KEY:-}
       APPLE_IAP_SANDBOX: ${APPLE_IAP_SANDBOX:-false}
-      # Email tài khoản được cộng xu khi mua sandbox trên production (phân cách dấu phẩy).
-      APPLE_IAP_SANDBOX_EMAILS: ${APPLE_IAP_SANDBOX_EMAILS:-}
+      # User id được cộng xu khi mua sandbox trên production (phân cách dấu phẩy).
+      APPLE_IAP_SANDBOX_USER_IDS: ${APPLE_IAP_SANDBOX_USER_IDS:-}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
       # SMTP — cần để gửi email xác thực tài khoản & đặt lại mật khẩu.

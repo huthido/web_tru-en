@@ -655,16 +655,16 @@ export class PaymentsService {
   // §3.1.1 / Google Play §4.3: coins from this path are NOT withdrawable —
   // WalletService.creditPurchasedExternal enforces that automatically.
 
-  /** APPLE_IAP_SANDBOX=true (dev) cho mọi người; còn lại chỉ email trong danh sách. */
-  private async canUseAppleSandbox(userId: string): Promise<boolean> {
+  /**
+   * APPLE_IAP_SANDBOX=true (dev) cho mọi người; còn lại chỉ user id trong danh
+   * sách. Không dùng email: người dùng tự đổi được mà không cần xác minh.
+   */
+  private canUseAppleSandbox(userId: string): boolean {
     if (process.env.APPLE_IAP_SANDBOX === 'true') return true;
-    const allowed = (process.env.APPLE_IAP_SANDBOX_EMAILS || '')
+    return (process.env.APPLE_IAP_SANDBOX_USER_IDS || '')
       .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    if (!allowed.length) return false;
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    return !!user?.email && allowed.includes(user.email.toLowerCase());
+      .map((id) => id.trim())
+      .includes(userId);
   }
 
   /**
@@ -685,6 +685,10 @@ export class PaymentsService {
     const existing = await this.prisma.payment.findFirst({
       where: { provider: PaymentProvider.APPLE_IAP, providerTxn: opts.transactionId },
     });
+    // Giao dịch lỗi của người khác không được nhận về ví mình.
+    if (existing?.status === PaymentStatus.FAILED && existing.userId !== opts.userId) {
+      throw new BadRequestException('Giao dịch này thuộc về tài khoản khác');
+    }
     // Bản ghi FAILED không phải "đã xử lý": phải xác thực lại. Trả 200 cho nó
     // thì app đóng giao dịch và người mua mất tiền mà không có xu.
     if (existing && existing.status !== PaymentStatus.FAILED) {
@@ -709,13 +713,20 @@ export class PaymentsService {
     });
     // Mua sandbox không mất tiền thật, mà xu nạp donate được rồi rút ra → chỉ
     // cộng cho tài khoản thử nghiệm đã khai (tester, tài khoản demo gửi Apple).
-    if (result.valid && result.environment === 'Sandbox' && !(await this.canUseAppleSandbox(opts.userId))) {
+    if (result.valid && result.environment === 'Sandbox' && !this.canUseAppleSandbox(opts.userId)) {
       this.logger.warn(`Apple IAP sandbox txn ${opts.transactionId} bị từ chối cho user ${opts.userId}`);
       result = { ...result, valid: false, error: 'Tài khoản này không được dùng giao dịch thử nghiệm (sandbox)' };
     }
     if (!result.valid) {
       // Persist a FAILED payment for audit even though no coins move.
-      if (!existing) {
+      this.logger.warn(`Apple IAP txn ${opts.transactionId} (user ${opts.userId}) không hợp lệ: ${result.error}`);
+      if (existing) {
+        // Lưu lý do của lần thử mới nhất.
+        await this.prisma.payment.updateMany({
+          where: { id: existing.id, status: PaymentStatus.FAILED },
+          data: { providerData: result as any },
+        });
+      } else {
         await this.prisma.payment.create({
           data: {
             userId: opts.userId,
@@ -753,7 +764,7 @@ export class PaymentsService {
       if (existing) {
         // Điều kiện status=FAILED để hai request đồng thời không cộng xu hai lần.
         const claimed = await tx.payment.updateMany({
-          where: { id: existing.id, status: PaymentStatus.FAILED },
+          where: { id: existing.id, status: PaymentStatus.FAILED, userId: opts.userId },
           data,
         });
         if (claimed.count !== 1) {
