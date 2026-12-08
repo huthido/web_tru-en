@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { PaymentsService } from './payments.service';
+import { RedeemAppleIapDto, RedeemGooglePlayDto } from './dto/redeem-iap.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { ConfigService } from '@nestjs/config';
@@ -97,7 +98,7 @@ export class PaymentsController {
   @Post('apple/redeem')
   async redeemAppleIap(
     @CurrentUser() user: any,
-    @Body() body: { productId: string; transactionId: string; receipt: string },
+    @Body() body: RedeemAppleIapDto,
   ) {
     const result = await this.payments.redeemAppleIap({
       userId: user.id,
@@ -117,7 +118,7 @@ export class PaymentsController {
   @Post('google/redeem')
   async redeemGooglePlay(
     @CurrentUser() user: any,
-    @Body() body: { productId: string; purchaseToken: string },
+    @Body() body: RedeemGooglePlayDto,
   ) {
     const result = await this.payments.redeemGooglePlay({
       userId: user.id,

@@ -685,14 +685,21 @@ export class PaymentsService {
     const existing = await this.prisma.payment.findFirst({
       where: { provider: PaymentProvider.APPLE_IAP, providerTxn: opts.transactionId },
     });
-    // Giao dịch lỗi của người khác không được nhận về ví mình.
-    if (existing?.status === PaymentStatus.FAILED && existing.userId !== opts.userId) {
+    // Chỉ bản ghi lỗi mà Apple đã trả đúng giao dịch (vd sandbox bị từ chối) mới
+    // giữ chủ. Lỗi 404/mạng thì không, kẻo ai gửi trước cũng khoá được người mua.
+    const appleConfirmed = !!(existing?.providerData as any)?.transactionId;
+    if (existing?.status === PaymentStatus.FAILED && appleConfirmed && existing.userId !== opts.userId) {
       throw new BadRequestException('Giao dịch này thuộc về tài khoản khác');
     }
     // Bản ghi FAILED không phải "đã xử lý": phải xác thực lại. Trả 200 cho nó
     // thì app đóng giao dịch và người mua mất tiền mà không có xu.
     if (existing && existing.status !== PaymentStatus.FAILED) {
       this.logger.log(`Apple IAP replay for txn ${opts.transactionId} — returning existing payment ${existing.id}`);
+      // Máy dùng chung: vẫn báo thành công để app đóng giao dịch, nhưng không
+      // trả dữ liệu thanh toán của tài khoản khác.
+      if (existing.userId !== opts.userId) {
+        return { payment: null, alreadyCredited: existing.status === PaymentStatus.COMPLETED };
+      }
       return { payment: existing, alreadyCredited: existing.status === PaymentStatus.COMPLETED };
     }
 
@@ -764,7 +771,7 @@ export class PaymentsService {
       if (existing) {
         // Điều kiện status=FAILED để hai request đồng thời không cộng xu hai lần.
         const claimed = await tx.payment.updateMany({
-          where: { id: existing.id, status: PaymentStatus.FAILED, userId: opts.userId },
+          where: { id: existing.id, status: PaymentStatus.FAILED },
           data,
         });
         if (claimed.count !== 1) {

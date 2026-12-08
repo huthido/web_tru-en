@@ -161,7 +161,7 @@ export const WalletScreen: React.FC = () => {
         setRestoring(true);
         let credited = 0;
         let failed = 0;
-        let lastError = '';
+        const reasons = new Set<string>();
         try {
             const list = await runIapRestore();
             for (const p of list) {
@@ -178,12 +178,18 @@ export const WalletScreen: React.FC = () => {
                             purchaseToken: p.purchaseToken,
                         });
                     }
-                    await finishIap(p);
-                    credited += 1;
                 } catch (e: any) {
                     // Không chặn cả batch; giữ lý do để báo ở cuối.
                     failed += 1;
-                    lastError = describeError(e) || e?.message || String(e);
+                    reasons.add(describeError(e) || e?.message || String(e));
+                    continue;
+                }
+                // Server đã cộng xu; đóng giao dịch lỗi thì lần khôi phục sau đóng lại.
+                credited += 1;
+                try {
+                    await finishIap(p);
+                } catch (e) {
+                    console.warn('finishIap lỗi sau khi đã cộng xu', e);
                 }
             }
             await Promise.all([
@@ -193,8 +199,8 @@ export const WalletScreen: React.FC = () => {
             if (failed > 0) {
                 Alert.alert(
                     'Chưa cộng được xu',
-                    `Đã cộng ${credited}, còn ${failed} giao dịch lỗi: ${lastError}
-Giao dịch vẫn được giữ, hãy thử lại sau hoặc liên hệ hỗ trợ.`,
+                    `Đã cộng ${credited}, còn ${failed} giao dịch lỗi: ${[...reasons].join('; ')}
+Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 );
             } else if (credited > 0) {
                 Alert.alert(
