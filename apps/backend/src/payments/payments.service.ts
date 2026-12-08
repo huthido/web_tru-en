@@ -715,7 +715,10 @@ export class PaymentsService {
     });
     // Chỉ tài khoản đã mua mới được nhận xu.
     if (result.valid && result.appAccountToken?.toLowerCase() !== appleAccountToken(opts.userId)) {
-      result = { ...result, valid: false, error: 'Giao dịch này không thuộc tài khoản đang đăng nhập' };
+      const error = result.appAccountToken
+        ? 'Giao dịch này được mua bằng tài khoản YÊU khác. Hãy đăng nhập tài khoản đó rồi bấm Khôi phục giao dịch.'
+        : `Giao dịch không có mã tài khoản, vui lòng liên hệ hỗ trợ kèm mã giao dịch ${opts.transactionId}.`;
+      result = { ...result, valid: false, error };
     }
     // Mua sandbox không mất tiền thật, mà xu nạp donate được rồi rút ra → chỉ
     // cộng cho tài khoản thử nghiệm đã khai (tester, tài khoản demo gửi Apple).
