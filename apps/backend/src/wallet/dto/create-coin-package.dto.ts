@@ -19,6 +19,11 @@ export class CreateCoinPackageDto {
     @IsString()
     description?: string;
 
+    // Product ID bên App Store Connect; null/rỗng = gói không bán trên iOS.
+    @IsOptional()
+    @IsString()
+    appleProductId?: string | null;
+
     @IsOptional()
     @IsBoolean()
     isActive?: boolean;

@@ -56,10 +56,13 @@ export class AppleIapProvider {
         return !!(this.bundleId && this.keyId && this.issuerId && this.privateKey);
     }
 
-    private get apiBase(): string {
-        return this.useSandbox
-            ? 'https://api.storekit-sandbox.itunes.apple.com'
-            : 'https://api.storekit.itunes.apple.com';
+    /**
+     * Môi trường cần hỏi, theo thứ tự. Apple duyệt app (và TestFlight) mua bằng
+     * sandbox trên chính server production, nên production phải thử cả hai.
+     */
+    private get apiBases(): string[] {
+        const sandbox = 'https://api.storekit-sandbox.itunes.apple.com';
+        return this.useSandbox ? [sandbox] : ['https://api.storekit.itunes.apple.com', sandbox];
     }
 
     /** Mint App Store Server API JWT bearer (ES256, ≤1h, cached). */
@@ -181,11 +184,17 @@ export class AppleIapProvider {
 
         try {
             const bearer = this.signBearer();
-            const url = `${this.apiBase}/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`;
-            const res = await fetch(url, {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${bearer}` },
-            });
+            const path = `/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`;
+            const lookup = (base: string) =>
+                fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${bearer}` } });
+            const [primary, fallback] = this.apiBases;
+            let res = await lookup(primary);
+            // 404: giao dịch thuộc môi trường kia. 401: production từ chối app
+            // chưa phát hành lên App Store. Key sai thì sandbox cũng trả 401.
+            if (fallback && (res.status === 404 || res.status === 401)) {
+                this.logger.log(`Apple lookup HTTP ${res.status} ở production, thử sandbox`);
+                res = await lookup(fallback);
+            }
             if (!res.ok) {
                 const body = await res.text();
                 this.logger.warn(`Apple lookup HTTP ${res.status}: ${body.slice(0, 200)}`);

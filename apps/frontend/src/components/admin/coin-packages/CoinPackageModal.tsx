@@ -21,6 +21,7 @@ export function CoinPackageModal({
         coinAmount: 0,
         priceVND: 0,
         description: '',
+        appleProductId: '',
         isActive: true,
     });
 
@@ -31,6 +32,7 @@ export function CoinPackageModal({
                 coinAmount: initialData.coinAmount,
                 priceVND: initialData.priceVND,
                 description: initialData.description || '',
+                appleProductId: initialData.appleProductId || '',
                 isActive: initialData.isActive,
             });
         } else {
@@ -39,6 +41,7 @@ export function CoinPackageModal({
                 coinAmount: 0,
                 priceVND: 0,
                 description: '',
+                appleProductId: '',
                 isActive: true,
             });
         }
@@ -123,6 +126,22 @@ export function CoinPackageModal({
                                 className="w-full px-3 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-surface-container text-on-surface placeholder:text-on-surface-variant"
                                 rows={3}
                             />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-on-surface-variant mb-1">
+                                Apple Product ID (Tùy chọn)
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.appleProductId ?? ''}
+                                onChange={(e) => setFormData({ ...formData, appleProductId: e.target.value })}
+                                className="w-full px-3 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-surface-container text-on-surface placeholder:text-on-surface-variant"
+                                placeholder="com.yeuyeu.webtruyen.coins100"
+                            />
+                            <p className="mt-1 text-xs text-on-surface-variant">
+                                Khớp với sản phẩm trên App Store Connect. Để trống = không bán trên iOS.
+                            </p>
                         </div>
 
                         <div>

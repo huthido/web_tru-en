@@ -4,6 +4,7 @@ export interface CoinPackage {
     coinAmount: number;
     priceVND: number;
     description?: string;
+    appleProductId?: string | null;
     isActive: boolean;
     createdAt: string;
     updatedAt: string;
@@ -14,6 +15,7 @@ export interface CreateCoinPackageDto {
     coinAmount: number;
     priceVND: number;
     description?: string;
+    appleProductId?: string | null;
     isActive?: boolean;
 }
 

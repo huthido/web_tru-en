@@ -655,6 +655,18 @@ export class PaymentsService {
   // §3.1.1 / Google Play §4.3: coins from this path are NOT withdrawable —
   // WalletService.creditPurchasedExternal enforces that automatically.
 
+  /** APPLE_IAP_SANDBOX=true (dev) cho mọi người; còn lại chỉ email trong danh sách. */
+  private async canUseAppleSandbox(userId: string): Promise<boolean> {
+    if (process.env.APPLE_IAP_SANDBOX === 'true') return true;
+    const allowed = (process.env.APPLE_IAP_SANDBOX_EMAILS || '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (!allowed.length) return false;
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    return !!user?.email && allowed.includes(user.email.toLowerCase());
+  }
+
   /**
    * Verify an Apple App Store purchase and credit the wallet. Idempotent
    * by Apple's transactionId — replays are no-ops.
@@ -673,7 +685,9 @@ export class PaymentsService {
     const existing = await this.prisma.payment.findFirst({
       where: { provider: PaymentProvider.APPLE_IAP, providerTxn: opts.transactionId },
     });
-    if (existing) {
+    // Bản ghi FAILED không phải "đã xử lý": phải xác thực lại. Trả 200 cho nó
+    // thì app đóng giao dịch và người mua mất tiền mà không có xu.
+    if (existing && existing.status !== PaymentStatus.FAILED) {
       this.logger.log(`Apple IAP replay for txn ${opts.transactionId} — returning existing payment ${existing.id}`);
       return { payment: existing, alreadyCredited: existing.status === PaymentStatus.COMPLETED };
     }
@@ -688,46 +702,67 @@ export class PaymentsService {
     }
 
     // 3. Verify with Apple. Provider returns valid=false until real impl is wired.
-    const result = await this.appleIap.verifyPurchase({
+    let result = await this.appleIap.verifyPurchase({
       productId: opts.productId,
       transactionId: opts.transactionId,
       receipt: opts.receipt,
     });
+    // Mua sandbox không mất tiền thật, mà xu nạp donate được rồi rút ra → chỉ
+    // cộng cho tài khoản thử nghiệm đã khai (tester, tài khoản demo gửi Apple).
+    if (result.valid && result.environment === 'Sandbox' && !(await this.canUseAppleSandbox(opts.userId))) {
+      this.logger.warn(`Apple IAP sandbox txn ${opts.transactionId} bị từ chối cho user ${opts.userId}`);
+      result = { ...result, valid: false, error: 'Tài khoản này không được dùng giao dịch thử nghiệm (sandbox)' };
+    }
     if (!result.valid) {
       // Persist a FAILED payment for audit even though no coins move.
-      const failed = await this.prisma.payment.create({
-        data: {
-          userId: opts.userId,
-          packageId: pkg.id,
-          provider: PaymentProvider.APPLE_IAP,
-          amount: pkg.priceVND, // server's reference price (Apple decides actual)
-          coinAmount: pkg.coinAmount,
-          status: PaymentStatus.FAILED,
-          txnRef: `apple-${opts.transactionId}`,
-          providerTxn: opts.transactionId,
-          providerData: result as any,
-        },
-      });
+      if (!existing) {
+        await this.prisma.payment.create({
+          data: {
+            userId: opts.userId,
+            packageId: pkg.id,
+            provider: PaymentProvider.APPLE_IAP,
+            amount: pkg.priceVND, // server's reference price (Apple decides actual)
+            coinAmount: pkg.coinAmount,
+            status: PaymentStatus.FAILED,
+            txnRef: `apple-${opts.transactionId}`,
+            providerTxn: opts.transactionId,
+            providerData: result as any,
+          },
+        });
+      }
       throw new BadRequestException(result.error || 'Apple IAP verification failed');
     }
 
     // 4. Credit atomic + record. Use Apple transactionId as providerTxn so
     //    the unique-lookup in step 1 catches future replays.
+    const sandbox = result.environment === 'Sandbox';
     const payment = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.payment.create({
-        data: {
-          userId: opts.userId,
-          packageId: pkg.id,
-          provider: PaymentProvider.APPLE_IAP,
-          amount: pkg.priceVND,
-          coinAmount: pkg.coinAmount,
-          status: PaymentStatus.COMPLETED,
-          txnRef: `apple-${opts.transactionId}`,
-          providerTxn: opts.transactionId,
-          providerData: result.raw as any,
-          paidAt: new Date(),
-        },
-      });
+      const data = {
+        userId: opts.userId,
+        packageId: pkg.id,
+        provider: PaymentProvider.APPLE_IAP,
+        amount: pkg.priceVND,
+        coinAmount: pkg.coinAmount,
+        status: PaymentStatus.COMPLETED,
+        txnRef: `apple-${opts.transactionId}`,
+        providerTxn: opts.transactionId,
+        providerData: result.raw as any,
+        paidAt: new Date(),
+      };
+      let created;
+      if (existing) {
+        // Điều kiện status=FAILED để hai request đồng thời không cộng xu hai lần.
+        const claimed = await tx.payment.updateMany({
+          where: { id: existing.id, status: PaymentStatus.FAILED },
+          data,
+        });
+        if (claimed.count !== 1) {
+          throw new BadRequestException('Giao dịch đang được xử lý, vui lòng thử lại');
+        }
+        created = await tx.payment.findUniqueOrThrow({ where: { id: existing.id } });
+      } else {
+        created = await tx.payment.create({ data });
+      }
 
       const wallet = await this.wallet.creditPurchasedExternal(
         tx,
@@ -739,7 +774,7 @@ export class PaymentsService {
           walletId: wallet.id,
           amount: pkg.coinAmount,
           type: TransactionType.DEPOSIT,
-          description: `Apple IAP (${pkg.name}, txn ${opts.transactionId})`,
+          description: `Apple IAP${sandbox ? ' SANDBOX' : ''} (${pkg.name}, txn ${opts.transactionId})`,
           referenceId: created.id,
         },
       });
