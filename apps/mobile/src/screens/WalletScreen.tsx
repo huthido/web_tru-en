@@ -241,15 +241,17 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
             if (buyingSku) return;
             setBuyingSku(sku);
             try {
-                const p = await runIapPurchase(sku);
+                const token = Platform.OS === 'ios' ? await PaymentsApi.getAppleAccountToken() : undefined;
+                const p = await runIapPurchase(sku, token);
+                let res: any;
                 if (p.kind === 'apple') {
-                    await PaymentsApi.redeemAppleIap({
+                    res = await PaymentsApi.redeemAppleIap({
                         productId: p.productId,
                         transactionId: p.transactionId,
                         receipt: p.receipt,
                     });
                 } else {
-                    await PaymentsApi.redeemGooglePlay({
+                    res = await PaymentsApi.redeemGooglePlay({
                         productId: p.productId,
                         purchaseToken: p.purchaseToken,
                     });
@@ -263,7 +265,11 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                     qc.invalidateQueries({ queryKey: walletKeys.balance }),
                     qc.invalidateQueries({ queryKey: walletKeys.history }),
                 ]);
-                Alert.alert('Thành công', 'Xu đã được cộng vào ví.');
+                if ((res?.data ?? res)?.payment === null) {
+                    Alert.alert('Ví chưa thay đổi', 'Giao dịch cũ này đã được cộng cho tài khoản khác. Hãy bấm mua lại hoặc liên hệ hỗ trợ.');
+                } else {
+                    Alert.alert('Thành công', 'Xu đã được cộng vào ví.');
+                }
             } catch (e: any) {
                 Alert.alert('Mua xu thất bại', describeError(e) || e?.message || String(e));
             } finally {

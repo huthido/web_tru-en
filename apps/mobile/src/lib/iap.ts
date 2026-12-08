@@ -114,7 +114,7 @@ export async function fetchProducts(skus: string[]): Promise<
  * SDK errors. The caller is responsible for posting the payload to the
  * server, then calling `finish(purchase)` once credited.
  */
-export function purchase(sku: string): Promise<IapPurchase> {
+export function purchase(sku: string, appAccountToken?: string): Promise<IapPurchase> {
   return new Promise<IapPurchase>(async (resolve, reject) => {
     try {
       await initIap();
@@ -124,9 +124,13 @@ export function purchase(sku: string): Promise<IapPurchase> {
       }
       _pendingResolve = resolve;
       _pendingReject = reject;
-      await iap.requestPurchase(
-        Platform.OS === 'ios' ? { sku } : { skus: [sku] },
-      );
+      await iap.requestPurchase({
+        type: 'in-app',
+        request:
+          Platform.OS === 'ios'
+            ? { apple: { sku, appAccountToken } }
+            : { google: { skus: [sku] } },
+      });
     } catch (e: any) {
       _pendingResolve = null;
       _pendingReject = null;
@@ -176,7 +180,7 @@ export async function restorePurchases(): Promise<IapPurchase[]> {
 function normalizePurchase(raw: any): IapPurchase {
   if (Platform.OS === 'ios') {
     const transactionId = raw.transactionId ?? raw.originalTransactionIdentifierIOS;
-    const receipt = raw.transactionReceipt ?? raw.jwsRepresentationIOS ?? '';
+    const receipt = raw.purchaseToken ?? raw.jwsRepresentationIOS ?? '';
     if (!transactionId) throw new Error('Apple purchase missing transactionId');
     return {
       kind: 'apple',

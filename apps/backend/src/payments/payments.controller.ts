@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { PaymentsService } from './payments.service';
+import { appleAccountToken } from './apple-account-token';
 import { RedeemAppleIapDto, RedeemGooglePlayDto } from './dto/redeem-iap.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -86,6 +87,12 @@ export class PaymentsController {
   @Get('vnpay/ipn')
   async vnpayIpn(@Query() query: Record<string, string>) {
     return this.payments.handleVnpayIpn(query);
+  }
+
+  /** App iOS gắn token này vào lúc mua (appAccountToken). */
+  @Get('apple/account-token')
+  appleAccountToken(@CurrentUser() user: any) {
+    return { token: appleAccountToken(user.id) };
   }
 
   /**

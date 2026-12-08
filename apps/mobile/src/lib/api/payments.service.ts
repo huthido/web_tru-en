@@ -13,6 +13,14 @@ import { apiClient } from './client';
  * See: apps/backend/src/payments/providers/{apple-iap,google-play}.provider.ts
  */
 export const PaymentsApi = {
+    /** Token gắn giao dịch Apple với tài khoản đang đăng nhập. */
+    async getAppleAccountToken(): Promise<string> {
+        const res = await apiClient.get('/payments/apple/account-token');
+        const token = (res.data.data ?? res.data)?.token;
+        if (!token) throw new Error('Không lấy được mã tài khoản để mua');
+        return token;
+    },
+
     async redeemAppleIap(input: {
         productId: string;
         transactionId: string;

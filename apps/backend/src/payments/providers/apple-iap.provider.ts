@@ -29,6 +29,7 @@ export interface AppleIapVerifyResult {
     transactionId?: string;
     originalTransactionId?: string;
     environment?: 'Sandbox' | 'Production' | string;
+    appAccountToken?: string;
     raw?: unknown;
     error?: string;
 }
@@ -224,6 +225,7 @@ export class AppleIapProvider {
                 transactionId: String(payload.transactionId),
                 originalTransactionId: String(payload.originalTransactionId ?? payload.transactionId),
                 environment: payload.environment,
+                appAccountToken: payload.appAccountToken,
                 raw: payload,
             };
         } catch (e: any) {
