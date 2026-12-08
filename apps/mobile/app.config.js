@@ -113,26 +113,25 @@ const config = {
         color: '#000000',
       },
     ],
-    // AdMob chỉ enable khi có App ID thật — SDK 25+ không chấp nhận test ID.
-    ...(process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID
-      ? [
-          [
-            'react-native-google-mobile-ads',
-            {
-              androidAppId: process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID,
-              // SDK được link vào bản iOS: thiếu GADApplicationIdentifier là app
-              // văng ngay khi mở. Chưa có App ID thật thì dùng ID mẫu của Google
-              // (quảng cáo iOS vẫn tắt, xem extra.admobIosEnabled).
-              iosAppId:
-                process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID ||
-                'ca-app-pub-3940256099942544~1458002511',
-              userTrackingUsageDescription:
-                'App YÊU dùng dữ liệu này để hiển thị quảng cáo phù hợp hơn với sở thích của bạn.',
-              skAdNetworkItems: [],
-            },
-          ],
-        ]
-      : []),
+    // SDK quảng cáo luôn được link vào app, thiếu App ID là văng khi mở → luôn
+    // đăng ký plugin; thiếu env thì dùng ID mẫu của Google.
+    [
+      'react-native-google-mobile-ads',
+      {
+        androidAppId:
+          process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID ||
+          'ca-app-pub-3940256099942544~3347511713',
+        // SDK được link vào bản iOS: thiếu GADApplicationIdentifier là app
+        // văng ngay khi mở. Chưa có App ID thật thì dùng ID mẫu của Google
+        // (quảng cáo iOS vẫn tắt, xem extra.admobIosEnabled).
+        iosAppId:
+          process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID ||
+          'ca-app-pub-3940256099942544~1458002511',
+        userTrackingUsageDescription:
+          'App YÊU dùng dữ liệu này để hiển thị quảng cáo phù hợp hơn với sở thích của bạn.',
+        skAdNetworkItems: [],
+      },
+    ],
   ],
 };
 
