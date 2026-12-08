@@ -162,18 +162,20 @@ export const WalletScreen: React.FC = () => {
         let credited = 0;
         let failed = 0;
         const reasons = new Set<string>();
+        let otherAccount = 0;
         try {
             const list = await runIapRestore();
             for (const p of list) {
+                let res: any;
                 try {
                     if (p.kind === 'apple') {
-                        await PaymentsApi.redeemAppleIap({
+                        res = await PaymentsApi.redeemAppleIap({
                             productId: p.productId,
                             transactionId: p.transactionId,
                             receipt: p.receipt,
                         });
                     } else {
-                        await PaymentsApi.redeemGooglePlay({
+                        res = await PaymentsApi.redeemGooglePlay({
                             productId: p.productId,
                             purchaseToken: p.purchaseToken,
                         });
@@ -185,7 +187,9 @@ export const WalletScreen: React.FC = () => {
                     continue;
                 }
                 // Server đã cộng xu; đóng giao dịch lỗi thì lần khôi phục sau đóng lại.
-                credited += 1;
+                // payment === null: đã cộng cho tài khoản khác, chỉ đóng giao dịch.
+                if ((res?.data ?? res)?.payment === null) otherAccount += 1;
+                else credited += 1;
                 try {
                     await finishIap(p);
                 } catch (e) {
@@ -202,6 +206,8 @@ export const WalletScreen: React.FC = () => {
                     `Đã cộng ${credited}, còn ${failed} giao dịch lỗi: ${[...reasons].join('; ')}
 Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 );
+            } else if (credited === 0 && otherAccount > 0) {
+                Alert.alert('Đã cộng cho tài khoản khác', 'Giao dịch này đã được cộng xu cho một tài khoản khác.');
             } else if (credited > 0) {
                 Alert.alert(
                     'Đã khôi phục',
@@ -248,7 +254,11 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                         purchaseToken: p.purchaseToken,
                     });
                 }
-                await finishIap(p);
+                try {
+                    await finishIap(p);
+                } catch (e) {
+                    console.warn('finishIap lỗi sau khi đã cộng xu', e);
+                }
                 await Promise.all([
                     qc.invalidateQueries({ queryKey: walletKeys.balance }),
                     qc.invalidateQueries({ queryKey: walletKeys.history }),

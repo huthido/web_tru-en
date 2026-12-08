@@ -694,7 +694,7 @@ export class PaymentsService {
     // Bản ghi FAILED không phải "đã xử lý": phải xác thực lại. Trả 200 cho nó
     // thì app đóng giao dịch và người mua mất tiền mà không có xu.
     if (existing && existing.status !== PaymentStatus.FAILED) {
-      this.logger.log(`Apple IAP replay for txn ${opts.transactionId} — returning existing payment ${existing.id}`);
+      this.logger.log(`Apple IAP replay for txn ${opts.transactionId} — returning existing payment ${existing.id} (owner ${existing.userId}, caller ${opts.userId})`);
       // Máy dùng chung: vẫn báo thành công để app đóng giao dịch, nhưng không
       // trả dữ liệu thanh toán của tài khoản khác.
       if (existing.userId !== opts.userId) {
@@ -728,11 +728,17 @@ export class PaymentsService {
       // Persist a FAILED payment for audit even though no coins move.
       this.logger.warn(`Apple IAP txn ${opts.transactionId} (user ${opts.userId}) không hợp lệ: ${result.error}`);
       if (existing) {
-        // Lưu lý do của lần thử mới nhất.
-        await this.prisma.payment.updateMany({
-          where: { id: existing.id, status: PaymentStatus.FAILED },
-          data: { providerData: result as any },
-        });
+        // Apple vừa xác nhận → người gửi lần này giữ giao dịch. Chưa xác nhận
+        // thì không được ghi đè dấu xác nhận đã có.
+        if (result.transactionId || !appleConfirmed) {
+          await this.prisma.payment.updateMany({
+            where: { id: existing.id, status: PaymentStatus.FAILED },
+            data: {
+              providerData: result as any,
+              ...(result.transactionId ? { userId: opts.userId } : {}),
+            },
+          });
+        }
       } else {
         await this.prisma.payment.create({
           data: {
@@ -856,7 +862,10 @@ export class PaymentsService {
       where: { provider: PaymentProvider.GOOGLE_PLAY, providerTxn: orderId },
     });
     if (existing) {
-      this.logger.log(`Google Play replay for order ${orderId} — returning existing payment ${existing.id}`);
+      this.logger.log(`Google Play replay for order ${orderId} — returning existing payment ${existing.id} (owner ${existing.userId}, caller ${opts.userId})`);
+      if (existing.userId !== opts.userId) {
+        return { payment: null, alreadyCredited: existing.status === PaymentStatus.COMPLETED };
+      }
       return { payment: existing, alreadyCredited: existing.status === PaymentStatus.COMPLETED };
     }
 
