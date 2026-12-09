@@ -44,6 +44,7 @@ export function useToggleLike(storyId: string, slug: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: storyKeys.liked(storyId) });
             qc.invalidateQueries({ queryKey: storyKeys.detail(slug) });
+            qc.invalidateQueries({ queryKey: ['my-liked'] });
         },
     });
 }

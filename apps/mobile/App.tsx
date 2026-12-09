@@ -10,24 +10,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import mobileAds, { MaxAdContentRating } from 'react-native-google-mobile-ads';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import {
-    useFonts as usePlusJakartaSans,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+    useFonts as useFonts,
+    BeVietnamPro_600SemiBold,
+    BeVietnamPro_700Bold,
+} from '@expo-google-fonts/be-vietnam-pro';
 import {
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_700Bold,
-} from '@expo-google-fonts/dm-sans';
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import { AuthProvider } from '@/contexts/auth-context';
 import { ThemeProvider, useAppTheme } from '@/contexts/theme-context';
 import { SafetyProvider } from '@/contexts/safety-context';
 import { RootNavigator } from '@/navigation';
 import { PushBootstrap } from '@/lib/push/PushBootstrap';
 import { AgeGateModal } from '@/components/safety/AgeGateModal';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 
 // Giữ splash screen tới khi font load xong — tránh FOUC khi text render system
-// font rồi flick sang Plus Jakarta sau ~200ms.
+// font rồi flick sang Be Vietnam Pro sau ~200ms.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Foreground notification: vẫn hiển thị alert + sound + badge (mặc định Expo
@@ -83,12 +84,12 @@ function ThemedStatusBar() {
 }
 
 export default function App() {
-    const [fontsLoaded] = usePlusJakartaSans({
-        PlusJakartaSans_600SemiBold,
-        PlusJakartaSans_700Bold,
-        DMSans_400Regular,
-        DMSans_500Medium,
-        DMSans_700Bold,
+    const [fontsLoaded] = useFonts({
+        BeVietnamPro_600SemiBold,
+        BeVietnamPro_700Bold,
+        Inter_400Regular,
+        Inter_500Medium,
+        Inter_700Bold,
     });
 
     useEffect(() => {
@@ -116,6 +117,7 @@ export default function App() {
                                 <PushBootstrap />
                                 <RootNavigator />
                                 <AgeGateModal />
+                                <UpdatePrompt />
                                 <ThemedStatusBar />
                             </AuthProvider>
                         </SafetyProvider>

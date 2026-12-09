@@ -15,12 +15,12 @@ export const CreateStoryScreen: React.FC = () => {
             onSubmit={async (data) => {
                 const created = await StoriesApi.create(data);
                 qc.invalidateQueries({ queryKey: ['author', 'my-stories'] });
-                // Sau khi tạo → vào màn quản lý chương để thêm chương đầu tiên.
-                nav.replace('ChapterList', {
+                // Giống web: dẫn thẳng tới bước viết chương đầu tiên (kèm cờ `moi`).
+                nav.replace('CreateChapter', {
                     storyId: created.id,
                     storySlug: created.slug,
-                    storyTitle: created.title,
-                });
+                    moi: true,
+                } as never);
             }}
         />
     );

@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type ReportTargetType = 'STORY' | 'CHAPTER' | 'COMMENT' | 'USER';
+export type ReportTargetType = 'STORY' | 'CHAPTER' | 'COMMENT' | 'USER' | 'PAINTING';
 
 /** Mã lý do được backend chấp nhận (xem ugc-reports.service.ts ALLOWED_REASONS). */
 export type ReportReason =

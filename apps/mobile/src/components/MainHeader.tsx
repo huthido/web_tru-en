@@ -62,7 +62,7 @@ export function MainHeader() {
                 {/* Search bar — tap to switch to Search tab */}
                 <Pressable
                     style={styles.searchBar}
-                    onPress={() => nav.navigate('Search')}
+                    onPress={() => nav.navigate('Stories')}
                 >
                     <Ionicons name="search-outline" size={15} color={colors.onSurfaceVariant} />
                     <Text style={styles.searchPlaceholder} numberOfLines={1}>
@@ -118,7 +118,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
     return StyleSheet.create({
         wrap: {
             backgroundColor: isDark
-                ? 'rgba(20,18,24,0.92)'
+                ? 'rgba(0,0,0,0.92)'
                 : 'rgba(252,242,246,0.88)',
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.outlineVariant + '99',
@@ -142,7 +142,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             borderRadius: 8,
         },
         brandText: {
-            fontFamily: 'PlusJakartaSans_700Bold',
+            fontFamily: 'BeVietnamPro_700Bold',
             fontSize: 20,
             color: colors.onSurface,
             letterSpacing: -0.3,
@@ -184,7 +184,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             maxWidth: 72,
         },
         coinText: {
-            fontFamily: 'DMSans_700Bold',
+            fontFamily: 'Inter_700Bold',
             fontSize: fontSize.xs,
             color: colors.onSurface,
         },
@@ -209,7 +209,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
         badgeText: {
             color: '#fff',
             fontSize: 9,
-            fontFamily: 'DMSans_700Bold',
+            fontFamily: 'Inter_700Bold',
             lineHeight: 11,
         },
     });

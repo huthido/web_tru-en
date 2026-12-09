@@ -71,6 +71,17 @@ export function useMyFollows() {
     });
 }
 
+export function useMyLiked() {
+    return useInfiniteQuery({
+        queryKey: ['my-liked'],
+        initialPageParam: 1,
+        queryFn: ({ pageParam }) => FollowsApi.myLiked(pageParam, PAGE_SIZE),
+        getNextPageParam: (last) =>
+            last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
+        staleTime: 30_000,
+    });
+}
+
 export function useFollowStatus(storyId: string | undefined) {
     return useQuery({
         queryKey: ['follow-status', storyId],

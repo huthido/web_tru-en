@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { fontSize, spacing, typography, type ThemeColors } from '../theme';
 import { useAppTheme } from '@/contexts/theme-context';
-import { formatRating } from '../lib/format';
+import { formatCount, formatRating } from '../lib/format';
 import { StoryCover } from './StoryCover';
 import type { RootNavigation } from '@/navigation/types';
 
@@ -15,6 +15,7 @@ export interface StoryCardData {
     authorName?: string | null;
     author?: { displayName?: string | null; username?: string } | null;
     rating?: number;
+    viewCount?: number;
 }
 
 interface Props {
@@ -58,8 +59,11 @@ export function StoryCard({ data, width = 118, onPress }: Props) {
                 </Text>
             )}
             <View style={styles.ratingRow}>
-                <Ionicons name="star" size={11} color={colors.star} />
+                <Ionicons name="star" size={13} color={colors.star} />
                 <Text style={styles.rating}>{formatRating(data.rating)}</Text>
+                <Text style={styles.rating}>·</Text>
+                <Ionicons name="eye-outline" size={12} color={colors.onSurfaceVariant} />
+                <Text style={styles.rating}>{formatCount(data.viewCount)}</Text>
             </View>
         </Pressable>
     );
@@ -69,16 +73,18 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     title: {
         marginTop: spacing.sm,
         ...typography.bodySm,
-        fontFamily: 'DMSans_500Medium',
+        fontFamily: 'Inter_700Bold',
+        fontSize: fontSize.md,
+        lineHeight: 20,
         color: colors.onSurface,
     },
     author: {
         marginTop: 2,
         ...typography.bodySm,
-        fontSize: fontSize.xs,
+        fontSize: fontSize.sm,
         color: colors.onSurfaceVariant,
     },
-    authorLink: { color: colors.primary, textDecorationLine: 'underline' },
+    authorLink: { color: colors.primary },
     ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
-    rating: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant },
+    rating: { ...typography.bodySm, fontSize: fontSize.sm, color: colors.onSurfaceVariant },
 });

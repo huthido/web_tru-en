@@ -110,6 +110,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     },
     primary: { backgroundColor: colors.primary },
     ghost: { backgroundColor: colors.surfaceContainer, borderWidth: 1, borderColor: colors.outlineVariant },
-    text: { ...typography.labelMd, fontFamily: 'DMSans_500Medium' },
-    compactText: { ...typography.labelSm, fontFamily: 'DMSans_500Medium', fontSize: fontSize.xs },
+    text: { ...typography.labelMd, fontFamily: 'Inter_500Medium' },
+    compactText: { ...typography.labelSm, fontFamily: 'Inter_500Medium', fontSize: fontSize.xs },
 });

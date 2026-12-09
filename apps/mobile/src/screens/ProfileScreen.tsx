@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { Image } from 'expo-image';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ActivityIndicator,
     Alert,
@@ -6,6 +8,7 @@ import {
     Modal,
     Pressable,
     ScrollView,
+    Switch,
     StyleSheet,
     Text,
     TextInput,
@@ -15,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '@/contexts/auth-context';
 import { describeError } from '@/lib/error';
+import { UsersApi } from '@/lib/api/users.service';
 import type { RootNavigation } from '@/navigation/types';
 import { fontSize, radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -49,6 +53,43 @@ export const ProfileScreen: React.FC = () => {
     const name = user?.displayName || user?.username || 'bạn';
     const initial = name.trim().charAt(0).toUpperCase() || '?';
 
+    const qc = useQueryClient();
+    const statsQ = useQuery({ queryKey: ['users', 'me', 'stats'], queryFn: () => UsersApi.getStats() });
+    const emailQ = useQuery({
+        queryKey: ['email-preferences', 'me'],
+        queryFn: () => UsersApi.getEmailUpdates(),
+        staleTime: 5 * 60 * 1000,
+    });
+    const emailMut = useMutation({
+        mutationFn: (enabled: boolean) => UsersApi.setEmailUpdates(enabled),
+        onSuccess: (r) => qc.setQueryData(['email-preferences', 'me'], r),
+        onError: () => Alert.alert('Không lưu được', 'Không lưu được, thử lại sau'),
+    });
+    const emailEnabled = emailQ.data?.emailUpdatesEnabled ?? true;
+    const stats = statsQ.data;
+    const statItems: Array<{ label: string; value: string; icon: keyof typeof Ionicons.glyphMap; tone: 'primary' | 'tertiary' | 'neutral' | 'green' | 'red' | 'yellow' | 'orange' }> = stats
+        ? [
+            { label: 'Truyện đã viết', value: String(stats.storiesCount), icon: 'book-outline', tone: 'primary' },
+            { label: 'Đang theo dõi', value: String(stats.followsCount), icon: 'bookmark-outline', tone: 'green' },
+            { label: 'Đã thích', value: String(stats.favoritesCount), icon: 'heart-outline', tone: 'red' },
+            { label: 'Đã đọc', value: String(stats.readingHistoryCount), icon: 'reader-outline', tone: 'tertiary' },
+            { label: 'Bình luận', value: String(stats.commentsCount), icon: 'chatbubble-outline', tone: 'yellow' },
+            { label: 'Đánh giá', value: String(stats.ratingsCount), icon: 'star-outline', tone: 'orange' },
+            { label: 'Lượt xem', value: (stats.totalViews ?? 0).toLocaleString('vi-VN'), icon: 'eye-outline', tone: 'neutral' },
+        ]
+        : [];
+    const toneColors = (tone: string): { bg: string; fg: string } => {
+        switch (tone) {
+            case 'primary': return { bg: colors.primaryContainer, fg: colors.primary };
+            case 'tertiary': return { bg: colors.tertiaryContainer, fg: colors.tertiary };
+            case 'green': return { bg: '#DCFCE7', fg: '#16A34A' };
+            case 'red': return { bg: '#FEE2E2', fg: '#DC2626' };
+            case 'yellow': return { bg: '#FEF9C3', fg: '#CA8A04' };
+            case 'orange': return { bg: '#FFEDD5', fg: '#EA580C' };
+            default: return { bg: colors.surfaceContainerHighest, fg: colors.onSurfaceVariant };
+        }
+    };
+
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -79,7 +120,11 @@ export const ProfileScreen: React.FC = () => {
                 }}
             >
                 <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{initial}</Text>
+                    {user?.avatar ? (
+                        <Image source={{ uri: user.avatar }} style={styles.avatarImg} contentFit="cover" />
+                    ) : (
+                        <Text style={styles.avatarText}>{initial}</Text>
+                    )}
                 </View>
                 <Text style={styles.name}>{name}</Text>
                 <View style={styles.roleBadge}>
@@ -91,8 +136,8 @@ export const ProfileScreen: React.FC = () => {
                 {user?.username ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
                         <Ionicons name="person-circle-outline" size={14} color={colors.primary} />
-                        <Text style={{ color: colors.primary, fontSize: fontSize.xs, fontFamily: 'DMSans_500Medium' }}>
-                            Xem trang cá nhân
+                        <Text style={{ color: colors.primary, fontSize: fontSize.xs, fontFamily: 'Inter_500Medium' }}>
+                            Trang cá nhân
                         </Text>
                     </View>
                 ) : null}
@@ -213,6 +258,45 @@ export const ProfileScreen: React.FC = () => {
                 </Text>
             </Pressable>
 
+            {/* Nhận email cập nhật — giống EmailUpdatesToggle trên web */}
+            <View style={[styles.card, styles.toggleCard]}>
+                <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={styles.toggleTitle}>Nhận email cập nhật</Text>
+                    <Text style={styles.placeholder}>
+                        Email khi truyện bạn đang đọc có chương mới, và báo cáo tuần nếu bạn là tác giả. Email về tài khoản vẫn luôn được gửi.
+                    </Text>
+                </View>
+                <Switch
+                    value={emailEnabled}
+                    disabled={emailQ.isLoading || emailMut.isPending}
+                    onValueChange={(v) => emailMut.mutate(v)}
+                    trackColor={{ true: colors.primary, false: colors.outlineVariant }}
+                />
+            </View>
+
+            {/* Thống kê của tôi — giống UserStats trên web */}
+            {statsQ.isLoading ? (
+                <ActivityIndicator color={colors.primary} />
+            ) : stats ? (
+                <View style={styles.card}>
+                    <Text style={styles.statsTitle}>Thống kê của tôi</Text>
+                    <View style={styles.statsGrid}>
+                        {statItems.map((it) => {
+                            const t = toneColors(it.tone);
+                            return (
+                                <View key={it.label} style={styles.statBox}>
+                                    <View style={[styles.statIcon, { backgroundColor: t.bg }]}>
+                                        <Ionicons name={it.icon} size={22} color={t.fg} />
+                                    </View>
+                                    <Text style={styles.statValue}>{it.value}</Text>
+                                    <Text style={styles.statLabel}>{it.label}</Text>
+                                </View>
+                            );
+                        })}
+                    </View>
+                </View>
+            ) : null}
+
             <View style={styles.sectionLabel}>
                 <Text style={styles.sectionLabelText}>THÔNG TIN & HỖ TRỢ</Text>
             </View>
@@ -234,6 +318,16 @@ export const ProfileScreen: React.FC = () => {
                     </Pressable>
                 ))}
             </View>
+
+            {user?.role === 'ADMIN' ? (
+                <Pressable
+                    style={styles.adminBtn}
+                    onPress={() => openExternal('https://yeuyeu.net/quan-tri')}
+                >
+                    <Ionicons name="shield-outline" size={18} color={colors.onTertiary} />
+                    <Text style={styles.adminBtnText}>Trang quản trị</Text>
+                </Pressable>
+            ) : null}
 
             <Pressable style={styles.logout} onPress={logout}>
                 <Ionicons name="log-out-outline" size={18} color={colors.danger} />
@@ -335,7 +429,29 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         borderWidth: 2,
         borderColor: colors.primaryContainer,
     },
-    avatarText: { color: colors.tertiary, fontSize: 34, fontFamily: 'PlusJakartaSans_700Bold' },
+    avatarImg: { width: 76, height: 76, borderRadius: 38 },
+    toggleCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    toggleTitle: { ...typography.headlineSm, fontSize: 16, color: colors.onSurface },
+    statsTitle: { ...typography.headlineSm, fontSize: 20, color: colors.onSurface, marginBottom: spacing.xs },
+    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    statBox: {
+        width: '48%',
+        flexGrow: 1,
+        backgroundColor: colors.surfaceContainer,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        padding: spacing.md,
+    },
+    statIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+    statValue: { fontSize: 22, color: colors.onSurface, fontFamily: 'BeVietnamPro_700Bold' },
+    statLabel: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    adminBtn: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
+        backgroundColor: colors.tertiary, borderRadius: radius.md, paddingVertical: spacing.md,
+    },
+    adminBtnText: { ...typography.labelMd, color: colors.onTertiary, fontFamily: 'Inter_700Bold' },
+    avatarText: { color: colors.tertiary, fontSize: 34, fontFamily: 'BeVietnamPro_700Bold' },
     name: { ...typography.headlineSm, color: colors.onSurface },
     roleBadge: {
         backgroundColor: colors.primaryContainer,
@@ -386,7 +502,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         paddingHorizontal: spacing.xl,
         paddingVertical: spacing.md,
     },
-    logoutText: { ...typography.labelMd, color: colors.error, fontFamily: 'DMSans_700Bold' },
+    logoutText: { ...typography.labelMd, color: colors.error, fontFamily: 'Inter_700Bold' },
     deleteAccountBtn: {
         flexDirection: 'row',
         alignSelf: 'center',
@@ -399,7 +515,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         color: colors.onSurfaceVariant,
         fontSize: fontSize.xs,
         textDecorationLine: 'underline',
-        fontFamily: 'DMSans_400Regular',
+        fontFamily: 'Inter_400Regular',
     },
     /* delete modal */
     modalBackdrop: {

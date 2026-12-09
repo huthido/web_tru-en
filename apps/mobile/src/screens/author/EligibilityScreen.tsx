@@ -30,20 +30,40 @@ export const EligibilityScreen: React.FC = () => {
 
     return (
         <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-            <Text style={styles.title}>Mở khoá tính năng nâng cao</Text>
-            <Text style={styles.subtitle}>
-                Donate và rút xu mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện để mở thêm quyền lợi: nhận xu quảng cáo, bán chương trả phí, truyện VIP, tick xanh ✓.
-            </Text>
+            <View>
+                <Text style={styles.title}>Mở khoá kiếm tiền từ quảng cáo</Text>
+                <Text style={styles.subtitle}>
+                    Đăng truyện VIP, đặt giá chương, donate và rút xu đã mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện bên dưới để mở thêm quyền nhận xu từ quảng cáo trong truyện.
+                </Text>
+            </View>
+
+            {/* Quyền lợi sẽ được mở */}
+            <View style={styles.benefitCard}>
+                <Text style={styles.benefitTitle}>Quyền lợi khi đủ điều kiện</Text>
+                <View style={styles.benefitRow}>
+                    <Ionicons name="megaphone-outline" size={16} color={colors.primary} />
+                    <Text style={styles.benefitText}>Nhận xu từ quảng cáo trong truyện</Text>
+                </View>
+                <View style={styles.benefitRow}>
+                    <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
+                    <Text style={styles.benefitText}>Tick xanh ✓ + ưu tiên hiển thị</Text>
+                </View>
+                <Text style={styles.footnote}>
+                    Đăng truyện VIP, đặt giá coin cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
+                </Text>
+            </View>
 
             {data.eligible && (
                 <View style={styles.successCard}>
-                    <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
-                    <View style={{ flex: 1, gap: 4 }}>
+                    <View style={{ gap: 4 }}>
                         <Text style={styles.successTitle}>Chúc mừng!</Text>
-                        <Text style={styles.successSubtitle}>Bạn đã đủ điều kiện — 4 quyền lợi nâng cao đã mở khoá.</Text>
+                        <Text style={styles.successSubtitle}>
+                            Bạn đã đủ điều kiện — có thể bật nhận xu từ quảng cáo trong truyện.
+                        </Text>
                     </View>
                     <Pressable onPress={() => nav.replace('Earnings')} style={styles.cta}>
-                        <Text style={styles.ctaText}>Vào</Text>
+                        <Text style={styles.ctaText}>Vào Trung tâm Kiếm tiền</Text>
+                        <Ionicons name="arrow-forward" size={16} color={colors.onPrimary} />
                     </Pressable>
                 </View>
             )}
@@ -66,19 +86,19 @@ export const EligibilityScreen: React.FC = () => {
                 icon="shield-checkmark"
                 title="Tài khoản không vi phạm"
                 ok={data.criteria.accountOk}
-                okMessage="Tài khoản đang hoạt động bình thường."
-                failMessage={data.reasons?.accountOk ?? 'Có báo cáo vi phạm gần đây.'}
+                okMessage="Tài khoản đang hoạt động bình thường"
+                failMessage={data.reasons?.accountOk ?? 'Có báo cáo vi phạm gần đây'}
             />
             <BinaryCard
                 icon="document-text"
                 title="Nội dung không vi phạm"
                 ok={data.criteria.contentOk}
-                okMessage="Không có nội dung bị xử lý vi phạm."
-                failMessage={data.reasons?.contentOk ?? 'Có nội dung bị xử lý vi phạm gần đây.'}
+                okMessage="Không có nội dung bị xử lý vi phạm"
+                failMessage={data.reasons?.contentOk ?? 'Có nội dung bị xử lý vi phạm gần đây'}
             />
 
             <Text style={styles.footnote}>
-                Tiêu chí tài khoản / nội dung tính trong cửa sổ 90 ngày gần nhất.
+                Tiêu chí tài khoản / nội dung tính trong cửa sổ 90 ngày gần nhất. Nếu bạn nhận được báo cáo vi phạm đã được xử lý, sau 90 ngày trạng thái sẽ tự khôi phục.
             </Text>
         </ScrollView>
     );
@@ -153,10 +173,19 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
     title: { ...typography.headlineLg, color: colors.onSurface, fontSize: 24 },
     subtitle: { ...typography.bodyMd, color: colors.onSurfaceVariant },
-    successCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
+    benefitCard: {
+        backgroundColor: colors.surfaceContainer,
+        borderRadius: radius.xl,
+        padding: spacing.lg,
         gap: spacing.sm,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+    },
+    benefitTitle: { ...typography.headlineSm, fontSize: 16, color: colors.onSurface },
+    benefitRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    benefitText: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    successCard: {
+        gap: spacing.md,
         padding: spacing.md,
         borderRadius: radius.lg,
         backgroundColor: colors.primaryContainer,
@@ -166,12 +195,16 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     successTitle: { ...typography.headlineSm, color: colors.onSurface, fontSize: 16 },
     successSubtitle: { ...typography.bodySm, color: colors.onSurfaceVariant },
     cta: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing.sm,
         backgroundColor: colors.primary,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
+        paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.sm + 2,
+        borderRadius: radius.md,
     },
-    ctaText: { ...typography.labelMd, color: colors.onPrimary, fontFamily: 'DMSans_700Bold' },
+    ctaText: { ...typography.labelMd, color: colors.onPrimary, fontFamily: 'Inter_700Bold' },
     card: {
         backgroundColor: colors.surfaceContainerLowest,
         borderRadius: radius.lg,

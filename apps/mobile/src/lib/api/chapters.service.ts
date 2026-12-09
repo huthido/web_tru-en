@@ -70,6 +70,12 @@ export const ChaptersApi = {
         return unwrap<Chapter>(res);
     },
 
+    /** Xuất bản tất cả chương nháp của truyện (POST /stories/:slug/chapters/publish-all). */
+    async publishAll(storySlug: string): Promise<{ published: number; message?: string }> {
+        const res = await apiClient.post(`/stories/${storySlug}/chapters/publish-all`);
+        return unwrap<{ published: number; message?: string }>(res);
+    },
+
     /** Upload an inline image for a chapter (returns URL). */
     async uploadImage(file: RNFileLike): Promise<{ url: string }> {
         const formData = new FormData();

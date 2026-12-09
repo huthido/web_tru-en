@@ -101,7 +101,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: Props) {
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     wrap: { marginTop: spacing.md, gap: spacing.xs },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    label: { ...typography.labelMd, color: colors.onSurface, fontFamily: 'DMSans_500Medium' },
+    label: { ...typography.labelMd, color: colors.onSurface, fontFamily: 'Inter_500Medium' },
     help: { ...typography.bodySm, color: colors.onSurfaceVariant, fontSize: fontSize.xs },
     lockedNotice: {
         flexDirection: 'row',

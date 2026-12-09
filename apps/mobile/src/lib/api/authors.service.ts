@@ -6,6 +6,7 @@ export interface AuthorPublicProfile {
     displayName?: string | null;
     avatar?: string | null;
     bio?: string | null;
+    profileSlug?: string | null;
     createdAt: string;
     publishedStoriesCount: number;
     totalViews: number;

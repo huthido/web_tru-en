@@ -7,6 +7,8 @@ import {
     Modal,
     Platform,
     Pressable,
+    Share,
+    useWindowDimensions,
     StyleSheet,
     Text,
     TextInput,
@@ -33,6 +35,13 @@ import { StoryCover } from '@/components/StoryCover';
 import { AdBanner } from '@/components/AdBanner';
 import { QuickFollowAuthorButton } from '@/components/QuickFollowAuthorButton';
 import { PromoteStoryModal } from '@/components/PromoteStoryModal';
+import { StoryVipBanner } from '@/components/story-detail/StoryVipBanner';
+import { StoryItemsSection } from '@/components/story-detail/StoryItemsSection';
+import { StoryOwnerBar } from '@/components/story-detail/StoryOwnerBar';
+import { SimilarStories } from '@/components/story-detail/SimilarStories';
+import { StoryComments } from '@/components/story-detail/StoryComments';
+import { DonateModal } from '@/components/DonateModal';
+import { ReadingHistoryApi } from '@/lib/api/reading-history.service';
 import { useAuth } from '@/contexts/auth-context';
 import { StatisticsApi } from '@/lib/api/statistics.service';
 import { PromotionsApi } from '@/lib/api/promotions.service';
@@ -40,33 +49,101 @@ import { useQuery } from '@tanstack/react-query';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StoryDetail'>;
 
+const PER_PAGE_OPTIONS = [10, 20, 50, 100];
+
 const ACCESS_LABEL: Record<string, string> = {
     FREE: 'Miễn phí',
     FREEMIUM: 'Mua chương',
     VIP: 'VIP',
 };
 
-function ChapterRow({ chapter, onPress }: { chapter: Chapter; onPress: () => void }) {
+/** Số trang hiển thị: đầu, cuối, trang hiện tại ±1, chỗ hở là null (dấu ...). */
+function pageNumbers(current: number, total: number): (number | null)[] {
+    const out: (number | null)[] = [];
+    let prev = 0;
+    for (let p = 1; p <= total; p++) {
+        if (p === 1 || p === total || Math.abs(p - current) <= 1) {
+            if (prev && p - prev > 1) out.push(null);
+            out.push(p);
+            prev = p;
+        }
+    }
+    return out;
+}
+
+function ChapterRow({
+    chapter,
+    onPress,
+    isRead,
+    isCurrent,
+    showPrice,
+    first,
+    last,
+}: {
+    first?: boolean;
+    last?: boolean;
+    chapter: Chapter;
+    onPress: () => void;
+    isRead: boolean;
+    isCurrent: boolean;
+    showPrice: boolean;
+}) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     return (
-        <Pressable style={styles.chapterRow} onPress={onPress}>
-            <View style={styles.chapterMain}>
-                <Text numberOfLines={1} style={styles.chapterTitle}>
-                    {chapter.title}
-                </Text>
-                <Text style={styles.chapterMeta}>
-                    {formatCount(chapter.viewCount)} lượt xem
+        <Pressable
+            style={[
+                styles.chapterRow,
+                first && { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+                last && { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
+                isCurrent && { backgroundColor: colors.primaryContainer + '4D' },
+            ]}
+            onPress={onPress}
+        >
+            <View
+                style={[
+                    styles.orderCircle,
+                    { backgroundColor: isRead ? colors.surfaceVariant : colors.primaryContainer },
+                ]}
+            >
+                <Text
+                    style={[
+                        styles.orderText,
+                        { color: isRead ? colors.onSurfaceVariant : colors.onPrimaryContainer },
+                    ]}
+                >
+                    {chapter.order || 0}
                 </Text>
             </View>
-            {chapter.price > 0 ? (
-                <View style={styles.coinBadge}>
-                    <Ionicons name="lock-closed" size={11} color={colors.coin} />
-                    <Text style={styles.coinText}>{chapter.price}</Text>
+            <View style={styles.chapterMain}>
+                <View style={styles.chapterTitleRow}>
+                    <Text
+                        numberOfLines={1}
+                        style={[styles.chapterTitle, isRead && { color: colors.onSurfaceVariant }]}
+                    >
+                        {chapter.title}
+                    </Text>
+                    {isCurrent ? (
+                        <View style={styles.readingPill}>
+                            <Text style={styles.readingPillText}>Đang đọc</Text>
+                        </View>
+                    ) : null}
+                    {showPrice && chapter.price > 0 ? (
+                        <View style={styles.coinBadge}>
+                            <Ionicons name="lock-closed" size={11} color={colors.coin} />
+                            <Text style={styles.coinText}>{chapter.price}</Text>
+                        </View>
+                    ) : null}
                 </View>
-            ) : (
-                <Ionicons name="chevron-forward" size={18} color={colors.border} />
-            )}
+                <Text style={styles.chapterMeta}>
+                    {new Date(chapter.createdAt).toLocaleDateString('vi-VN', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                    })}
+                </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.onSurfaceVariant} />
         </Pressable>
     );
 }
@@ -103,6 +180,17 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         return () => clearTimeout(t);
     }, [storyId, authUser, viewAuthorId]);
 
+    const { width: screenW } = useWindowDimensions();
+    const [donateOpen, setDonateOpen] = useState(false);
+    const [newestFirst, setNewestFirst] = useState(false);
+    const [chaptersPage, setChaptersPage] = useState(1);
+    const [perPage, setPerPage] = useState(20);
+    const progressQ = useQuery({
+        queryKey: ['reading-history', 'story', storyId],
+        queryFn: () => ReadingHistoryApi.storyProgress(storyId!),
+        enabled: !!storyId && isAuthenticated,
+        staleTime: 30_000,
+    });
     const [descExpanded, setDescExpanded] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
@@ -164,9 +252,61 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         () => [...(chapters.data ?? [])].sort((a, b) => a.order - b.order),
         [chapters.data],
     );
+    const orderedChapters = useMemo(
+        () => (newestFirst ? [...chapterList].reverse() : chapterList),
+        [chapterList, newestFirst],
+    );
+    const totalChapters = orderedChapters.length;
+    const totalPages = Math.max(1, Math.ceil(totalChapters / perPage));
+    const startIndex = (chaptersPage - 1) * perPage;
+    const endIndex = startIndex + perPage;
+    const shownChapters = useMemo(
+        () => orderedChapters.slice(startIndex, endIndex),
+        [orderedChapters, startIndex, endIndex],
+    );
+    // Về trang 1 khi đổi số chương/trang hoặc thứ tự (như web).
+    useEffect(() => {
+        setChaptersPage(1);
+    }, [perPage, newestFirst]);
 
-    if (story.isLoading) return <Loading />;
+    if (story.isLoading) return <Loading label="Đang tải thông tin sách..." />;
     if (story.isError || !story.data) {
+        const status = (story.error as { response?: { status?: number } } | null)?.response?.status;
+        if (status === 403 || status === 404) {
+            const unpublished = status === 403;
+            return (
+                <View style={styles.notFound}>
+                    <Ionicons
+                        name={unpublished ? 'lock-closed-outline' : 'book-outline'}
+                        size={40}
+                        color={colors.onSurfaceVariant}
+                    />
+                    <Text style={styles.notFoundTitle}>
+                        {unpublished ? 'Truyện chưa được xuất bản' : 'Không tìm thấy sách'}
+                    </Text>
+                    <Text style={styles.notFoundText}>
+                        {unpublished
+                            ? 'Truyện này đang ở chế độ nháp hoặc đang chờ quản trị viên duyệt, nên chưa hiển thị công khai. Nếu bạn là tác giả, hãy đăng nhập để xem truyện của mình.'
+                            : 'Truyện không tồn tại hoặc đã bị gỡ khỏi hệ thống.'}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: spacing.md }}>
+                        {unpublished && !isAuthenticated ? (
+                            <Pressable style={[styles.btn, styles.btnFilled]} onPress={() => navigation.navigate('Login')}>
+                                <Text style={styles.btnFilledText}>Đăng nhập</Text>
+                            </Pressable>
+                        ) : null}
+                        <Pressable
+                            style={[styles.btn, unpublished && !isAuthenticated ? styles.btnTonal : styles.btnFilled]}
+                            onPress={() => navigation.navigate('MainTabs')}
+                        >
+                            <Text style={unpublished && !isAuthenticated ? styles.btnTonalText : styles.btnFilledText}>
+                                Về trang chủ
+                            </Text>
+                        </Pressable>
+                    </View>
+                </View>
+            );
+        }
         return (
             <ErrorView
                 message={describeError(story.error) || 'Không tải được truyện'}
@@ -185,157 +325,284 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     const isFollowing = followStatus.data ?? false;
     const isLiked = liked.data ?? false;
     const firstChapter = chapterList[0];
+    const isOwner = !!authUser && !!s.authorId && authUser.id === s.authorId;
+    const categoryIds = categories.map((c) => c.id).filter(Boolean) as string[];
+    const goLogin = () => navigation.navigate('Login');
+    const goTopup = () => navigation.navigate('Wallet');
 
     const openChapter = (chapterSlug: string) =>
         navigation.navigate('Reader', { storySlug: slug, chapterSlug });
 
+    const progressChapter = progressQ.data?.chapter ?? null;
+    const currentOrder: number | null = progressChapter?.order ?? null;
+    const latestChapter = chapterList.length > 1 ? chapterList[chapterList.length - 1] : null;
+    const statusText = !s.isPublished
+        ? 'Bản nháp'
+        : s.status === 'ONGOING'
+          ? 'Đang ra'
+          : s.status === 'COMPLETED'
+            ? 'Hoàn thành'
+            : s.status === 'ARCHIVED'
+              ? 'Lưu trữ'
+              : 'Đã xuất bản';
+    const statusColor = !s.isPublished
+        ? '#ca8a04'
+        : s.status === 'ONGOING'
+          ? colors.primary
+          : s.status === 'COMPLETED'
+            ? '#16a34a'
+            : colors.onSurface;
+    const coverW = Math.min(300, screenW - spacing.lg * 2);
+
+    const onShare = () => {
+        Share.share({ message: `${s.title} — https://yeuyeu.net/truyen/${s.slug}` }).catch(() => {});
+    };
+
     const header = (
-        <View>
-            <View style={styles.hero}>
-                <StoryCover uri={s.coverImage} width={132} />
-                <Text style={styles.title}>{s.title}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs }}>
-                    {authorUsername ? (
-                        <Pressable
-                            onPress={() => navigation.navigate('UserProfile', { username: authorUsername })}
-                            hitSlop={6}
-                        >
-                            <Text style={[styles.author, { color: colors.primary, textDecorationLine: 'underline' }]}>
-                                {author}
-                            </Text>
-                        </Pressable>
+        <View style={styles.headerWrap}>
+            <AdBanner position="TOP" />
+            {isOwner ? (
+                <StoryOwnerBar
+                    isPublished={s.isPublished}
+                    chapterCount={chapters.isLoading ? undefined : chapterList.length}
+                    onAddChapter={() => navigation.navigate('CreateChapter', { storyId: s.id, storySlug: s.slug })}
+                    onManageChapters={() =>
+                        navigation.navigate('ChapterList', { storyId: s.id, storySlug: s.slug, storyTitle: s.title })
+                    }
+                    onEdit={() => navigation.navigate('EditStory', { storyId: s.id })}
+                    onStats={() => navigation.navigate('StoryAnalytics', { storyId: s.id, storyTitle: s.title })}
+                    onAuthorHub={() => navigation.navigate('MyStories')}
+                />
+            ) : null}
+            <View style={{ alignItems: 'center' }}>
+                <StoryCover uri={s.coverImage} width={coverW} rounded={radius.md} />
+            </View>
+
+            <Text style={styles.title} numberOfLines={2}>
+                {s.title}
+            </Text>
+
+            <View style={styles.ratingRow}>
+                <View style={styles.ratingScore}>
+                    <Text style={styles.ratingNumber}>{(s.rating ?? 0).toFixed(1)}</Text>
+                    <Stars rating={s.rating} size={22} />
+                </View>
+                <Text style={styles.ratingMeta}>{formatCount(s.ratingCount)} đánh giá</Text>
+                <Text style={styles.ratingMeta}>{formatCount(s.viewCount)} lượt xem</Text>
+            </View>
+
+            <View style={styles.metaGrid}>
+                <View style={styles.metaCell}>
+                    <Text style={styles.metaLabel}>Tác giả</Text>
+                    <View style={styles.authorRow}>
+                        {authorUsername ? (
+                            <Pressable
+                                onPress={() => navigation.navigate('UserProfile', { username: authorUsername })}
+                                hitSlop={6}
+                                style={{ flexShrink: 1 }}
+                            >
+                                <Text style={styles.metaValue} numberOfLines={2}>
+                                    {author}
+                                </Text>
+                            </Pressable>
+                        ) : (
+                            <Text style={styles.metaValue}>{author}</Text>
+                        )}
+                        {authorId ? <QuickFollowAuthorButton authorId={authorId} compact /> : null}
+                    </View>
+                </View>
+                <View style={styles.metaCell}>
+                    <Text style={styles.metaLabel}>Thể loại</Text>
+                    {categories.length > 0 ? (
+                        <Text style={styles.metaValue}>
+                            {categories.map((c, i) => (
+                                <Text
+                                    key={c.id ?? c.slug ?? i}
+                                    onPress={
+                                        c.slug
+                                            ? () =>
+                                                  navigation.navigate('MainTabs', {
+                                                      screen: 'Stories',
+                                                      params: { category: c.slug },
+                                                  } as never)
+                                            : undefined
+                                    }
+                                    style={c.slug ? { color: colors.primary } : undefined}
+                                >
+                                    {c.name}
+                                    {i < categories.length - 1 ? <Text style={{ color: colors.onSurface }}>, </Text> : null}
+                                </Text>
+                            ))}
+                        </Text>
                     ) : (
-                        <Text style={styles.author}>{author}</Text>
+                        <Text style={styles.metaValue}>N/A</Text>
                     )}
-                    {authorId ? <QuickFollowAuthorButton authorId={authorId} compact /> : null}
                 </View>
-                <View style={styles.badgeRow}>
-                    <View style={styles.badge}>
-                        <Text style={styles.badgeText}>{storyStatusLabel(s.status)}</Text>
+                <View style={styles.metaCell}>
+                    <Text style={styles.metaLabel}>Quốc gia</Text>
+                    <Text style={styles.metaValue}>{s.country || 'N/A'}</Text>
+                </View>
+                <View style={styles.metaCell}>
+                    <Text style={styles.metaLabel}>Trạng thái</Text>
+                    <Text style={[styles.metaValue, { color: statusColor }]}>{statusText}</Text>
+                </View>
+            </View>
+
+            <View style={styles.btnRow}>
+                {chapterList.length > 0 && progressChapter ? (
+                    <>
+                        <Pressable
+                            style={[styles.btn, styles.btnFilled]}
+                            onPress={() => openChapter(progressChapter.slug)}
+                        >
+                            <Ionicons name="book-outline" size={20} color={colors.onPrimary} />
+                            <Text style={styles.btnFilledText}>Đọc tiếp · Chương {progressChapter.order}</Text>
+                        </Pressable>
+                        <Pressable
+                            style={[styles.btn, styles.btnTonal]}
+                            onPress={() => openChapter(firstChapter.slug)}
+                        >
+                            <Ionicons name="refresh-outline" size={20} color={colors.onSurface} />
+                            <Text style={styles.btnTonalText}>Từ đầu</Text>
+                        </Pressable>
+                    </>
+                ) : firstChapter ? (
+                    <Pressable
+                        style={[styles.btn, styles.btnFilled]}
+                        onPress={() => openChapter(firstChapter.slug)}
+                    >
+                        <Ionicons name="book-outline" size={20} color={colors.onPrimary} />
+                        <Text style={styles.btnFilledText}>Đọc truyện</Text>
+                    </Pressable>
+                ) : (
+                    <View style={[styles.btn, styles.btnTonal, { opacity: 0.5 }]}>
+                        <Ionicons name="book-outline" size={20} color={colors.onSurface} />
+                        <Text style={styles.btnTonalText}>Chưa có chương</Text>
                     </View>
-                    <View style={[styles.badge, styles.badgeAccent]}>
-                        <Text style={[styles.badgeText, styles.badgeAccentText]}>
-                            {ACCESS_LABEL[s.accessType] ?? s.accessType}
-                        </Text>
-                    </View>
-                </View>
-                <View style={styles.ratingRow}>
-                    <Stars rating={s.rating} size={15} />
-                    <Text style={styles.ratingText}>
-                        {(s.rating ?? 0).toFixed(1)} ({formatCount(s.ratingCount)})
-                    </Text>
-                </View>
-            </View>
+                )}
 
-            <View style={styles.statsRow}>
-                <Stat icon="eye-outline" label="Lượt xem" value={formatCount(s.viewCount)} />
-                <Stat
-                    icon="bookmark-outline"
-                    label="Theo dõi"
-                    value={formatCount(s.followCount)}
-                />
-                <Stat
-                    icon="list-outline"
-                    label="Chương"
-                    value={formatCount(s._count?.chapters ?? chapterList.length)}
-                />
-            </View>
-
-            <View style={styles.actions}>
-                <Pressable
-                    style={[styles.actionBtn, isFollowing && styles.actionBtnActive]}
-                    disabled={!storyId || toggleFollow.isPending}
-                    onPress={() => toggleFollow.mutate(isFollowing)}
-                >
-                    <Ionicons
-                        name={isFollowing ? 'bookmark' : 'bookmark-outline'}
-                        size={18}
-                        color={isFollowing ? colors.white : colors.primary}
-                    />
-                    <Text style={[styles.actionText, isFollowing && styles.actionTextActive]}>
-                        {isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
-                    </Text>
+                <Pressable style={[styles.btn, styles.btnTonal]} onPress={() => {
+                    if (!isAuthenticated) { Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để ủng hộ tác giả.'); return; }
+                    if (authUser?.id === authorId) { Alert.alert('Ủng hộ', 'Bạn không thể tự ủng hộ truyện của mình.'); return; }
+                    setDonateOpen(true);
+                }}>
+                    <Ionicons name="heart-circle-outline" size={20} color={colors.onSurface} />
+                    <Text style={styles.btnTonalText}>Ủng hộ</Text>
                 </Pressable>
-                <Pressable
-                    style={[styles.actionBtn, isLiked && styles.actionBtnActive]}
-                    disabled={!storyId || toggleLike.isPending}
-                    onPress={() => toggleLike.mutate(isLiked)}
-                >
-                    <Ionicons
-                        name={isLiked ? 'heart' : 'heart-outline'}
-                        size={18}
-                        color={isLiked ? colors.white : colors.primary}
-                    />
-                    <Text style={[styles.actionText, isLiked && styles.actionTextActive]}>
-                        Thích
-                    </Text>
-                </Pressable>
-            </View>
 
-            {/* Ẩn trên iOS: tránh bị coi là dẫn ra ngoài app (Apple 3.1.1/3.1.3). */}
-            {Platform.OS !== 'ios' ? (
-                <Pressable
-                    style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]}
-                    onPress={() => Linking.openURL('https://yeuyeu.net/lien-he-quang-cao')}
-                >
-                    <Ionicons name="business-outline" size={18} color={colors.primary} />
-                    <Text style={styles.actionText}>Tài trợ truyện (doanh nghiệp)</Text>
-                </Pressable>
-            ) : null}
+                {/* Ẩn trên iOS: tránh bị coi là dẫn ra ngoài app (Apple 3.1.1/3.1.3). */}
+                {Platform.OS !== 'ios' ? (
+                    <Pressable
+                        style={[styles.btn, styles.btnTonal]}
+                        onPress={() => Linking.openURL('https://yeuyeu.net/lien-he-quang-cao')}
+                    >
+                        <Ionicons name="business-outline" size={20} color={colors.onSurface} />
+                        <Text style={styles.btnTonalText}>Tài trợ</Text>
+                    </Pressable>
+                ) : null}
 
-            {canPromote ? (
-                <Pressable style={[styles.actions, styles.actionBtn, { marginHorizontal: spacing.lg, flex: 0 }]} onPress={() => setPromoteOpen(true)}>
-                    <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
-                    <Text style={styles.actionText}>Quảng bá truyện này</Text>
-                </Pressable>
-            ) : null}
-            <PromoteStoryModal visible={promoteOpen} storyId={storyId} onClose={() => setPromoteOpen(false)} />
-
-            {firstChapter ? (
-                <Pressable
-                    style={styles.readBtn}
-                    onPress={() => openChapter(firstChapter.slug)}
-                >
-                    <Ionicons name="book" size={18} color={colors.white} />
-                    <Text style={styles.readBtnText}>Đọc từ chương đầu</Text>
-                </Pressable>
-            ) : null}
-
-            <View style={styles.block}>
-                <Text style={styles.blockTitle}>Giới thiệu</Text>
-                <Text
-                    style={styles.description}
-                    numberOfLines={descExpanded ? undefined : 5}
-                >
-                    {description}
-                </Text>
-                {description.length > 220 ? (
-                    <Pressable onPress={() => setDescExpanded((v) => !v)}>
-                        <Text style={styles.moreText}>
-                            {descExpanded ? 'Thu gọn' : 'Xem thêm'}
-                        </Text>
+                {canPromote ? (
+                    <Pressable style={[styles.btn, styles.btnTonal]} onPress={() => setPromoteOpen(true)}>
+                        <Ionicons name="megaphone-outline" size={20} color={colors.onSurface} />
+                        <Text style={styles.btnTonalText}>Quảng bá</Text>
                     </Pressable>
                 ) : null}
             </View>
 
-            {categories.length > 0 ? (
-                <View style={styles.block}>
-                    <Text style={styles.blockTitle}>Thể loại</Text>
-                    <View style={styles.tagWrap}>
-                        {categories.map((c) => (
-                            <View key={c.id} style={styles.tag}>
-                                <Text style={styles.tagText}>{c.name}</Text>
-                            </View>
-                        ))}
-                    </View>
-                </View>
-            ) : null}
+            <View style={styles.iconRow}>
+                <Pressable
+                    style={[styles.iconBtn, isFollowing && { backgroundColor: colors.primary }]}
+                    disabled={!storyId || toggleFollow.isPending}
+                    onPress={() => toggleFollow.mutate(isFollowing)}
+                    accessibilityLabel={isFollowing ? 'Bỏ lưu' : 'Lưu truyện'}
+                >
+                    <Ionicons
+                        name={isFollowing ? 'bookmark' : 'bookmark-outline'}
+                        size={22}
+                        color={isFollowing ? colors.onPrimary : colors.onSurface}
+                    />
+                </Pressable>
+                <Pressable
+                    style={[styles.iconBtn, isLiked && { backgroundColor: colors.primary }]}
+                    disabled={!storyId || toggleLike.isPending}
+                    onPress={() => toggleLike.mutate(isLiked)}
+                    accessibilityLabel="Thích"
+                >
+                    <Ionicons
+                        name={isLiked ? 'heart' : 'heart-outline'}
+                        size={22}
+                        color={isLiked ? colors.onPrimary : colors.onSurface}
+                    />
+                </Pressable>
+                <Pressable style={styles.iconBtn} onPress={onShare} accessibilityLabel="Chia sẻ">
+                    <Ionicons name="share-social-outline" size={22} color={colors.onSurface} />
+                </Pressable>
+            </View>
+
+            <PromoteStoryModal visible={promoteOpen} storyId={storyId} onClose={() => setPromoteOpen(false)} />
+            <DonateModal
+                visible={donateOpen}
+                onClose={() => setDonateOpen(false)}
+                authorId={authorId}
+                authorName={author}
+                storyId={storyId}
+                storyTitle={s.title}
+            />
+
+            <StoryVipBanner slug={slug} onLogin={goLogin} onTopup={goTopup} />
+
+            <View style={{ marginBottom: spacing.xl }}>
+                <Text
+                    style={styles.description}
+                    numberOfLines={descExpanded ? undefined : 3}
+                >
+                    {description}
+                </Text>
+                {description.length > 150 ? (
+                    <Pressable onPress={() => setDescExpanded((v) => !v)}>
+                        <Text style={styles.moreText}>{descExpanded ? 'Thu gọn' : 'Xem thêm'}</Text>
+                    </Pressable>
+                ) : null}
+            </View>
+
+            {storyId ? <StoryItemsSection storyId={storyId} onLogin={goLogin} onTopup={goTopup} /> : null}
 
             <AdBanner position="INLINE" />
 
-            <Text style={[styles.blockTitle, styles.chapterHeading]}>
-                Danh sách chương ({chapterList.length})
-            </Text>
+            {chapterList.length > 0 ? (
+                <>
+                    <View style={styles.chapterHead}>
+                        <Text style={styles.chapterHeading}>Danh sách chương ({totalChapters})</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                            <Pressable style={styles.sortBtn} onPress={() => setNewestFirst((v) => !v)}>
+                                <Ionicons name="swap-vertical" size={14} color={colors.onSurface} />
+                                <Text style={styles.sortText}>{newestFirst ? 'Mới nhất' : 'Cũ nhất'}</Text>
+                            </Pressable>
+                            <Pressable
+                                style={styles.sortBtn}
+                                accessibilityLabel="Số chương mỗi trang"
+                                onPress={() => setPerPage((v) => PER_PAGE_OPTIONS[(PER_PAGE_OPTIONS.indexOf(v) + 1) % PER_PAGE_OPTIONS.length])}
+                            >
+                                <Text style={styles.sortText}>{perPage} / trang</Text>
+                                <Ionicons name="chevron-down" size={14} color={colors.onSurface} />
+                            </Pressable>
+                        </View>
+                    </View>
+                    {latestChapter ? (
+                        <Pressable style={styles.latestBar} onPress={() => openChapter(latestChapter.slug)}>
+                            <Text style={styles.latestText} numberOfLines={1}>
+                                <Text style={{ color: colors.primary, fontFamily: 'Inter_700Bold' }}>Mới nhất: </Text>
+                                {latestChapter.title}
+                            </Text>
+                            <Text style={styles.latestDate}>
+                                {new Date(latestChapter.createdAt).toLocaleDateString('vi-VN')}
+                            </Text>
+                        </Pressable>
+                    ) : null}
+                </>
+            ) : (
+                <Text style={styles.chapterHeading}>Danh sách chương</Text>
+            )}
         </View>
     );
 
@@ -368,19 +635,98 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         <>
             <FlatList
                 style={styles.screen}
-                data={chapterList}
+                data={shownChapters}
                 keyExtractor={(c) => c.id}
                 ListHeaderComponent={header}
-                renderItem={({ item }) => (
-                    <ChapterRow chapter={item} onPress={() => openChapter(item.slug)} />
+                renderItem={({ item, index }) => (
+                    <ChapterRow
+                        first={index === 0}
+                        last={index === shownChapters.length - 1}
+                        chapter={item}
+                        onPress={() => openChapter(item.slug)}
+                        isRead={currentOrder !== null && item.order < currentOrder}
+                        isCurrent={currentOrder !== null && item.order === currentOrder}
+                        showPrice={s.accessType !== 'FREEMIUM'}
+                    />
                 )}
                 ItemSeparatorComponent={() => <View style={styles.separator} />}
                 ListEmptyComponent={
                     chapters.isLoading ? (
-                        <ActivityIndicator color={colors.primary} style={{ margin: spacing.xl }} />
+                        <View style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm }}>
+                            <ActivityIndicator color={colors.primary} />
+                            <Text style={styles.ratingMeta}>Đang tải danh sách chương...</Text>
+                        </View>
                     ) : (
-                        <EmptyView icon="document-outline" message="Chưa có chương nào" />
+                        <View style={styles.emptyCard}>
+                            <Text style={styles.ratingMeta}>Chưa có chương nào được xuất bản</Text>
+                        </View>
                     )
+                }
+                ListFooterComponent={
+                    <View style={{ paddingHorizontal: spacing.lg }}>
+                        {totalPages > 1 ? (
+                            <View style={styles.pagerWrap}>
+                                <Text style={styles.pagerInfo}>
+                                    Hiển thị {startIndex + 1} - {Math.min(endIndex, totalChapters)} trong tổng số {totalChapters} chương
+                                </Text>
+                                <View style={styles.pagerRow}>
+                                    <Pressable
+                                        style={[styles.pageBtn, chaptersPage === 1 && { opacity: 0.5 }]}
+                                        disabled={chaptersPage === 1}
+                                        onPress={() => setChaptersPage((p) => Math.max(1, p - 1))}
+                                    >
+                                        <Text style={styles.pageBtnText}>Trước</Text>
+                                    </Pressable>
+                                    {pageNumbers(chaptersPage, totalPages).map((pg, i) =>
+                                        pg === null ? (
+                                            <Text key={`e${i}`} style={styles.pagerInfo}>...</Text>
+                                        ) : (
+                                            <Pressable
+                                                key={pg}
+                                                style={[
+                                                    styles.pageBtn,
+                                                    chaptersPage === pg && { backgroundColor: colors.primary, borderColor: colors.primary },
+                                                ]}
+                                                onPress={() => setChaptersPage(pg)}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.pageBtnText,
+                                                        chaptersPage === pg && { color: colors.onPrimary },
+                                                    ]}
+                                                >
+                                                    {pg}
+                                                </Text>
+                                            </Pressable>
+                                        ),
+                                    )}
+                                    <Pressable
+                                        style={[styles.pageBtn, chaptersPage === totalPages && { opacity: 0.5 }]}
+                                        disabled={chaptersPage === totalPages}
+                                        onPress={() => setChaptersPage((p) => Math.min(totalPages, p + 1))}
+                                    >
+                                        <Text style={styles.pageBtnText}>Sau</Text>
+                                    </Pressable>
+                                </View>
+                            </View>
+                        ) : null}
+                        {storyId ? (
+                            <>
+                                <SimilarStories
+                                    storyId={storyId}
+                                    categoryIds={categoryIds}
+                                    onOpen={(sl) => navigation.push('StoryDetail', { slug: sl })}
+                                />
+                                <StoryComments
+                                    storyId={storyId}
+                                    onLogin={goLogin}
+                                    onOpenUser={(username) => navigation.navigate('UserProfile', { username })}
+                                    onRated={() => story.refetch()}
+                                />
+                            </>
+                        ) : null}
+                        <AdBanner position="BOTTOM" />
+                    </View>
                 }
                 contentContainerStyle={styles.content}
             />
@@ -505,142 +851,163 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     );
 };
 
-function Stat({
-    icon,
-    label,
-    value,
-}: {
-    icon: keyof typeof Ionicons.glyphMap;
-    label: string;
-    value: string;
-}) {
-    const { colors } = useAppTheme();
-    const styles = useMemo(() => makeStyles(colors), [colors]);
-    return (
-        <View style={styles.stat}>
-            <Ionicons name={icon} size={18} color={colors.primary} />
-            <Text style={styles.statValue}>{value}</Text>
-            <Text style={styles.statLabel}>{label}</Text>
-        </View>
-    );
-}
-
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.bg },
+    screen: { flex: 1, backgroundColor: colors.background },
     content: { paddingBottom: spacing.xl },
-    hero: {
-        alignItems: 'center',
-        paddingTop: spacing.xl,
-        paddingHorizontal: spacing.lg,
-        backgroundColor: colors.primarySoft,
-        paddingBottom: spacing.lg,
-        gap: spacing.xs,
-    },
+    headerWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
     title: {
-        marginTop: spacing.md,
-        fontSize: fontSize.xl,
-        fontWeight: '700',
-        color: colors.text,
-        textAlign: 'center',
+        marginTop: spacing.lg,
+        fontFamily: 'BeVietnamPro_700Bold',
+        fontSize: 24,
+        lineHeight: 30,
+        color: colors.onSurface,
     },
-    author: { fontSize: fontSize.sm, color: colors.textMuted },
-    badgeRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-    badge: {
-        backgroundColor: colors.surface,
-        borderRadius: radius.pill,
-        paddingHorizontal: spacing.md,
-        paddingVertical: 3,
-    },
-    badgeAccent: { backgroundColor: colors.primary },
-    badgeText: { fontSize: fontSize.xs, color: colors.textMuted, fontWeight: '600' },
-    badgeAccentText: { color: colors.white },
     ratingRow: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
-        gap: spacing.xs,
-        marginTop: spacing.xs,
-    },
-    ratingText: { fontSize: fontSize.sm, color: colors.textMuted },
-    statsRow: {
-        flexDirection: 'row',
-        backgroundColor: colors.surface,
-        paddingVertical: spacing.md,
-    },
-    stat: { flex: 1, alignItems: 'center', gap: 2 },
-    statValue: { fontSize: fontSize.md, fontWeight: '700', color: colors.text },
-    statLabel: { fontSize: fontSize.xs, color: colors.textMuted },
-    actions: {
-        flexDirection: 'row',
         gap: spacing.md,
-        paddingHorizontal: spacing.lg,
-        marginTop: spacing.lg,
+        marginTop: spacing.sm,
+        marginBottom: spacing.lg,
     },
-    actionBtn: {
-        flex: 1,
+    ratingScore: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    ratingNumber: { fontFamily: 'Inter_500Medium', fontSize: fontSize.lg, color: colors.onSurface },
+    ratingMeta: { fontFamily: 'Inter_400Regular', fontSize: fontSize.md, color: colors.onSurfaceVariant },
+    metaGrid: {
         flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.xs,
-        paddingVertical: spacing.md,
-        borderRadius: radius.md,
-        borderWidth: 1.5,
-        borderColor: colors.primary,
+        flexWrap: 'wrap',
+        rowGap: spacing.md,
+        paddingBottom: spacing.lg,
+        marginBottom: spacing.lg,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.outlineVariant,
     },
-    actionBtnActive: { backgroundColor: colors.primary },
-    actionText: { fontSize: fontSize.sm, fontWeight: '600', color: colors.primary },
-    actionTextActive: { color: colors.white },
-    readBtn: {
+    metaCell: { width: '50%', paddingRight: spacing.md },
+    metaLabel: { fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurfaceVariant, marginBottom: 4 },
+    metaValue: { fontFamily: 'Inter_500Medium', fontSize: fontSize.md, color: colors.onSurface },
+    authorRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.md },
+    btn: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: spacing.sm,
-        backgroundColor: colors.primary,
-        marginHorizontal: spacing.lg,
-        marginTop: spacing.md,
-        paddingVertical: spacing.md,
-        borderRadius: radius.md,
-    },
-    readBtnText: { color: colors.white, fontWeight: '700', fontSize: fontSize.md },
-    block: { paddingHorizontal: spacing.lg, marginTop: spacing.lg, gap: spacing.sm },
-    blockTitle: { fontSize: fontSize.lg, fontWeight: '700', color: colors.text },
-    description: { fontSize: fontSize.md, color: colors.text, lineHeight: 22 },
-    moreText: { color: colors.primary, fontWeight: '600', fontSize: fontSize.sm },
-    tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    tag: {
-        backgroundColor: colors.surface,
-        borderRadius: radius.pill,
-        paddingHorizontal: spacing.md,
-        paddingVertical: 5,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-    tagText: { fontSize: fontSize.xs, color: colors.textMuted },
-    chapterHeading: {
         paddingHorizontal: spacing.lg,
-        marginTop: spacing.xl,
-        marginBottom: spacing.sm,
+        height: 44,
+        borderRadius: radius.pill,
     },
+    btnFilled: { backgroundColor: colors.primary },
+    btnFilledText: { fontFamily: 'Inter_700Bold', fontSize: fontSize.md, color: colors.onPrimary },
+    btnTonal: { backgroundColor: colors.surfaceContainerHigh },
+    btnTonalText: { fontFamily: 'Inter_500Medium', fontSize: fontSize.md, color: colors.onSurface },
+    iconRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.xl },
+    iconBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surfaceContainerHigh,
+    },
+    description: {
+        fontFamily: 'Inter_400Regular',
+        fontSize: fontSize.md,
+        color: colors.onSurfaceVariant,
+        lineHeight: 24,
+        marginBottom: spacing.xs,
+    },
+    moreText: { color: colors.primary, fontFamily: 'Inter_500Medium', fontSize: fontSize.md },
+    chapterHead: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing.sm,
+        marginBottom: spacing.md,
+    },
+    chapterHeading: { fontFamily: 'BeVietnamPro_700Bold', fontSize: fontSize.lg, color: colors.onSurface },
+    sortBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: spacing.md,
+        paddingVertical: 6,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.surfaceContainer,
+    },
+    sortText: { fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurface },
+    latestBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing.md,
+        paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.md,
+        marginBottom: spacing.md,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.primaryContainer + '66',
+    },
+    latestText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurface },
+    latestDate: { fontFamily: 'Inter_400Regular', fontSize: fontSize.xs, color: colors.onSurfaceVariant },
     chapterRow: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: spacing.md,
         paddingHorizontal: spacing.lg,
-        paddingVertical: spacing.md,
-        backgroundColor: colors.surface,
+        paddingVertical: spacing.lg,
+        backgroundColor: colors.surfaceContainer,
     },
-    chapterMain: { flex: 1, gap: 2 },
-    chapterTitle: { fontSize: fontSize.md, color: colors.text },
-    chapterMeta: { fontSize: fontSize.xs, color: colors.textMuted },
+    orderCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    orderText: { fontFamily: 'Inter_700Bold', fontSize: fontSize.sm },
+    chapterMain: { flex: 1, gap: 4 },
+    chapterTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    chapterTitle: { flexShrink: 1, fontFamily: 'Inter_500Medium', fontSize: fontSize.md, color: colors.onSurface },
+    chapterMeta: { fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurfaceVariant },
+    readingPill: { backgroundColor: colors.primary + '1A', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+    readingPillText: { fontFamily: 'Inter_700Bold', fontSize: 11, color: colors.primary },
     coinBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 3,
         backgroundColor: '#FFF6E0',
         paddingHorizontal: spacing.sm,
-        paddingVertical: 3,
+        paddingVertical: 2,
         borderRadius: radius.pill,
     },
-    coinText: { fontSize: fontSize.xs, color: colors.coin, fontWeight: '700' },
-    separator: { height: 1, backgroundColor: colors.bg },
+    coinText: { fontSize: fontSize.xs, color: colors.coin, fontFamily: 'Inter_700Bold' },
+    separator: { height: 1, backgroundColor: colors.outlineVariant },
+    notFound: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing.lg,
+        padding: spacing.xl,
+        backgroundColor: colors.background,
+    },
+    notFoundTitle: { fontFamily: 'BeVietnamPro_700Bold', fontSize: fontSize.xxl, color: colors.onSurface, textAlign: 'center' },
+    notFoundText: { fontFamily: 'Inter_400Regular', fontSize: fontSize.md, color: colors.onSurfaceVariant, textAlign: 'center' },
+    emptyCard: {
+        marginHorizontal: spacing.lg,
+        padding: spacing.xl,
+        alignItems: 'center',
+        borderRadius: radius.md,
+        backgroundColor: colors.surfaceContainer,
+    },
+    pagerWrap: { marginTop: spacing.lg, gap: spacing.md },
+    pagerInfo: { fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurfaceVariant },
+    pagerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    pageBtn: {
+        paddingHorizontal: spacing.md,
+        paddingVertical: 6,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.surfaceContainer,
+    },
+    pageBtnText: { fontFamily: 'Inter_500Medium', fontSize: fontSize.sm, color: colors.onSurfaceVariant },
     /* menu sheet (báo cáo / chặn) */
     sheetBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
     sheetCard: {

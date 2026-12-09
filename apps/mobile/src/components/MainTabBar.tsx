@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,26 +6,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { radius, spacing, typography } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
+import { CreateSheet } from '@/components/CreateSheet';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-const ACTIVE_PINK = '#C0788A';       // muted dusty rose — nhạt, khớp Luminous Petal
-const ACTIVE_PILL_LIGHT = '#fbe8ee'; // blush nhạt
-const ACTIVE_PILL_DARK  = '#3d1e28'; // blush tối cho dark mode
-
-// Thứ tự theo docs/Fix vài điểm trên app web.pdf: Trang chủ · Khám phá ·
-// [FAB Đăng truyện] · Kiếm tiền · Cửa hàng · Tài khoản. Thư viện chuyển vào
-// Tài khoản (ProfileScreen).
+// Thứ tự giống thanh menu dưới của web: Trang chủ · Truyện · Mày tao · Tranh ·
+// [Thêm → bảng Sáng tác] · Bạn.
 const TAB_META: Record<
     string,
     { label: string; icon: IoniconName; iconActive: IoniconName }
 > = {
     Home: { label: 'Trang chủ', icon: 'home-outline', iconActive: 'home' },
-    Search: { label: 'Khám phá', icon: 'compass-outline', iconActive: 'compass' },
-    Upload: { label: 'Đăng', icon: 'add-outline', iconActive: 'add' },
-    Earn: { label: 'Kiếm tiền', icon: 'cash-outline', iconActive: 'cash' },
-    Shop: { label: 'Cửa hàng', icon: 'storefront-outline', iconActive: 'storefront' },
-    Profile: { label: 'Tài khoản', icon: 'person-outline', iconActive: 'person' },
+    Stories: { label: 'Truyện', icon: 'book-outline', iconActive: 'book' },
+    Art: { label: 'Mày tao', icon: 'camera-outline', iconActive: 'camera' },
+    Paintings: { label: 'Tranh', icon: 'color-palette-outline', iconActive: 'color-palette' },
+    More: { label: 'Thêm', icon: 'add-outline', iconActive: 'add' },
+    Profile: { label: 'Bạn', icon: 'person-circle-outline', iconActive: 'person-circle' },
 };
 
 /** Phần "cứng" của tab bar: barInner paddingTop (4) + height (60). */
@@ -49,6 +45,7 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
     const { isDark, colors } = useAppTheme();
 
     const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
+    const [createOpen, setCreateOpen] = useState(false);
 
     return (
         <View
@@ -72,11 +69,11 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                     const meta = TAB_META[route.name];
                     if (!meta) return null;
                     const isFocused = state.index === index;
-                    const isFab = route.name === 'Upload';
+                    const isFab = route.name === 'More';
 
                     const onPress = () => {
                         if (isFab) {
-                            navigation.getParent()?.navigate('CreateStory' as never);
+                            setCreateOpen(true);
                             return;
                         }
                         const event = navigation.emit({
@@ -98,13 +95,13 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                                 hitSlop={8}
                             >
                                 <View style={styles.fab}>
-                                    <Ionicons name="add" size={28} color={isDark ? '#e8c0cc' : '#8a4060'} />
+                                    <Ionicons name="add" size={28} color={colors.onPrimary} />
                                 </View>
                             </Pressable>
                         );
                     }
 
-                    const pillBg = isDark ? ACTIVE_PILL_DARK : ACTIVE_PILL_LIGHT;
+                    const pillBg = colors.primaryContainer;
 
                     return (
                         <Pressable
@@ -117,13 +114,13 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                                 <Ionicons
                                     name={isFocused ? meta.iconActive : meta.icon}
                                     size={22}
-                                    color={isFocused ? ACTIVE_PINK : colors.onSurfaceVariant}
+                                    color={isFocused ? colors.primary : colors.onSurfaceVariant}
                                 />
                             </View>
                             <Text
                                 style={[
                                     styles.tabLabel,
-                                    { color: isFocused ? ACTIVE_PINK : colors.onSurfaceVariant },
+                                    { color: isFocused ? colors.primary : colors.onSurfaceVariant },
                                     isFocused && styles.tabLabelActive,
                                 ]}
                                 numberOfLines={1}
@@ -134,6 +131,7 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                     );
                 })}
             </View>
+            <CreateSheet open={createOpen} onClose={() => setCreateOpen(false)} />
         </View>
     );
 }
@@ -145,7 +143,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: isDark ? 'rgba(20,18,24,0.85)' : 'rgba(249,249,249,0.75)',
+            backgroundColor: isDark ? 'rgba(0,0,0,0.85)' : 'rgba(252,242,246,0.8)',
             borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: colors.outlineVariant,
         },
@@ -178,7 +176,7 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             textTransform: 'none',
         },
         tabLabelActive: {
-            fontFamily: 'DMSans_700Bold',
+            fontFamily: 'Inter_700Bold',
         },
         fabSlot: {
             flex: 1,
@@ -189,13 +187,11 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             width: 52,
             height: 52,
             borderRadius: radius.pill,
-            backgroundColor: isDark ? '#4a2535' : '#f0c8d4',
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
             marginTop: -20,
-            borderWidth: 1.5,
-            borderColor: isDark ? '#7a4560' : '#d4a0b4',
-            shadowColor: '#c07090',
+            shadowColor: colors.primary,
             shadowOpacity: 0.25,
             shadowRadius: 10,
             shadowOffset: { width: 0, height: 4 },

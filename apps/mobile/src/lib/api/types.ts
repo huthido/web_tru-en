@@ -189,7 +189,13 @@ export type TransactionType =
     | 'WITHDRAWAL'
     | 'TRANSFER'
     | 'TTS_GENERATION'
-    | 'TTS_SUBSCRIPTION';
+    | 'TTS_SUBSCRIPTION'
+    | 'PURCHASE_ITEM'
+    | 'STORY_PROMOTION'
+    | 'CHECKIN_REWARD'
+    | 'MISSION_REWARD'
+    | 'REFERRAL_REWARD'
+    | 'GIFTCODE_REWARD';
 
 export interface UserWallet {
     id: string;
@@ -198,6 +204,8 @@ export interface UserWallet {
     purchasedBalance: number;
     /** Xu kiếm được từ bán chương/donate/hoàn — rút được, không chuyển. */
     earnedBalance: number;
+    /** Xu thưởng (điểm danh/nhiệm vụ) — chỉ mở chương/truyện VIP. */
+    bonusBalance?: number;
     /** @deprecated tổng = purchasedBalance + earnedBalance. */
     balance: number;
     isLocked?: boolean;

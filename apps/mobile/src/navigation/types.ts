@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 export type RootStackParamList = {
     Login: undefined;
     ForgotPassword: undefined;
+    Register: undefined;
     MainTabs: undefined;
     StoryDetail: { slug: string };
     Reader: { storySlug: string; chapterSlug: string; autoPlay?: boolean };
@@ -14,6 +15,7 @@ export type RootStackParamList = {
     ChapterList: { storyId: string; storySlug: string; storyTitle?: string };
     CreateChapter: { storyId: string; storySlug: string };
     EditChapter: { storyId: string; storySlug: string; chapterId: string };
+    StoryItems: { storyId: string; storyTitle?: string };
     StoryAnalytics: { storyId: string; storyTitle?: string };
     Earnings: undefined;
     Eligibility: undefined;
@@ -33,16 +35,14 @@ export type RootStackParamList = {
     ChangePassword: undefined;
 };
 
-// Thứ tự tab theo docs/Fix vài điểm trên app web.pdf:
-// Trang chủ · Khám phá · [FAB Đăng truyện] · Kiếm tiền · Cửa hàng · Tài khoản.
+// Thứ tự tab giống web: Trang chủ · Truyện · Mày tao · Tranh · [Thêm] · Bạn.
 export type MainTabsParamList = {
     Home: undefined;
-    Search: undefined;
-    // Upload là route trung tâm FAB — bấm sẽ navigate sang CreateStoryScreen stack.
-    // Render screen `UploadStub` để có route entry; tabBar tự handle FAB click.
-    Upload: undefined;
-    Earn: undefined;
-    Shop: undefined;
+    Stories: { sortBy?: 'newest' | 'popular' | 'rating' | 'viewCount'; category?: string } | undefined;
+    Art: undefined;
+    Paintings: undefined;
+    // More chỉ là route giữ chỗ — bấm sẽ mở bảng "Sáng tác" (xem MainTabBar).
+    More: undefined;
     Profile: undefined;
 };
 

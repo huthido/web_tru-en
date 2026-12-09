@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+    Alert,
     Image,
     Pressable,
+    Share,
     StyleSheet,
     Text,
     useWindowDimensions,
@@ -11,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
-import type { ArtPost } from '@/lib/api/art.service';
+import { ArtApi, type ArtPost } from '@/lib/api/art.service';
 import type { RootNavigation } from '@/navigation/types';
 import { useToggleArtLike, useDeleteArtPost } from '@/lib/hooks/art';
 
@@ -33,6 +35,18 @@ function timeAgo(iso: string) {
     return new Date(iso).toLocaleDateString('vi-VN');
 }
 
+/** Bài đã đếm lượt xem trong phiên này — tránh đếm lặp khi cuộn qua lại. */
+const viewedPosts = new Set<string>();
+const NEWLINE = String.fromCharCode(10);
+
+/** Dòng caption là đường dẫn truyện (/truyen/<slug>) → hiện link "Đọc truyện" như web. */
+function getStorySlug(line: string): string | null {
+    const input = line.trim();
+    if (/\s/.test(input)) return null;
+    const m = input.match(/^(?:https?:\/\/(?:www\.)?yeuyeu\.net)?\/truyen\/([\w%-]+)\/?$/i);
+    return m ? decodeURIComponent(m[1]) : null;
+}
+
 function formatNum(n: number) {
     if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
     return String(n);
@@ -49,10 +63,30 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
     const aspectRatio = post.width && post.height ? post.width / post.height : 1;
     // Trần 500px hợp lý ở màn dọc, nhưng ở landscape nó cao hơn cả viewport —
     // kẹp thêm theo 70% chiều cao cửa sổ.
-    const imgHeight = Math.min(screenWidth / aspectRatio, 500, screenHeight * 0.7);
+    const imgHeight = Math.min(screenWidth / aspectRatio, 600, screenHeight * 0.7);
 
     const { mutate: toggleLike } = useToggleArtLike();
     const { mutate: deletePost } = useDeleteArtPost();
+
+    const [viewDelta, setViewDelta] = useState(0);
+    useEffect(() => {
+        // Mỗi bài đếm 1 lượt xem khi thẻ lên màn hình (web: IntersectionObserver).
+        if (viewedPosts.has(post.id)) return;
+        viewedPosts.add(post.id);
+        ArtApi.viewPost(post.id).then(() => setViewDelta(1)).catch(() => undefined);
+    }, [post.id]);
+
+    const confirmDelete = () =>
+        Alert.alert('Xóa bài', 'Xóa bài đăng này?', [
+            { text: 'Hủy', style: 'cancel' },
+            { text: 'Xóa bài', style: 'destructive', onPress: () => deletePost(post.id) },
+        ]);
+
+    const share = () =>
+        Share.share({
+            message: `${post.caption || `Ảnh của ${post.user.displayName || post.user.username}`}
+https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
+        }).catch(() => undefined);
 
     const isOwner = currentUserId === post.user.id;
     const authorName = post.user.displayName || post.user.username;
@@ -82,7 +116,7 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
 
                 {isOwner && (
                     <Pressable
-                        onPress={() => deletePost(post.id)}
+                        onPress={confirmDelete}
                         hitSlop={10}
                         style={styles.menuBtn}
                     >
@@ -90,6 +124,30 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
                     </Pressable>
                 )}
             </View>
+
+            {/* Caption — nằm trên ảnh như web; dòng /truyen/<slug> thành link "Đọc truyện" */}
+            {post.caption ? (
+                <Text style={styles.caption}>
+                    {post.caption.split(/\r?\n/).map((line, i) => {
+                        const slug = getStorySlug(line);
+                        return (
+                            <Text key={i}>
+                                {i > 0 ? NEWLINE : ''}
+                                {slug ? (
+                                    <Text
+                                        style={styles.storyLink}
+                                        onPress={() => nav.navigate('StoryDetail', { slug })}
+                                    >
+                                        Đọc truyện
+                                    </Text>
+                                ) : (
+                                    line
+                                )}
+                            </Text>
+                        );
+                    })}
+                </Text>
+            ) : null}
 
             {/* Image — double tap to like */}
             <Pressable onPress={() => currentUserId && toggleLike(post.id)}>
@@ -120,17 +178,19 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
                     <Ionicons name="chatbubble-outline" size={22} color={colors.onSurfaceVariant} />
                     <Text style={styles.actionCount}>{formatNum(post.commentCount)}</Text>
                 </Pressable>
+
+                <Pressable style={styles.actionBtn} onPress={share} accessibilityLabel="Chia sẻ">
+                    <Ionicons name="share-social-outline" size={22} color={colors.onSurfaceVariant} />
+                </Pressable>
+
+                <View style={[styles.actionBtn, { marginLeft: 'auto' }]}>
+                    <Ionicons name="eye-outline" size={22} color={colors.onSurfaceVariant} />
+                    <Text style={styles.actionCount}>{formatNum((post.viewCount ?? 0) + viewDelta)}</Text>
+                </View>
             </View>
 
-            {/* Caption */}
+            {/* Xem tất cả bình luận */}
             <View style={styles.captionWrap}>
-                {post.caption ? (
-                    <Text style={styles.caption}>
-                        <Text style={styles.captionAuthor}>{authorName} </Text>
-                        {post.caption}
-                    </Text>
-                ) : null}
-
                 {post.commentCount > 0 && (
                     <Pressable onPress={() => onComment(post)}>
                         <Text style={styles.commentLink}>
@@ -147,9 +207,11 @@ const makeStyles = (colors: ThemeColors) =>
     StyleSheet.create({
         card: {
             backgroundColor: colors.surface,
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: colors.outlineVariant,
-            marginBottom: spacing.sm,
+            borderRadius: radius.lg,
+            overflow: 'hidden',
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.outlineVariant,
+            marginBottom: spacing.lg,
         },
         header: {
             flexDirection: 'row',
@@ -164,10 +226,10 @@ const makeStyles = (colors: ThemeColors) =>
             alignItems: 'center',
             justifyContent: 'center',
         },
-        avatarLetter: { fontSize: 14, fontFamily: 'DMSans_700Bold' },
+        avatarLetter: { fontSize: 14, fontFamily: 'Inter_700Bold' },
         authorInfo: { flex: 1 },
-        authorName: { fontSize: 13, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
-        timeAgo: { fontSize: 11, color: colors.onSurfaceVariant, fontFamily: 'DMSans_400Regular' },
+        authorName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.onSurface },
+        timeAgo: { fontSize: 11, color: colors.onSurfaceVariant, fontFamily: 'Inter_400Regular' },
         menuBtn: { padding: spacing.xs },
         actions: {
             flexDirection: 'row',
@@ -177,9 +239,16 @@ const makeStyles = (colors: ThemeColors) =>
             paddingVertical: spacing.sm,
         },
         actionBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-        actionCount: { fontSize: 14, color: colors.onSurfaceVariant, fontFamily: 'DMSans_500Medium' },
-        captionWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 4 },
-        caption: { fontSize: 13, color: colors.onSurface, fontFamily: 'DMSans_400Regular', lineHeight: 19 },
-        captionAuthor: { fontFamily: 'DMSans_700Bold' },
-        commentLink: { fontSize: 13, color: colors.onSurfaceVariant, fontFamily: 'DMSans_400Regular' },
+        actionCount: { fontSize: 14, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
+        captionWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: 4 },
+        caption: {
+            paddingHorizontal: spacing.lg,
+            paddingBottom: spacing.md,
+            fontSize: 14,
+            color: colors.onSurface,
+            fontFamily: 'Inter_400Regular',
+            lineHeight: 22,
+        },
+        storyLink: { color: colors.primary, fontFamily: 'Inter_500Medium', textDecorationLine: 'underline' },
+        commentLink: { fontSize: 12, color: colors.onSurfaceVariant, fontFamily: 'Inter_400Regular' },
     });

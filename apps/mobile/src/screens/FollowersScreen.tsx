@@ -77,7 +77,7 @@ export const FollowersScreen: React.FC = () => {
     if (q.isError) {
         return (
             <View style={styles.center}>
-                <Text style={styles.empty}>Không tải được danh sách người theo dõi.</Text>
+                <Text style={styles.empty}>Không thể tải danh sách người theo dõi. Vui lòng thử lại sau.</Text>
             </View>
         );
     }
@@ -90,6 +90,16 @@ export const FollowersScreen: React.FC = () => {
             keyExtractor={(it) => it.id}
             renderItem={renderItem}
             ListHeaderComponent={
+                <View>
+                {user?.username ? (
+                    <Pressable
+                        style={styles.backLink}
+                        onPress={() => nav.navigate('UserProfile', { username: user.username })}
+                    >
+                        <Ionicons name="arrow-back" size={16} color={colors.onSurfaceVariant} />
+                        <Text style={styles.backLinkText}>Về trang cá nhân</Text>
+                    </Pressable>
+                ) : null}
                 <View style={styles.header}>
                     <View style={styles.headerIcon}>
                         <Ionicons name="people" size={22} color={colors.onPrimary} />
@@ -97,9 +107,10 @@ export const FollowersScreen: React.FC = () => {
                     <View>
                         <Text style={styles.headerTitle}>Người theo dõi</Text>
                         <Text style={styles.headerSub}>
-                            {formatNumber(total)} người đang theo dõi bạn
+                            {q.isLoading ? 'Đang tải...' : `${formatNumber(total)} người đang theo dõi bạn`}
                         </Text>
                     </View>
+                </View>
                 </View>
             }
             ListEmptyComponent={
@@ -107,7 +118,7 @@ export const FollowersScreen: React.FC = () => {
                     <Ionicons name="people-outline" size={48} color={colors.onSurfaceVariant} />
                     <Text style={styles.emptyTitle}>Chưa có người theo dõi</Text>
                     <Text style={styles.empty}>
-                        Chia sẻ trang cá nhân của bạn để thu hút thêm người theo dõi nhé!
+                        Hãy chia sẻ trang cá nhân của bạn ra các nền tảng khác để thu hút thêm người theo dõi nhé!
                     </Text>
                 </View>
             }
@@ -128,6 +139,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 40 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, padding: spacing.xl },
+    backLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.md },
+    backLinkText: { ...typography.bodySm, color: colors.onSurfaceVariant },
     header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
     headerIcon: {
         width: 44, height: 44, borderRadius: 22,
@@ -144,7 +157,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     avatarWrap: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surfaceContainer },
     avatar: { width: 44, height: 44 },
     avatarFallback: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    name: { ...typography.bodyMd, color: colors.onSurface, fontFamily: 'DMSans_700Bold' },
+    name: { ...typography.bodyMd, color: colors.onSurface, fontFamily: 'Inter_700Bold' },
     handle: { ...typography.bodySm, color: colors.onSurfaceVariant },
     date: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant },
     emptyWrap: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl * 2 },

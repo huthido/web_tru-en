@@ -34,7 +34,8 @@ export const EditStoryScreen: React.FC = () => {
         categoryIds: (q.data.storyCategories ?? []).map((sc) => sc.category.id),
         country: q.data.country ?? 'VN',
         accessType: q.data.accessType as StoryAccessType,
-        price: String(q.data.price ?? ''),
+        price: String(q.data.price ?? 0),
+        status: q.data.status,
     };
 
     return (
@@ -42,10 +43,13 @@ export const EditStoryScreen: React.FC = () => {
             initialValues={initial}
             submitLabel="Lưu thay đổi"
             storyId={q.data.id}
+            storySlug={q.data.slug}
             initialAdRevenueEnabled={!!q.data.adRevenueEnabled}
             onSubmit={async (data) => {
                 await StoriesApi.update(storyId, data);
                 qc.invalidateQueries({ queryKey: ['author', 'my-stories'] });
+                qc.invalidateQueries({ queryKey: ['story'] });
+                qc.invalidateQueries({ queryKey: ['author', 'story-meta'] });
                 qc.invalidateQueries({ queryKey: ['author', 'story', storyId] });
                 nav.goBack();
             }}

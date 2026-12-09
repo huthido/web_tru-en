@@ -15,6 +15,13 @@ export const ReadingHistoryApi = {
         return unwrap<ChapterProgress>(res) ?? { progress: 0, lastRead: null };
     },
 
+    /** Chương đang đọc dở của một truyện (null nếu chưa đọc). */
+    async storyProgress(storyId: string): Promise<{ chapter: { id: string; slug: string; order: number } } | null> {
+        const res = await apiClient.get(`/reading-history/story/${storyId}`);
+        const data = unwrap<any>(res);
+        return data && data.chapter ? data : null;
+    },
+
     async history(page = 1, limit = 20): Promise<Paged<ReadingHistory>> {
         const res = await apiClient.get('/users/me/history', { params: { page, limit } });
         return normalizePage<ReadingHistory>(unwrap(res));

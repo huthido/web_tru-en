@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+    Image,
     ActivityIndicator,
     FlatList,
     KeyboardAvoidingView,
@@ -12,20 +13,32 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
-import { useArtComments, useAddArtComment } from '@/lib/hooks/art';
+import { artKeys, useArtComments, useAddArtComment } from '@/lib/hooks/art';
 import { useSafety } from '@/contexts/safety-context';
 import { SafetyReminderModal } from '@/components/safety/SafetyReminderModal';
-import type { ArtPost } from '@/lib/api/art.service';
+import { ArtApi, type ArtPost } from '@/lib/api/art.service';
 
 interface Props {
     post: ArtPost | null;
     onClose: () => void;
     isLoggedIn: boolean;
+    currentUserId?: string;
 }
 
-export function ArtCommentModal({ post, onClose, isLoggedIn }: Props) {
+function formatTime(iso: string) {
+    const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+    if (m < 1) return 'vừa xong';
+    if (m < 60) return `${m} phút`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h} giờ`;
+    return `${Math.floor(h / 24)} ngày`;
+}
+
+export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Props) {
+    const qc = useQueryClient();
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const { controls } = useSafety();
@@ -41,6 +54,15 @@ export function ArtCommentModal({ post, onClose, isLoggedIn }: Props) {
     );
 
     const commentsDisabled = !controls.comments;
+
+    const deleteComment = async (id: string) => {
+        try {
+            await ArtApi.deleteComment(id);
+        } catch {
+            return;
+        }
+        if (post) qc.invalidateQueries({ queryKey: artKeys.comments(post.id) });
+    };
 
     const handleSend = () => {
         if (!text.trim() || !post) return;
@@ -91,15 +113,40 @@ export function ArtCommentModal({ post, onClose, isLoggedIn }: Props) {
                             <Text style={styles.empty}>Chưa có bình luận nào</Text>
                         )
                     }
+                    ListFooterComponent={
+                        query.hasNextPage ? (
+                            <Pressable onPress={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                                <Text style={styles.moreBtn}>
+                                    {query.isFetchingNextPage ? 'Đang tải...' : 'Xem thêm'}
+                                </Text>
+                            </Pressable>
+                        ) : null
+                    }
                     renderItem={({ item }) => (
                         <View style={styles.commentItem}>
-                            <Ionicons name="person-circle" size={32} color={colors.outlineVariant} />
+                            {item.user.avatar ? (
+                                <Image source={{ uri: item.user.avatar }} style={styles.cAvatar} />
+                            ) : (
+                                <View style={[styles.cAvatar, styles.cAvatarFallback]}>
+                                    <Text style={styles.cAvatarLetter}>
+                                        {(item.user.displayName || item.user.username)[0]?.toUpperCase()}
+                                    </Text>
+                                </View>
+                            )}
                             <View style={styles.commentBody}>
-                                <Text style={styles.commentUser}>
-                                    {item.user.displayName || item.user.username}
+                                <Text>
+                                    <Text style={styles.commentUser}>
+                                        {item.user.displayName || item.user.username}
+                                    </Text>
+                                    <Text style={styles.commentTime}>  {formatTime(item.createdAt)}</Text>
                                 </Text>
                                 <Text style={styles.commentText}>{item.content}</Text>
                             </View>
+                            {currentUserId === item.user.id ? (
+                                <Pressable onPress={() => deleteComment(item.id)} hitSlop={8}>
+                                    <Ionicons name="trash-outline" size={16} color={colors.onSurfaceVariant} />
+                                </Pressable>
+                            ) : null}
                         </View>
                     )}
                 />
@@ -116,9 +163,9 @@ export function ArtCommentModal({ post, onClose, isLoggedIn }: Props) {
                                 value={text}
                                 onChangeText={setText}
                                 placeholder="Viết bình luận..."
-                                placeholderTextColor={colors.textMuted}
+                                placeholderTextColor={colors.onSurfaceVariant}
                                 multiline
-                                maxLength={500}
+                                maxLength={1000}
                             />
                             <Pressable
                                 onPress={handleSendPress}
@@ -128,7 +175,7 @@ export function ArtCommentModal({ post, onClose, isLoggedIn }: Props) {
                                 {isPending ? (
                                     <ActivityIndicator size="small" color={colors.onPrimary} />
                                 ) : (
-                                    <Ionicons name="send" size={18} color={colors.onSurface} />
+                                    <Ionicons name="send" size={16} color={colors.onPrimary} />
                                 )}
                             </Pressable>
                         </View>
@@ -176,19 +223,24 @@ const makeStyles = (colors: ThemeColors) =>
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.outlineVariant,
         },
-        title: { fontSize: 16, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
+        title: { fontSize: 16, fontFamily: 'Inter_700Bold', color: colors.onSurface },
         list: { flex: 1, paddingHorizontal: spacing.lg },
         empty: {
             textAlign: 'center',
             marginTop: spacing.xl,
             color: colors.onSurfaceVariant,
-            fontFamily: 'DMSans_400Regular',
+            fontFamily: 'Inter_400Regular',
             fontSize: 14,
         },
-        commentItem: { flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.sm },
+        commentItem: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.sm },
         commentBody: { flex: 1, gap: 2 },
-        commentUser: { fontSize: 13, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
-        commentText: { fontSize: 14, fontFamily: 'DMSans_400Regular', color: colors.onSurface, lineHeight: 20 },
+        cAvatar: { width: 32, height: 32, borderRadius: 16 },
+        cAvatarFallback: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+        cAvatarLetter: { fontSize: 12, fontFamily: 'Inter_700Bold', color: colors.surface },
+        commentUser: { fontSize: 12, fontFamily: 'Inter_700Bold', color: colors.onSurface },
+        commentTime: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.onSurfaceVariant },
+        moreBtn: { textAlign: 'center', paddingVertical: spacing.sm, fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.primary },
+        commentText: { fontSize: 14, fontFamily: 'Inter_400Regular', color: colors.onSurface, lineHeight: 20 },
         inputRow: {
             flexDirection: 'row',
             alignItems: 'flex-end',
@@ -200,12 +252,12 @@ const makeStyles = (colors: ThemeColors) =>
         },
         input: {
             flex: 1,
-            backgroundColor: colors.surfaceContainerLow,
-            borderRadius: radius.lg,
-            paddingHorizontal: spacing.md,
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.xl,
+            paddingHorizontal: spacing.lg,
             paddingVertical: spacing.sm,
             fontSize: 14,
-            fontFamily: 'DMSans_400Regular',
+            fontFamily: 'Inter_400Regular',
             color: colors.onSurface,
             maxHeight: 100,
         },
@@ -213,7 +265,7 @@ const makeStyles = (colors: ThemeColors) =>
             width: 40,
             height: 40,
             borderRadius: 20,
-            backgroundColor: colors.surfaceContainerHigh,
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
         },
@@ -221,7 +273,7 @@ const makeStyles = (colors: ThemeColors) =>
             textAlign: 'center',
             padding: spacing.md,
             color: colors.onSurfaceVariant,
-            fontFamily: 'DMSans_400Regular',
+            fontFamily: 'Inter_400Regular',
             fontSize: 13,
         },
     });

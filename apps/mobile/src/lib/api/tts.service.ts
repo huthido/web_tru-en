@@ -32,4 +32,8 @@ export const TtsApi = {
     async subscribe(months: number): Promise<TtsSubscriptionInfo & { charged: number }> {
         return unwrap(await apiClient.post('/tts/subscription', { months }));
     },
+    /** Xếp hàng tạo audio AI cho cả truyện (POST /stories/:slug/tts). */
+    async requestStory(storyIdOrSlug: string): Promise<{ queued: number; [key: string]: unknown }> {
+        return unwrap(await apiClient.post(`/stories/${storyIdOrSlug}/tts`));
+    },
 };

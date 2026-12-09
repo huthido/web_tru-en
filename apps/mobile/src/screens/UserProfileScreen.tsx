@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
+    Modal,
     Pressable,
     ScrollView,
     Share,
@@ -8,7 +9,6 @@ import {
     Text,
     useWindowDimensions,
     View,
-    Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +19,10 @@ import { useAppTheme } from '@/contexts/theme-context';
 import { AuthorsService } from '@/lib/api/authors.service';
 import { StoryCover } from '@/components/StoryCover';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { DonateModal } from '@/components/DonateModal';
+import { listPaintingsByAuthor, type Painting } from '@/lib/api/paintings.service';
+import { PaintingDetail } from '@/screens/PaintingsScreen';
+import { getUserArtFeed } from '@/lib/api/art.service';
 import { formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/auth-context';
 import type { RootNavigation, RootStackParamList } from '@/navigation/types';
@@ -40,6 +44,7 @@ export const UserProfileScreen: React.FC = () => {
         const cols = Math.max(2, Math.floor((available + spacing.md) / (TARGET_ITEM_W + spacing.md)));
         return Math.floor((available - spacing.md * (cols - 1)) / cols);
     }, [width]);
+    const artCell = Math.floor((width - spacing.lg * 2 - 6 * 2) / 3);
     const route = useRoute<RouteProp<RootStackParamList, 'UserProfile'>>();
     const nav = useNavigation<RootNavigation>();
     const qc = useQueryClient();
@@ -51,10 +56,26 @@ export const UserProfileScreen: React.FC = () => {
         queryFn: () => AuthorsService.getProfileByUsername(username),
     });
 
+    const [tab, setTab] = useState<'truyen' | 'tranh' | 'nghe-thuat'>('truyen');
+    const [page, setPage] = useState(1);
+    const [donateOpen, setDonateOpen] = useState(false);
+    const [openPainting, setOpenPainting] = useState<Painting | null>(null);
+    const [lightbox, setLightbox] = useState<string | null>(null);
+
     const storiesQ = useQuery({
-        queryKey: ['author', 'stories', profileQ.data?.id],
-        queryFn: () => AuthorsService.listStories(profileQ.data!.id, 1, 12),
-        enabled: !!profileQ.data?.id,
+        queryKey: ['author', 'stories', profileQ.data?.id, page],
+        queryFn: () => AuthorsService.listStories(profileQ.data!.id, page, 20),
+        enabled: !!profileQ.data?.id && tab === 'truyen',
+    });
+    const paintingsQ = useQuery({
+        queryKey: ['author', 'paintings', profileQ.data?.id],
+        queryFn: () => listPaintingsByAuthor(profileQ.data!.id, 1, 30),
+        enabled: !!profileQ.data?.id && tab === 'tranh',
+    });
+    const artQ = useQuery({
+        queryKey: ['author', 'art', profileQ.data?.id],
+        queryFn: () => getUserArtFeed(profileQ.data!.id, undefined, 30),
+        enabled: !!profileQ.data?.id && tab === 'nghe-thuat',
     });
 
     const [optimisticFollow, setOptimisticFollow] = useState<boolean | null>(null);
@@ -79,16 +100,12 @@ export const UserProfileScreen: React.FC = () => {
     const isMe = !!me && me.id === profile.id;
     const following = optimisticFollow ?? profile.isFollowing;
 
-    const onDonate = () => {
-        // Donate mở tự do cho mọi tác giả — không gate theo eligibility.
-        // TODO: navigate sang DonateAuthorModal/Screen tương ứng khi có.
-        Alert.alert('Donate', 'Tính năng đang phát triển trên mobile.');
-    };
+    const onDonate = () => setDonateOpen(true);
 
     // Chia sẻ trang cá nhân qua khay chia sẻ hệ điều hành (đã gồm FB/Zalo/
     // Telegram/copy...). URL trỏ về bản web canonical.
     const onShare = async () => {
-        const url = `https://yeuyeu.net/u/${encodeURIComponent(username)}`;
+        const url = `https://yeuyeu.net/u/${encodeURIComponent(profile.profileSlug || username)}`;
         try {
             await Share.share({
                 message: `Trang cá nhân của ${profile.displayName || profile.username} trên YÊU: ${url}`,
@@ -133,7 +150,7 @@ export const UserProfileScreen: React.FC = () => {
                     <Stat icon="eye" label="lượt xem" value={profile.totalViews} />
                     <Stat
                         icon="people"
-                        label="followers"
+                        label="người theo dõi"
                         value={profile.authorFollowerCount}
                         onPress={isMe ? () => nav.navigate('Followers') : undefined}
                     />
@@ -146,7 +163,7 @@ export const UserProfileScreen: React.FC = () => {
                             style={[styles.ctaBtn, styles.ctaBtnPrimary]}
                         >
                             <Ionicons name="create-outline" size={16} color={colors.onPrimary} />
-                            <Text style={[styles.ctaText, styles.ctaTextPrimary]}>Sửa hồ sơ</Text>
+                            <Text style={[styles.ctaText, styles.ctaTextPrimary]}>Chỉnh sửa hồ sơ</Text>
                         </Pressable>
                         <Pressable onPress={onShare} style={[styles.ctaBtn, styles.ctaBtnGhost]}>
                             <Ionicons name="share-social-outline" size={16} color={colors.onSurface} />
@@ -175,7 +192,7 @@ export const UserProfileScreen: React.FC = () => {
                             style={[styles.ctaBtn, styles.ctaBtnGhost]}
                         >
                             <Ionicons name="heart" size={16} color={colors.onSurface} />
-                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Donate xu</Text>
+                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Ủng hộ xu</Text>
                         </Pressable>
 
                         <Pressable onPress={onShare} style={[styles.ctaBtn, styles.ctaBtnGhost]}>
@@ -186,30 +203,165 @@ export const UserProfileScreen: React.FC = () => {
                 )}
             </View>
 
+            {isMe ? (
+                <View style={styles.shortcutBox}>
+                    <Text style={styles.shortcutTitle}>Quản lý sáng tác của bạn</Text>
+                    <View style={styles.shortcutGrid}>
+                        <Pressable style={[styles.shortcutBtn, styles.shortcutPrimary]} onPress={() => nav.navigate('CreateStory')}>
+                            <Ionicons name="cloud-upload-outline" size={16} color={colors.onPrimary} />
+                            <Text style={[styles.shortcutText, { color: colors.onPrimary }]}>Đăng truyện mới</Text>
+                        </Pressable>
+                        <Pressable style={styles.shortcutBtn} onPress={() => nav.navigate('MyStories')}>
+                            <Ionicons name="grid-outline" size={16} color={colors.onSurface} />
+                            <Text style={styles.shortcutText}>Kênh tác giả</Text>
+                        </Pressable>
+                        <Pressable style={styles.shortcutBtn} onPress={() => nav.navigate('Earnings')}>
+                            <Ionicons name="wallet-outline" size={16} color={colors.onSurface} />
+                            <Text style={styles.shortcutText}>Kiếm tiền</Text>
+                        </Pressable>
+                        <Pressable style={styles.shortcutBtn} onPress={() => nav.navigate('Settings')}>
+                            <Ionicons name="settings-outline" size={16} color={colors.onSurface} />
+                            <Text style={styles.shortcutText}>Cài đặt</Text>
+                        </Pressable>
+                    </View>
+                    <Text style={styles.shortcutHint}>
+                        Muốn sửa một truyện: mở truyện đó, thanh “Bạn là tác giả” sẽ có nút Sửa truyện / Thêm chương.
+                    </Text>
+                </View>
+            ) : null}
+
             <Text style={styles.sectionTitle}>Tác phẩm đã đăng</Text>
 
-            {storiesQ.isLoading ? (
-                <ActivityIndicator color={colors.primary} />
-            ) : !storiesQ.data?.data.length ? (
-                <Text style={styles.empty}>Tác giả chưa đăng truyện nào.</Text>
-            ) : (
-                <View style={styles.grid}>
-                    {storiesQ.data.data.map((s) => (
+            <View style={styles.tabRow}>
+                {([
+                    { key: 'truyen', label: 'Truyện', icon: 'book-outline' },
+                    { key: 'tranh', label: 'Tranh', icon: 'color-palette-outline' },
+                    { key: 'nghe-thuat', label: 'Nghệ thuật', icon: 'image-outline' },
+                ] as const).map((t) => {
+                    const active = tab === t.key;
+                    return (
                         <Pressable
-                            key={s.id}
-                            style={[styles.gridItem, { width: itemWidth }]}
-                            onPress={() => nav.navigate('StoryDetail', { slug: s.slug })}
+                            key={t.key}
+                            onPress={() => setTab(t.key)}
+                            style={[styles.tabChip, active && styles.tabChipActive]}
                         >
-                            <StoryCover uri={s.coverImage ?? undefined} width={itemWidth} />
-                            <Text style={styles.itemTitle} numberOfLines={2}>{s.title}</Text>
-                            <View style={styles.itemMeta}>
-                                <Ionicons name="eye-outline" size={12} color={colors.onSurfaceVariant} />
-                                <Text style={styles.itemMetaText}>{formatNumber(s.viewCount)}</Text>
+                            <Ionicons name={t.icon} size={16} color={active ? colors.onPrimary : colors.onSurfaceVariant} />
+                            <Text style={[styles.tabChipText, active && { color: colors.onPrimary }]}>{t.label}</Text>
+                        </Pressable>
+                    );
+                })}
+            </View>
+
+            {tab === 'truyen' ? (
+                storiesQ.isLoading ? (
+                    <ActivityIndicator color={colors.primary} />
+                ) : !storiesQ.data?.data.length ? (
+                    <Text style={styles.empty}>{isMe ? 'Bạn chưa đăng truyện nào.' : 'Tác giả chưa đăng truyện nào.'}</Text>
+                ) : (
+                    <>
+                        <View style={styles.grid}>
+                            {storiesQ.data.data.map((s) => (
+                                <Pressable
+                                    key={s.id}
+                                    style={[styles.gridItem, { width: itemWidth }]}
+                                    onPress={() => nav.navigate('StoryDetail', { slug: s.slug })}
+                                >
+                                    <StoryCover uri={s.coverImage ?? undefined} width={itemWidth} />
+                                    <Text style={styles.itemTitle} numberOfLines={2}>{s.title}</Text>
+                                    <View style={styles.itemMeta}>
+                                        <Ionicons name="eye-outline" size={12} color={colors.onSurfaceVariant} />
+                                        <Text style={styles.itemMetaText}>{formatNumber(s.viewCount)}</Text>
+                                        {s.ratingCount > 0 ? (
+                                            <>
+                                                <Ionicons name="star" size={12} color={colors.primary} style={{ marginLeft: 6 }} />
+                                                <Text style={styles.itemMetaText}>{s.rating.toFixed(1)}</Text>
+                                            </>
+                                        ) : null}
+                                    </View>
+                                </Pressable>
+                            ))}
+                        </View>
+                        {(storiesQ.data.meta?.totalPages ?? 1) > 1 ? (
+                            <View style={styles.pager}>
+                                <Pressable
+                                    style={[styles.pagerBtn, page === 1 && { opacity: 0.5 }]}
+                                    disabled={page === 1}
+                                    onPress={() => setPage((p) => Math.max(1, p - 1))}
+                                >
+                                    <Ionicons name="chevron-back" size={18} color={colors.onSurfaceVariant} />
+                                </Pressable>
+                                <Text style={styles.pagerText}>
+                                    Trang <Text style={styles.pagerBold}>{page}</Text> / {storiesQ.data.meta.totalPages}
+                                </Text>
+                                <Pressable
+                                    style={[styles.pagerBtn, page >= storiesQ.data.meta.totalPages && { opacity: 0.5 }]}
+                                    disabled={page >= storiesQ.data.meta.totalPages}
+                                    onPress={() => setPage((p) => p + 1)}
+                                >
+                                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                                </Pressable>
                             </View>
+                        ) : null}
+                    </>
+                )
+            ) : tab === 'tranh' ? (
+                paintingsQ.isLoading ? (
+                    <ActivityIndicator color={colors.primary} />
+                ) : !paintingsQ.data?.items.length ? (
+                    <Text style={styles.empty}>{isMe ? 'Bạn chưa đăng tranh nào.' : 'Tác giả chưa đăng tranh nào.'}</Text>
+                ) : (
+                    <View style={styles.grid}>
+                        {paintingsQ.data.items.map((p) => (
+                            <Pressable key={p.id} style={[styles.gridItem, { width: itemWidth }]} onPress={() => setOpenPainting(p)}>
+                                <Image source={{ uri: p.imageUrl }} style={{ width: itemWidth, height: itemWidth, borderRadius: radius.md }} contentFit="cover" />
+                                <Text style={styles.itemTitle} numberOfLines={2}>{p.title}</Text>
+                                <View style={styles.itemMeta}>
+                                    <Ionicons name="heart-outline" size={12} color={colors.onSurfaceVariant} />
+                                    <Text style={styles.itemMetaText}>{formatNumber(p.likeCount)}</Text>
+                                </View>
+                            </Pressable>
+                        ))}
+                    </View>
+                )
+            ) : artQ.isLoading ? (
+                <ActivityIndicator color={colors.primary} />
+            ) : !artQ.data?.items.length ? (
+                <Text style={styles.empty}>{isMe ? 'Bạn chưa đăng ảnh nghệ thuật nào.' : 'Tác giả chưa đăng ảnh nghệ thuật nào.'}</Text>
+            ) : (
+                <View style={styles.artGrid}>
+                    {artQ.data.items.map((p) => (
+                        <Pressable key={p.id} onPress={() => setLightbox(p.imageUrl)}>
+                            <Image
+                                source={{ uri: p.imageUrl }}
+                                style={[styles.artCell, { width: artCell, height: artCell }]}
+                                contentFit="cover"
+                            />
                         </Pressable>
                     ))}
                 </View>
             )}
+
+            {openPainting ? (
+                <PaintingDetail
+                    painting={openPainting}
+                    currentUserId={me?.id}
+                    onClose={() => setOpenPainting(null)}
+                />
+            ) : null}
+            <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
+                <Pressable style={styles.lightbox} onPress={() => setLightbox(null)}>
+                    {lightbox ? (
+                        <Image source={{ uri: lightbox }} style={styles.lightboxImg} contentFit="contain" />
+                    ) : null}
+                </Pressable>
+            </Modal>
+
+            <DonateModal
+                visible={donateOpen}
+                onClose={() => setDonateOpen(false)}
+                authorId={profile.id}
+                authorName={profile.displayName || profile.username}
+            />
         </ScrollView>
     );
 };
@@ -260,7 +412,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     bio: { ...typography.bodyMd, color: colors.onSurface, marginTop: spacing.xs },
     statsRow: { flexDirection: 'row', gap: spacing.md },
     stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    statValue: { ...typography.bodyMd, color: colors.onSurface, fontFamily: 'DMSans_700Bold' },
+    statValue: { ...typography.bodyMd, color: colors.onSurface, fontFamily: 'Inter_700Bold' },
     statLabel: { ...typography.bodySm, color: colors.onSurfaceVariant },
     ctaRow: { flexDirection: 'row', gap: spacing.sm },
     ctaBtn: {
@@ -276,13 +428,43 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     ctaBtnPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
     ctaBtnGhost: { backgroundColor: colors.surfaceContainer, borderColor: colors.outlineVariant },
     ctaBtnDisabled: { backgroundColor: colors.surfaceContainer, borderColor: colors.outlineVariant, opacity: 0.5 },
-    ctaText: { ...typography.labelMd, fontFamily: 'DMSans_500Medium' },
+    ctaText: { ...typography.labelMd, fontFamily: 'Inter_500Medium' },
     ctaTextPrimary: { color: colors.onPrimary },
     ctaTextGhost: { color: colors.onSurface },
+    shortcutBox: {
+        borderRadius: radius.lg, borderWidth: 1, borderColor: colors.primary,
+        backgroundColor: colors.primaryContainer, padding: spacing.md, gap: spacing.sm,
+    },
+    shortcutTitle: { ...typography.labelMd, color: colors.onSurface, fontFamily: 'Inter_700Bold' },
+    shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    shortcutBtn: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+        width: '48%', flexGrow: 1, paddingVertical: 10, borderRadius: radius.md,
+        backgroundColor: colors.surfaceContainer, borderWidth: 1, borderColor: colors.outlineVariant,
+    },
+    shortcutPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
+    shortcutText: { ...typography.labelMd, color: colors.onSurface, fontFamily: 'Inter_500Medium' },
+    shortcutHint: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant },
+    tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.outlineVariant },
+    tabChip: {
+        flexDirection: 'row', alignItems: 'center', gap: 6,
+        paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill,
+        backgroundColor: colors.surfaceContainerHigh,
+    },
+    tabChipActive: { backgroundColor: colors.primary },
+    tabChipText: { ...typography.labelMd, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
+    pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.md },
+    pagerBtn: { padding: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainer },
+    pagerText: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    pagerBold: { color: colors.onSurface, fontFamily: 'Inter_700Bold' },
+    lightbox: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
+    lightboxImg: { width: '100%', height: '85%' },
+    artGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    artCell: { borderRadius: radius.md, backgroundColor: colors.surfaceContainer },
     sectionTitle: { ...typography.headlineSm, color: colors.onSurface, fontSize: 16, marginTop: spacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
     gridItem: {},
-    itemTitle: { ...typography.bodySm, color: colors.onSurface, marginTop: spacing.xs, fontFamily: 'DMSans_500Medium' },
+    itemTitle: { ...typography.bodySm, color: colors.onSurface, marginTop: spacing.xs, fontFamily: 'Inter_500Medium' },
     itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
     itemMetaText: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant },
     empty: { ...typography.bodyMd, color: colors.onSurfaceVariant, textAlign: 'center', paddingVertical: spacing.lg },

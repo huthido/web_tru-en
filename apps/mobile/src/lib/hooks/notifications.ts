@@ -2,18 +2,18 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { NotificationsApi } from '../api/notifications.service';
 
 export const notificationKeys = {
-    list: (filter: 'all' | 'unread') => ['notifications', 'list', filter] as const,
+    list: (filter: 'all' | 'unread' | 'read') => ['notifications', 'list', filter] as const,
     unreadCount: ['notifications', 'unreadCount'] as const,
 };
 
-export function useNotifications(filter: 'all' | 'unread' = 'all') {
+export function useNotifications(filter: 'all' | 'unread' | 'read' = 'all') {
     return useInfiniteQuery({
         queryKey: notificationKeys.list(filter),
         queryFn: ({ pageParam = 1 }) =>
             NotificationsApi.getMy({
                 page: pageParam,
                 limit: 20,
-                isRead: filter === 'unread' ? false : undefined,
+                isRead: filter === 'unread' ? false : filter === 'read' ? true : undefined,
             }),
         initialPageParam: 1,
         getNextPageParam: (last) => {

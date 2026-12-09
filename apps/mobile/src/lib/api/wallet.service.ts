@@ -25,6 +25,10 @@ export interface EarningsBreakdown {
     totalPlatformFee: number;
     /** Tỉ lệ phí hiện tại tính theo phần trăm (vd 30 = 30%). */
     platformFeePercent: number;
+    /** Số lượt ủng hộ (chỉ /wallet/donations/me). */
+    donationCount?: number;
+    /** Số lượt mua (chỉ chapter-sales / story-sales). */
+    salesCount?: number;
 }
 
 export interface TodayEarnings {
@@ -32,6 +36,7 @@ export interface TodayEarnings {
     chapterNet: number;
     storyNet: number;
     total: number;
+    counts?: { donations: number; chapterSales: number; storySales: number };
 }
 
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'COMPLETED';
@@ -41,8 +46,13 @@ export interface Withdrawal {
     userId: string;
     amount: number;
     status: WithdrawalStatus;
+    /** Backend (WithdrawalRequest) trả bankAccountNumber / bankAccountName. */
+    bankAccountNumber?: string | null;
+    bankAccountName?: string | null;
+    /** @deprecated trường cũ — backend không có. */
     bankAccount?: string | null;
     bankName?: string | null;
+    /** Ghi chú của admin / lý do từ chối. */
     note?: string | null;
     reviewerNotes?: string | null;
     createdAt: string;
@@ -51,9 +61,9 @@ export interface Withdrawal {
 
 export interface WithdrawalRequestInput {
     amount: number;
-    bankAccount: string;
     bankName: string;
-    note?: string;
+    bankAccountNumber: string;
+    bankAccountName: string;
 }
 
 export const WalletApi = {
@@ -61,6 +71,11 @@ export const WalletApi = {
     async getBalance(): Promise<UserWallet> {
         const res = await apiClient.get('/wallet/balance');
         return unwrap<UserWallet>(res);
+    },
+
+    /** Tặng xu cho tác giả (giống web: POST /wallet/donate). */
+    async donate(data: { authorId: string; storyId?: string; amount: number; message?: string }): Promise<void> {
+        await apiClient.post('/wallet/donate', data);
     },
 
     /** Lịch sử giao dịch — pagination + filter type/date. */

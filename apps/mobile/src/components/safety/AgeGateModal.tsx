@@ -21,7 +21,11 @@ export function AgeGateModal() {
     return (
         <Modal visible animationType="fade" statusBarTranslucent transparent>
             <View style={styles.overlay}>
-                <ScrollView contentContainerStyle={styles.card} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                    style={styles.scroll}
+                    contentContainerStyle={styles.card}
+                    showsVerticalScrollIndicator={false}
+                >
                     <View style={styles.iconWrap}>
                         <Ionicons name="shield-checkmark" size={40} color={colors.primary} />
                     </View>
@@ -63,12 +67,13 @@ const makeStyles = (colors: ThemeColors) =>
             justifyContent: 'center',
             padding: spacing.lg,
         },
+        // Chiều rộng đặt ở ScrollView (không phải khung nội dung): overlay căn giữa
+        // nên ScrollView tự co theo nội dung, trên iOS làm chữ tràn ra ngoài màn hình.
+        scroll: { width: '100%', maxWidth: 480, flexGrow: 0 },
         card: {
             backgroundColor: colors.surface,
             borderRadius: radius.xl,
             padding: spacing.xl,
-            width: '100%',
-            maxWidth: 480,
             gap: spacing.lg,
         },
         iconWrap: {

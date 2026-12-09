@@ -16,6 +16,7 @@ export interface ArtPost {
     likeCount: number;
     commentCount: number;
     likedByMe: boolean;
+    viewCount?: number;
     createdAt: string;
     user: ArtUser;
 }
@@ -116,4 +117,14 @@ export const ArtApi = {
     async viewStory(id: string): Promise<void> {
         await apiClient.post(`/art/stories/${id}/view`);
     },
+
+    async viewPost(postId: string): Promise<void> {
+        await apiClient.post(`/art/posts/${postId}/view`);
+    },
 };
+
+/** Ảnh nghệ thuật của một người (tab "Nghệ thuật" ở trang cá nhân) — GET /art/posts?userId=. */
+export async function getUserArtFeed(userId: string, cursor?: string, limit = 18): Promise<FeedResponse> {
+    const res = await apiClient.get('/art/posts', { params: { cursor, limit, userId } });
+    return unwrap<FeedResponse>(res);
+}

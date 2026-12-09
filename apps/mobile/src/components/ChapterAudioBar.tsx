@@ -19,6 +19,8 @@ interface Props {
     autoPlay?: boolean;
     /** Cho phép tiếp tục phát khi app xuống nền. */
     background?: boolean;
+    /** Báo tiến độ phát (0..1) để trang đọc tự cuộn theo giọng đọc. */
+    onProgress?: (ratio: number, playing: boolean) => void;
 }
 
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -30,7 +32,7 @@ function fmt(sec: number): string {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnded, autoPlay, background }: Props) {
+export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnded, autoPlay, background, onProgress }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const qc = useQueryClient();
@@ -88,6 +90,12 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
             onEnded?.();
         }
     }, [status.didJustFinish, chapterId, onEnded]);
+
+    useEffect(() => {
+        if (!onProgress) return;
+        const dur = status.duration || 0;
+        onProgress(dur > 0 ? Math.min(1, Math.max(0, status.currentTime / dur)) : 0, !!status.playing);
+    }, [status.currentTime, status.duration, status.playing, onProgress]);
 
     const toggle = () => {
         if (status.playing) player.pause();
@@ -236,7 +244,7 @@ const makeStyles = (colors: ThemeColors) =>
             borderBottomColor: colors.outlineVariant,
         },
         flex: { flex: 1 },
-        hint: { fontSize: fontSize.sm, color: colors.onSurfaceVariant, fontFamily: 'DMSans_400Regular' },
+        hint: { fontSize: fontSize.sm, color: colors.onSurfaceVariant, fontFamily: 'Inter_400Regular' },
         playBtn: {
             width: 36,
             height: 36,
@@ -247,7 +255,7 @@ const makeStyles = (colors: ThemeColors) =>
         },
         track: { height: 4, borderRadius: 2, backgroundColor: colors.outlineVariant, overflow: 'hidden' },
         fill: { height: 4, backgroundColor: colors.primary },
-        time: { marginTop: 3, fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'DMSans_400Regular' },
+        time: { marginTop: 3, fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'Inter_400Regular' },
         rateBtn: {
             paddingHorizontal: spacing.sm,
             paddingVertical: 4,
@@ -255,12 +263,12 @@ const makeStyles = (colors: ThemeColors) =>
             borderWidth: 1,
             borderColor: colors.outlineVariant,
         },
-        rateText: { fontSize: fontSize.xs, color: colors.onSurface, fontFamily: 'DMSans_700Bold' },
+        rateText: { fontSize: fontSize.xs, color: colors.onSurface, fontFamily: 'Inter_700Bold' },
         genBtn: {
             backgroundColor: colors.primary,
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.xs + 2,
             borderRadius: radius.pill,
         },
-        genText: { color: colors.onPrimary, fontSize: fontSize.sm, fontFamily: 'DMSans_700Bold' },
+        genText: { color: colors.onPrimary, fontSize: fontSize.sm, fontFamily: 'Inter_700Bold' },
     });

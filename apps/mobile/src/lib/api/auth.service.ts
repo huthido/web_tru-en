@@ -9,6 +9,7 @@ export interface AuthUser {
     displayName: string | null;
     avatar: string | null;
     bio?: string | null;
+    profileSlug?: string | null;
     role: UserRole;
     /** false = tài khoản OAuth (Google/Apple) chưa tạo mật khẩu.
      *  Chỉ /auth/me trả về field này — login response không có. */
@@ -18,6 +19,23 @@ export interface AuthUser {
 export interface LoginPayload {
     emailOrUsername: string;
     password: string;
+    /** "Ghi nhớ đăng nhập" — backend cấp refresh token dài hơn. */
+    rememberMe?: boolean;
+}
+
+export interface RegisterPayload {
+    email: string;
+    username: string;
+    password: string;
+    confirmPassword: string;
+    displayName?: string;
+}
+
+export interface RegisterResult {
+    /** true = cần xác thực email trước khi đăng nhập (chưa có token). */
+    requiresVerification: boolean;
+    email?: string;
+    message?: string;
 }
 
 interface LoginResponse {
@@ -31,11 +49,27 @@ export const AuthApi = {
         const res = await apiClient.post<LoginResponse>('/auth/login', {
             emailOrUsername: payload.emailOrUsername,
             password: payload.password,
+            ...(payload.rememberMe ? { rememberMe: true } : {}),
         });
         const data = (res.data.data ?? (res.data as any)) as LoginResponse;
         if (!data?.accessToken) throw new Error('Login returned no accessToken');
         await tokenStorage.setPair(data.accessToken, data.refreshToken);
         return data.user;
+    },
+
+    /** Đăng ký — khớp /dang-ky trên web. Nếu backend không đòi xác thực email thì tự đăng nhập. */
+    async register(payload: RegisterPayload): Promise<RegisterResult> {
+        const res = await apiClient.post('/auth/register', payload);
+        const data = (res.data.data ?? (res.data as any)) as any;
+        if (data?.accessToken && data?.refreshToken) {
+            await tokenStorage.setPair(data.accessToken, data.refreshToken);
+            return { requiresVerification: false, message: data.message };
+        }
+        return {
+            requiresVerification: !!data?.requiresVerification,
+            email: data?.email,
+            message: data?.message,
+        };
     },
 
     async me(): Promise<AuthUser | null> {

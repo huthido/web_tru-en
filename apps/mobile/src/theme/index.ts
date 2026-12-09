@@ -6,7 +6,7 @@
 
 export const lightColors = {
     // === Luminous Petal tokens (Material Design 3-style) ===
-    primary: '#635d60', // warm gray-brown — primary actions, focused borders
+    primary: '#db2777', // warm gray-brown — primary actions, focused borders
     primaryContainer: '#fcf2f6', // soft pink-white — large surface highlights
     onPrimary: '#ffffff',
     onPrimaryContainer: '#746e71',
@@ -14,29 +14,29 @@ export const lightColors = {
     primaryFixedDim: '#cdc4c8',
 
     secondary: '#5f5e5e',
-    secondaryContainer: '#e4e2e1',
+    secondaryContainer: '#f4e8ef',
     onSecondary: '#ffffff',
-    onSecondaryContainer: '#656464',
+    onSecondaryContainer: '#4b4549',
 
-    tertiary: '#6a5a61',
+    tertiary: '#be185d',
     tertiaryContainer: '#fff1f5',
     onTertiary: '#ffffff',
     onTertiaryContainer: '#7b6b72',
 
-    background: '#f9f9f9',
+    background: '#fcf2f6',
     onBackground: '#1a1c1c',
-    surface: '#f9f9f9',
+    surface: '#fcf2f6',
     surfaceDim: '#dadada',
-    surfaceBright: '#f9f9f9',
+    surfaceBright: '#fcf2f6',
     surfaceContainerLowest: '#ffffff',
-    surfaceContainerLow: '#f3f3f3',
-    surfaceContainer: '#eeeeee',
-    surfaceContainerHigh: '#e8e8e8',
-    surfaceContainerHighest: '#e2e2e2',
+    surfaceContainerLow: '#f9f0f5',
+    surfaceContainer: '#f4e8ef',
+    surfaceContainerHigh: '#eedee8',
+    surfaceContainerHighest: '#e7d4e0',
     onSurface: '#1a1c1c',
     onSurfaceVariant: '#4b4549',
-    surfaceVariant: '#e2e2e2',
-    surfaceTint: '#635d60',
+    surfaceVariant: '#dcc8d5',
+    surfaceTint: '#db2777',
     inverseSurface: '#2f3131',
     inverseOnSurface: '#f1f1f1',
     inversePrimary: '#cdc4c8',
@@ -59,9 +59,9 @@ export const lightColors = {
 
     // === Backwards-compat alias — đừng dùng cho code mới, refactor screens
     // dần dần sang token chuẩn ở trên. ===
-    primaryDark: '#4b4548',
+    primaryDark: '#be185d',
     primarySoft: '#fcf2f6',
-    bg: '#f9f9f9',
+    bg: '#fcf2f6',
     text: '#1a1c1c',
     textMuted: '#4b4549',
     border: '#cdc4c8',
@@ -79,43 +79,43 @@ export type ThemeColors = { readonly [K in keyof typeof lightColors]: string };
 
 /** Dark palette — Vivid Reader (warm dark surface). */
 export const darkColors = {
-    primary: '#cdc4c8',
-    primaryContainer: '#3a2f35',
-    onPrimary: '#352e31',
-    onPrimaryContainer: '#eae0e4',
-    primaryFixed: '#eae0e4',
-    primaryFixedDim: '#cdc4c8',
+    primary: '#ffffff',
+    primaryContainer: '#262626',
+    onPrimary: '#000000',
+    onPrimaryContainer: '#f5f5f5',
+    primaryFixed: '#e5e5e5',
+    primaryFixedDim: '#aaaaaa',
 
-    secondary: '#c8c6c5',
-    secondaryContainer: '#4a4948',
-    onSecondary: '#323130',
-    onSecondaryContainer: '#c4c2c1',
+    secondary: '#d9d9d9',
+    secondaryContainer: '#262626',
+    onSecondary: '#000000',
+    onSecondaryContainer: '#f5f5f5',
 
-    tertiary: '#d5bfc8',
-    tertiaryContainer: '#52424a',
-    onTertiary: '#3a2c34',
-    onTertiaryContainer: '#f2dde8',
+    tertiary: '#e5e5e5',
+    tertiaryContainer: '#262626',
+    onTertiary: '#000000',
+    onTertiaryContainer: '#f5f5f5',
 
-    background: '#141218',
-    onBackground: '#e6e1e5',
-    surface: '#141218',
-    surfaceDim: '#141218',
-    surfaceBright: '#3b383e',
-    surfaceContainerLowest: '#0f0d12',
-    surfaceContainerLow: '#1c1b1f',
-    surfaceContainer: '#201e22',
-    surfaceContainerHigh: '#2b292d',
-    surfaceContainerHighest: '#36343a',
-    onSurface: '#e6e1e5',
-    onSurfaceVariant: '#cac4ce',
-    surfaceVariant: '#49454f',
-    surfaceTint: '#cdc4c8',
-    inverseSurface: '#e6e1e5',
-    inverseOnSurface: '#313033',
-    inversePrimary: '#635d60',
+    background: '#000000',
+    onBackground: '#f5f5f5',
+    surface: '#000000',
+    surfaceDim: '#000000',
+    surfaceBright: '#2c2c2c',
+    surfaceContainerLowest: '#000000',
+    surfaceContainerLow: '#0c0c0c',
+    surfaceContainer: '#141414',
+    surfaceContainerHigh: '#202020',
+    surfaceContainerHighest: '#2c2c2c',
+    onSurface: '#f5f5f5',
+    onSurfaceVariant: '#aaaaaa',
+    surfaceVariant: '#2c2c2c',
+    surfaceTint: '#ffffff',
+    inverseSurface: '#f5f5f5',
+    inverseOnSurface: '#141414',
+    inversePrimary: '#000000',
 
-    outline: '#948f99',
-    outlineVariant: '#49454f',
+    outline: '#737373',
+    outlineVariant: '#333333',
 
     error: '#ffb4ab',
     errorContainer: '#93000a',
@@ -129,12 +129,12 @@ export const darkColors = {
     overlay: 'rgba(0,0,0,0.65)',
     white: '#FFFFFF',
 
-    primaryDark: '#b0aaad',
-    primarySoft: '#3a2f35',
-    bg: '#141218',
-    text: '#e6e1e5',
-    textMuted: '#cac4ce',
-    border: '#49454f',
+    primaryDark: '#d9d9d9',
+    primarySoft: '#262626',
+    bg: '#000000',
+    text: '#f5f5f5',
+    textMuted: '#aaaaaa',
+    border: '#333333',
 } as const;
 
 export const spacing = {
@@ -170,51 +170,51 @@ export const fontSize = {
  */
 export const typography = {
     headlineXl: {
-        fontFamily: 'PlusJakartaSans_700Bold',
+        fontFamily: 'BeVietnamPro_700Bold',
         fontSize: 48,
         lineHeight: 56,
         letterSpacing: -0.96, // -0.02em ở 48px
     },
     headlineLg: {
-        fontFamily: 'PlusJakartaSans_600SemiBold',
+        fontFamily: 'BeVietnamPro_600SemiBold',
         fontSize: 32,
         lineHeight: 40,
         letterSpacing: -0.32,
     },
     headlineMd: {
         // Mobile heading default (theo design `headline-lg-mobile`)
-        fontFamily: 'PlusJakartaSans_600SemiBold',
+        fontFamily: 'BeVietnamPro_600SemiBold',
         fontSize: 28,
         lineHeight: 36,
     },
     headlineSm: {
-        fontFamily: 'PlusJakartaSans_600SemiBold',
+        fontFamily: 'BeVietnamPro_600SemiBold',
         fontSize: 22,
         lineHeight: 28,
     },
     bodyLg: {
-        fontFamily: 'DMSans_400Regular',
+        fontFamily: 'Inter_400Regular',
         fontSize: 18,
         lineHeight: 28,
     },
     bodyMd: {
-        fontFamily: 'DMSans_400Regular',
+        fontFamily: 'Inter_400Regular',
         fontSize: 16,
         lineHeight: 24,
     },
     bodySm: {
-        fontFamily: 'DMSans_400Regular',
+        fontFamily: 'Inter_400Regular',
         fontSize: 14,
         lineHeight: 20,
     },
     labelMd: {
-        fontFamily: 'DMSans_500Medium',
+        fontFamily: 'Inter_500Medium',
         fontSize: 14,
         lineHeight: 20,
         letterSpacing: 0.28, // 0.02em
     },
     labelSm: {
-        fontFamily: 'DMSans_700Bold',
+        fontFamily: 'Inter_700Bold',
         fontSize: 12,
         lineHeight: 16,
         letterSpacing: 0.6, // 0.05em
@@ -225,6 +225,7 @@ export const typography = {
 /** Background/text pairs for the chapter reader's theme toggle. */
 export const readerThemes = {
     light: { key: 'light', bg: '#fcf2f6', text: '#1a1c1c', muted: '#4b4549' },
+    paper: { key: 'paper', bg: '#FFFFFF', text: '#1a1a1a', muted: '#6b6b6b' },
     sepia: { key: 'sepia', bg: '#F3E9D2', text: '#3B2F1B', muted: '#9B8B6A' },
     dark: { key: 'dark', bg: '#15131A', text: '#D9D3DB', muted: '#6E6776' },
 } as const;

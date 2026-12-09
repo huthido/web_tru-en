@@ -34,6 +34,8 @@ export const EditProfileScreen: React.FC = () => {
 
     const [displayName, setDisplayName] = useState(user?.displayName ?? '');
     const [bio, setBio] = useState(user?.bio ?? '');
+    const [profileSlug, setProfileSlug] = useState(user?.profileSlug ?? '');
+    const [slugError, setSlugError] = useState('');
     const [avatar, setAvatar] = useState<string | null>(user?.avatar ?? null);
     const [uploading, setUploading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -75,23 +77,27 @@ export const EditProfileScreen: React.FC = () => {
     const onSave = async () => {
         const name = displayName.trim();
         if (!name) {
-            Alert.alert('Thiếu thông tin', 'Tên hiển thị không được để trống.');
+            Alert.alert('Thiếu thông tin', 'Họ và tên không được để trống');
             return;
         }
         setSaving(true);
+        setSlugError('');
         try {
             await UsersApi.updateProfile({
                 displayName: name,
                 bio: bio.trim(),
+                profileSlug: profileSlug.trim(),
                 avatar: avatar ?? undefined,
             });
             await refreshUser();
             // Làm mới trang cá nhân công khai đang cache.
             qc.invalidateQueries({ queryKey: ['author', 'profile'] });
-            Alert.alert('Đã lưu', 'Hồ sơ của bạn đã được cập nhật.');
+            Alert.alert('Đã lưu', 'Cập nhật hồ sơ thành công!');
             nav.goBack();
         } catch (err) {
-            Alert.alert('Không lưu được', describeError(err));
+            const msg = describeError(err);
+            if (msg.includes('Đường dẫn')) setSlugError(msg);
+            else Alert.alert('Không lưu được', msg);
         } finally {
             setSaving(false);
         }
@@ -120,17 +126,45 @@ export const EditProfileScreen: React.FC = () => {
                     </View>
                 </Pressable>
                 <Pressable onPress={pickAvatar} disabled={uploading}>
-                    <Text style={styles.avatarHint}>Đổi ảnh đại diện</Text>
+                    <Text style={styles.avatarHint}>Thay ảnh</Text>
                 </Pressable>
             </View>
 
-            {/* Tên hiển thị */}
+            <View style={styles.headBlock}>
+                <Text style={styles.heading}>Cài đặt tài khoản</Text>
+                <Text style={styles.subHeading}>Thông tin đăng nhập & hồ sơ hiển thị công khai</Text>
+            </View>
+
+            {/* Email */}
             <View style={styles.field}>
-                <Text style={styles.label}>Tên hiển thị</Text>
+                <Text style={styles.label}>Email</Text>
+                <TextInput value={user?.email ?? ''} editable={false} style={[styles.input, styles.inputDisabled]} />
+            </View>
+
+            {/* Tên đăng nhập */}
+            <View style={styles.field}>
+                <Text style={styles.label}>Tên đăng nhập</Text>
+                <TextInput value={user?.username ?? ''} editable={false} style={[styles.input, styles.inputDisabled]} />
+            </View>
+
+            {/* Mật khẩu — mở màn Tạo/Đổi mật khẩu */}
+            <View style={styles.field}>
+                <Text style={styles.label}>Mật khẩu</Text>
+                <Pressable style={[styles.input, styles.passwordRow]} onPress={() => nav.navigate('ChangePassword')}>
+                    <Text style={styles.passwordText}>
+                        {user?.hasPassword === false ? 'Chưa có mật khẩu — nhấn để tạo' : '••••••••'}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                </Pressable>
+            </View>
+
+            {/* Họ và tên */}
+            <View style={styles.field}>
+                <Text style={styles.label}>Họ và tên</Text>
                 <TextInput
                     value={displayName}
                     onChangeText={setDisplayName}
-                    placeholder="Tên hiển thị của bạn"
+                    placeholder="Họ và tên"
                     placeholderTextColor={colors.onSurfaceVariant}
                     style={styles.input}
                     maxLength={100}
@@ -143,13 +177,38 @@ export const EditProfileScreen: React.FC = () => {
                 <TextInput
                     value={bio}
                     onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
-                    placeholder="Vài dòng giới thiệu — hiển thị trên trang cá nhân công khai."
+                    placeholder="Vài dòng giới thiệu về bạn — hiển thị trên trang cá nhân công khai của bạn."
                     placeholderTextColor={colors.onSurfaceVariant}
                     style={[styles.input, styles.textarea]}
                     multiline
                     maxLength={BIO_MAX}
                 />
                 <Text style={styles.counter}>{bio.length}/{BIO_MAX}</Text>
+            </View>
+
+            {/* Đường dẫn chia sẻ */}
+            <View style={styles.field}>
+                <Text style={styles.label}>Đường dẫn chia sẻ</Text>
+                <View style={[styles.input, styles.slugRow]}>
+                    <Text style={styles.slugPrefix}>yeuyeu.net/u/</Text>
+                    <TextInput
+                        value={profileSlug}
+                        onChangeText={(t) => {
+                            setProfileSlug(t.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''));
+                            if (slugError) setSlugError('');
+                        }}
+                        placeholder={user?.username || 'ten-cua-ban'}
+                        placeholderTextColor={colors.onSurfaceVariant}
+                        style={styles.slugInput}
+                        maxLength={30}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                    />
+                </View>
+                <Text style={styles.hint}>
+                    3–30 ký tự, chỉ chữ thường/số/gạch ngang. Để trống = dùng @{user?.username}. Link cũ vẫn hoạt động.
+                </Text>
+                {slugError ? <Text style={styles.errorText}>{slugError}</Text> : null}
             </View>
 
             <Pressable
@@ -160,10 +219,7 @@ export const EditProfileScreen: React.FC = () => {
                 {saving ? (
                     <ActivityIndicator color={colors.onPrimary} />
                 ) : (
-                    <>
-                        <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
-                        <Text style={styles.saveText}>Lưu thay đổi</Text>
-                    </>
+                    <Text style={styles.saveText}>Xác nhận</Text>
                 )}
             </Pressable>
         </ScrollView>
@@ -184,7 +240,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         backgroundColor: colors.tertiaryContainer,
         alignItems: 'center', justifyContent: 'center',
     },
-    avatarInitial: { color: colors.tertiary, fontSize: 40, fontFamily: 'PlusJakartaSans_700Bold' },
+    avatarInitial: { color: colors.tertiary, fontSize: 40, fontFamily: 'BeVietnamPro_700Bold' },
     avatarBadge: {
         position: 'absolute', right: 0, bottom: 0,
         width: 32, height: 32, borderRadius: 16,
@@ -192,7 +248,18 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         alignItems: 'center', justifyContent: 'center',
         borderWidth: 2, borderColor: colors.background,
     },
-    avatarHint: { ...typography.labelMd, color: colors.primary, fontFamily: 'DMSans_500Medium' },
+    avatarHint: { ...typography.labelMd, color: colors.primary, fontFamily: 'Inter_500Medium' },
+    headBlock: { gap: 2 },
+    heading: { ...typography.headlineSm, fontSize: 22, color: colors.onSurface },
+    subHeading: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    inputDisabled: { backgroundColor: colors.surfaceContainerLow, opacity: 0.8 },
+    passwordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    passwordText: { color: colors.onSurfaceVariant, fontSize: fontSize.md, fontFamily: 'Inter_400Regular' },
+    slugRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0, paddingHorizontal: spacing.md },
+    slugPrefix: { color: colors.onSurfaceVariant, fontSize: fontSize.sm, fontFamily: 'Inter_400Regular' },
+    slugInput: { flex: 1, paddingVertical: spacing.md, color: colors.onSurface, fontSize: fontSize.md, fontFamily: 'Inter_400Regular' },
+    hint: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant },
+    errorText: { ...typography.bodySm, color: colors.error },
     field: { gap: spacing.xs },
     label: { ...typography.labelMd, color: colors.onSurfaceVariant },
     input: {
@@ -201,7 +268,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         borderWidth: 1, borderColor: colors.outlineVariant,
         paddingHorizontal: spacing.md, paddingVertical: spacing.md,
         color: colors.onSurface, fontSize: fontSize.md,
-        fontFamily: 'DMSans_400Regular',
+        fontFamily: 'Inter_400Regular',
     },
     textarea: { minHeight: 110, textAlignVertical: 'top' },
     counter: { ...typography.bodySm, fontSize: fontSize.xs, color: colors.onSurfaceVariant, textAlign: 'right' },
@@ -211,5 +278,5 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         borderRadius: radius.md, paddingVertical: spacing.md,
         marginTop: spacing.sm,
     },
-    saveText: { ...typography.labelMd, color: colors.onPrimary, fontFamily: 'DMSans_700Bold' },
+    saveText: { ...typography.labelMd, color: colors.onPrimary, fontFamily: 'Inter_700Bold' },
 });

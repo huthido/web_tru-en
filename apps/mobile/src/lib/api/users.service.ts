@@ -11,6 +11,7 @@ export const UsersApi = {
         displayName?: string;
         bio?: string;
         avatar?: string;
+        profileSlug?: string;
     }): Promise<AuthUser> {
         const res = await apiClient.patch('/users/me', data);
         return unwrap<AuthUser>(res);
@@ -40,4 +41,32 @@ export const UsersApi = {
         const res = await apiClient.patch('/users/me/adult-content', { allow });
         return unwrap<{ allowAdultContent: boolean }>(res);
     },
+
+    /** Thống kê của tôi — GET /users/me/stats (giống UserStats trên web). */
+    async getStats(): Promise<UserStats> {
+        const res = await apiClient.get('/users/me/stats');
+        return unwrap<UserStats>(res);
+    },
+
+    /** Công tắc "Nhận email cập nhật" — GET /email-preferences/me. */
+    async getEmailUpdates(): Promise<{ emailUpdatesEnabled: boolean }> {
+        const res = await apiClient.get('/email-preferences/me');
+        return unwrap<{ emailUpdatesEnabled: boolean }>(res);
+    },
+
+    /** PATCH /email-preferences/me { enabled }. */
+    async setEmailUpdates(enabled: boolean): Promise<{ emailUpdatesEnabled: boolean }> {
+        const res = await apiClient.patch('/email-preferences/me', { enabled });
+        return unwrap<{ emailUpdatesEnabled: boolean }>(res);
+    },
 };
+
+export interface UserStats {
+    storiesCount: number;
+    followsCount: number;
+    favoritesCount: number;
+    readingHistoryCount: number;
+    commentsCount: number;
+    ratingsCount: number;
+    totalViews: number;
+}

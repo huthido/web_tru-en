@@ -1,17 +1,40 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+    ActivityIndicator,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { radius, spacing, typography, type ThemeColors } from '@/theme';
+import { useAppTheme } from '@/contexts/theme-context';
 import { useAuth } from '@/contexts/auth-context';
+import { AuthApi } from '@/lib/api/auth.service';
 import type { OAuthProvider } from '@/lib/api/oauth.service';
 import type { RootNavigation } from '@/navigation/types';
 
+/** Bố cục khớp trang /dang-nhap trên web: Đăng nhập → Google → Facebook → Hoặc → form → Đăng ký ngay. */
 export const LoginScreen: React.FC = () => {
-    const { login, signInWith, signInWithApple } = useAuth();
+    const { colors } = useAppTheme();
+    const styles = useMemo(() => makeStyles(colors), [colors]);
+    const insets = useSafeAreaInsets();
+    const { refreshUser, signInWith, signInWithApple } = useAuth();
     const nav = useNavigation<RootNavigation>();
     const [emailOrUsername, setEmailOrUsername] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
+    const [focused, setFocused] = useState<'email' | 'password' | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -23,36 +46,38 @@ export const LoginScreen: React.FC = () => {
     }, []);
 
     const submit = async () => {
+        setError(null);
         if (!emailOrUsername.trim() || !password) {
-            Alert.alert('Thiếu thông tin', 'Vui lòng nhập email/username và mật khẩu.');
+            setError('Vui lòng nhập email/username và mật khẩu.');
             return;
         }
         setBusy(true);
         try {
-            await login(emailOrUsername.trim(), password);
+            await AuthApi.login({ emailOrUsername: emailOrUsername.trim(), password, rememberMe });
+            await refreshUser();
         } catch (e: any) {
-            Alert.alert('Đăng nhập thất bại', e?.response?.data?.message || e?.message || 'Lỗi không xác định');
+            setError(e?.response?.data?.error || e?.response?.data?.message || e?.message || 'Đăng nhập thất bại');
         } finally {
             setBusy(false);
         }
     };
 
     const handleOAuth = async (provider: OAuthProvider) => {
+        setError(null);
         setBusy(true);
         try {
             await signInWith(provider);
         } catch (e: any) {
             const msg = e?.message || 'Lỗi không xác định';
-            // User-initiated cancel — don't pop an alert for that.
-            if (!/đã huỷ/i.test(msg)) {
-                Alert.alert('Đăng nhập thất bại', msg);
-            }
+            // Người dùng tự huỷ — không báo lỗi.
+            if (!/đã huỷ/i.test(msg)) setError(msg);
         } finally {
             setBusy(false);
         }
     };
 
     const handleApple = async () => {
+        setError(null);
         setBusy(true);
         try {
             const credential = await AppleAuthentication.signInAsync({
@@ -71,9 +96,9 @@ export const LoginScreen: React.FC = () => {
                     : undefined,
             });
         } catch (e: any) {
-            // ERR_REQUEST_CANCELED = user dismissed sheet.
+            // ERR_REQUEST_CANCELED = người dùng đóng bảng Apple.
             if (e?.code === 'ERR_REQUEST_CANCELED') return;
-            Alert.alert('Đăng nhập Apple thất bại', e?.message || 'Lỗi không xác định');
+            setError(e?.message || 'Đăng nhập Apple thất bại');
         } finally {
             setBusy(false);
         }
@@ -84,68 +109,35 @@ export const LoginScreen: React.FC = () => {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={styles.container}
         >
-            <View style={styles.inner}>
-                <Image
-                    source={require('../../assets/icon.png')}
-                    style={styles.logo}
-                    resizeMode="contain"
-                />
-                <Text style={styles.appName}>YÊU</Text>
-                <Text style={styles.subtitle}>Mạng Xã Hội Giải Trí Nghệ Thuật</Text>
+            <ScrollView
+                contentContainerStyle={[
+                    styles.inner,
+                    { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl },
+                ]}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+            >
+                <Image source={require('../../assets/icon.png')} style={styles.logo} resizeMode="contain" />
 
-                <TextInput
-                    placeholder="Email hoặc username"
-                    placeholderTextColor="#999"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={emailOrUsername}
-                    onChangeText={setEmailOrUsername}
-                    style={styles.input}
-                />
-                <TextInput
-                    placeholder="Mật khẩu"
-                    placeholderTextColor="#999"
-                    secureTextEntry
-                    value={password}
-                    onChangeText={setPassword}
-                    style={styles.input}
-                />
+                <Text style={styles.title}>Đăng nhập</Text>
 
-                <TouchableOpacity
-                    style={styles.forgotLink}
-                    onPress={() => nav.navigate('ForgotPassword')}
-                    disabled={busy}
-                >
-                    <Text style={styles.forgotText}>Quên mật khẩu?</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={styles.button} onPress={submit} disabled={busy}>
-                    {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Đăng nhập</Text>}
-                </TouchableOpacity>
-
-                <View style={styles.dividerRow}>
-                    <View style={styles.dividerLine} />
-                    <Text style={styles.dividerText}>HOẶC</Text>
-                    <View style={styles.dividerLine} />
-                </View>
-
-                <TouchableOpacity
-                    style={styles.googleButton}
+                <Pressable
+                    style={[styles.socialButton, { backgroundColor: colors.surfaceContainer }]}
                     onPress={() => handleOAuth('google')}
                     disabled={busy}
                 >
                     <Ionicons name="logo-google" size={20} color="#4285F4" />
-                    <Text style={styles.googleButtonText}>Tiếp tục với Google</Text>
-                </TouchableOpacity>
+                    <Text style={styles.socialText}>Đăng nhập bằng Google</Text>
+                </Pressable>
 
-                <TouchableOpacity
-                    style={styles.facebookButton}
+                <Pressable
+                    style={[styles.socialButton, { backgroundColor: 'transparent' }]}
                     onPress={() => handleOAuth('facebook')}
                     disabled={busy}
                 >
-                    <Ionicons name="logo-facebook" size={18} color="#fff" />
-                    <Text style={styles.facebookButtonText}>Tiếp tục với Facebook</Text>
-                </TouchableOpacity>
+                    <Ionicons name="logo-facebook" size={20} color="#1877F2" />
+                    <Text style={styles.socialText}>Đăng nhập bằng Facebook</Text>
+                </Pressable>
 
                 {Platform.OS === 'ios' && appleAvailable ? (
                     <AppleAuthentication.AppleAuthenticationButton
@@ -157,39 +149,193 @@ export const LoginScreen: React.FC = () => {
                     />
                 ) : null}
 
-                <Text style={styles.note}>
-                    Phiên bản di động — đọc truyện, ủng hộ tác giả và nạp xu trực tiếp qua App Store / Google Play.
+                <View style={styles.dividerRow}>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.dividerText}>Hoặc</Text>
+                    <View style={styles.dividerLine} />
+                </View>
+
+                {error ? (
+                    <View style={styles.errorBox}>
+                        <Ionicons name="alert-circle-outline" size={20} color={colors.error} />
+                        <Text style={styles.errorText}>{error}</Text>
+                    </View>
+                ) : null}
+
+                <TextInput
+                    placeholder="Email hoặc Username"
+                    placeholderTextColor={colors.onSurfaceVariant}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={emailOrUsername}
+                    onChangeText={setEmailOrUsername}
+                    onFocus={() => setFocused('email')}
+                    onBlur={() => setFocused(null)}
+                    editable={!busy}
+                    style={[styles.input, focused === 'email' && styles.inputFocused]}
+                />
+
+                <View>
+                    <TextInput
+                        placeholder="Mật khẩu"
+                        placeholderTextColor={colors.onSurfaceVariant}
+                        secureTextEntry={!showPassword}
+                        autoCapitalize="none"
+                        value={password}
+                        onChangeText={setPassword}
+                        onFocus={() => setFocused('password')}
+                        onBlur={() => setFocused(null)}
+                        editable={!busy}
+                        style={[styles.input, styles.inputPassword, focused === 'password' && styles.inputFocused]}
+                    />
+                    <Pressable
+                        style={styles.eyeBtn}
+                        onPress={() => setShowPassword((v) => !v)}
+                        hitSlop={8}
+                        accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    >
+                        <Ionicons
+                            name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                            size={20}
+                            color={colors.onSurfaceVariant}
+                        />
+                    </Pressable>
+                </View>
+
+                <View style={styles.optionsRow}>
+                    <Pressable
+                        style={styles.rememberRow}
+                        onPress={() => setRememberMe((v) => !v)}
+                        disabled={busy}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: rememberMe }}
+                    >
+                        <View style={[styles.checkbox, rememberMe && styles.checkboxOn]}>
+                            {rememberMe ? <Ionicons name="checkmark" size={14} color={colors.onPrimary} /> : null}
+                        </View>
+                        <Text style={styles.rememberText}>Ghi nhớ đăng nhập</Text>
+                    </Pressable>
+                    <Pressable onPress={() => nav.navigate('ForgotPassword')} disabled={busy}>
+                        <Text style={styles.forgotText}>Quên mật khẩu?</Text>
+                    </Pressable>
+                </View>
+
+                <Pressable
+                    style={[styles.button, busy && { opacity: 0.5 }]}
+                    onPress={submit}
+                    disabled={busy}
+                >
+                    {busy ? (
+                        <>
+                            <ActivityIndicator color={colors.onPrimary} />
+                            <Text style={styles.buttonText}>Đang đăng nhập...</Text>
+                        </>
+                    ) : (
+                        <>
+                            <Ionicons name="mail-outline" size={22} color={colors.onPrimary} />
+                            <Text style={styles.buttonText}>Đăng nhập</Text>
+                        </>
+                    )}
+                </Pressable>
+
+                <Text style={styles.registerRow}>
+                    Chưa có tài khoản?{' '}
+                    <Text
+                        style={styles.registerLink}
+                        onPress={() => nav.navigate('Register')}
+                    >
+                        Đăng ký ngay
+                    </Text>
                 </Text>
-            </View>
+            </ScrollView>
         </KeyboardAvoidingView>
     );
 };
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#FFF2F8' },
-    inner: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
-    logo: { width: 120, height: 120, alignSelf: 'center', marginBottom: 12, borderRadius: 24 },
-    appName: { fontSize: 28, fontWeight: '800', color: '#1a1a1a', textAlign: 'center', letterSpacing: 1, marginBottom: 4 },
-    subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 32 },
-    input: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12, fontSize: 16, color: '#1a1a1a', borderWidth: 1, borderColor: '#e0e0e0' },
-    forgotLink: { alignSelf: 'flex-end', paddingVertical: 6, marginBottom: 4 },
-    forgotText: { color: '#e91e63', fontSize: 13, fontWeight: '600' },
-    button: { backgroundColor: '#e91e63', borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-    buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-    dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 16 },
-    dividerLine: { flex: 1, height: 1, backgroundColor: '#e0e0e0' },
-    dividerText: { color: '#888', fontSize: 12, fontWeight: '600' },
-    googleButton: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-        backgroundColor: '#fff', borderRadius: 10, paddingVertical: 13,
-        borderWidth: 1, borderColor: '#bdc1c6',
-        // Bóng nhẹ để nút tách khỏi nền hồng FFF2F8 (chuẩn brand Google: bg trắng).
-        shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
-        elevation: 2,
-    },
-    googleButtonText: { color: '#1f1f1f', fontWeight: '600', fontSize: 15 },
-    facebookButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#1877F2', borderRadius: 10, paddingVertical: 13, marginTop: 10 },
-    facebookButtonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-    appleButton: { height: 46, marginTop: 10 },
-    note: { fontSize: 12, color: '#888', textAlign: 'center', marginTop: 24, lineHeight: 18 },
-});
+const makeStyles = (colors: ThemeColors) =>
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: colors.surfaceContainerLow },
+        inner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.lg },
+        logo: { width: 72, height: 72, alignSelf: 'center', borderRadius: 16 },
+        title: { ...typography.headlineMd, color: colors.onSurface },
+        socialButton: {
+            height: 48,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            borderRadius: 10,
+            borderWidth: 2,
+            borderColor: colors.outline,
+        },
+        socialText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: colors.onSurface },
+        appleButton: { height: 48 },
+        dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+        dividerLine: { flex: 1, height: 1, backgroundColor: colors.outline },
+        dividerText: { fontFamily: 'Inter_400Regular', fontSize: 16, color: colors.onSurface },
+        errorBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.md,
+            borderRadius: radius.sm,
+            borderWidth: 1,
+            borderColor: colors.error,
+            backgroundColor: colors.errorContainer,
+        },
+        errorText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 14, color: colors.onErrorContainer },
+        input: {
+            height: 48,
+            paddingHorizontal: 12,
+            borderRadius: 10,
+            borderWidth: 2,
+            borderColor: colors.outlineVariant,
+            backgroundColor: colors.surfaceContainer,
+            fontFamily: 'Inter_400Regular',
+            fontSize: 16,
+            color: colors.onSurface,
+        },
+        inputFocused: { borderColor: colors.primary },
+        inputPassword: { paddingRight: 48 },
+        eyeBtn: {
+            position: 'absolute',
+            right: 12,
+            top: 0,
+            bottom: 0,
+            width: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        optionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+        rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+        checkbox: {
+            width: 20,
+            height: 20,
+            borderRadius: 4,
+            borderWidth: 2,
+            borderColor: colors.outline,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+        rememberText: { fontFamily: 'Inter_400Regular', fontSize: 16, color: colors.onSurface },
+        forgotText: { fontFamily: 'Inter_400Regular', fontSize: 16, color: colors.primary },
+        button: {
+            height: 48,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            borderRadius: 10,
+            backgroundColor: colors.primary,
+        },
+        buttonText: { fontFamily: 'Inter_500Medium', fontSize: 18, color: colors.onPrimary },
+        registerRow: {
+            textAlign: 'center',
+            fontFamily: 'Inter_400Regular',
+            fontSize: 16,
+            color: colors.onSurface,
+        },
+        registerLink: { fontFamily: 'Inter_500Medium', color: colors.primary },
+    });

@@ -90,14 +90,14 @@ const makeStyles = (c: ThemeColors) =>
     StyleSheet.create({
         backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center', padding: spacing.xl },
         card: { backgroundColor: c.surfaceContainerLowest, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md },
-        title: { fontSize: fontSize.lg, color: c.onSurface, fontFamily: 'PlusJakartaSans_700Bold' },
-        note: { fontSize: fontSize.sm, color: c.onSurfaceVariant, fontFamily: 'DMSans_400Regular', lineHeight: 20 },
+        title: { fontSize: fontSize.lg, color: c.onSurface, fontFamily: 'BeVietnamPro_700Bold' },
+        note: { fontSize: fontSize.sm, color: c.onSurfaceVariant, fontFamily: 'Inter_400Regular', lineHeight: 20 },
         row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
         chip: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.outlineVariant },
         chipOn: { backgroundColor: c.primary, borderColor: c.primary },
-        chipText: { color: c.onSurface, fontFamily: 'DMSans_500Medium' },
+        chipText: { color: c.onSurface, fontFamily: 'Inter_500Medium' },
         chipTextOn: { color: c.onPrimary },
         btn: { backgroundColor: c.primary, paddingVertical: spacing.md, borderRadius: radius.pill, alignItems: 'center' },
-        btnText: { color: c.onPrimary, fontFamily: 'DMSans_700Bold', fontSize: fontSize.md },
+        btnText: { color: c.onPrimary, fontFamily: 'Inter_700Bold', fontSize: fontSize.md },
         close: { textAlign: 'center', color: c.onSurfaceVariant, marginTop: spacing.xs },
     });

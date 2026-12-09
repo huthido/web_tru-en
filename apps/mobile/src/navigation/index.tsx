@@ -10,6 +10,8 @@ import { LoginScreen } from '@/screens/LoginScreen';
 import { ForgotPasswordScreen } from '@/screens/ForgotPasswordScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { SearchScreen } from '@/screens/SearchScreen';
+import { ArtFeedScreen } from '@/screens/ArtFeedScreen';
+import { PaintingsScreen } from '@/screens/PaintingsScreen';
 import { LibraryScreen } from '@/screens/LibraryScreen';
 import { BugReportScreen } from '@/screens/BugReportScreen';
 import { ChangePasswordScreen } from '@/screens/ChangePasswordScreen';
@@ -24,6 +26,8 @@ import { EditStoryScreen } from '@/screens/author/EditStoryScreen';
 import { ChapterListScreen } from '@/screens/author/ChapterListScreen';
 import { CreateChapterScreen } from '@/screens/author/CreateChapterScreen';
 import { EditChapterScreen } from '@/screens/author/EditChapterScreen';
+import { StoryItemsScreen } from '@/screens/author/StoryItemsScreen';
+import { RegisterScreen } from '@/screens/RegisterScreen';
 import { StoryAnalyticsScreen } from '@/screens/author/StoryAnalyticsScreen';
 import { EarningsScreen } from '@/screens/author/EarningsScreen';
 import { EligibilityScreen } from '@/screens/author/EligibilityScreen';
@@ -41,13 +45,14 @@ import { MainHeader } from '@/components/MainHeader';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 
-/**
- * Upload là route placeholder — MainTabBar handle bấm FAB bằng cách navigate
- * sang `CreateStory` stack thay vì hiển thị màn này. Component render null là
- * fallback an toàn nếu user navigate trực tiếp.
- */
-function UploadStub() {
+/** Route giữ chỗ cho nút "Thêm" — MainTabBar mở bảng Sáng tác thay vì vào màn này. */
+function MoreStub() {
     return null;
+}
+
+function ArtTab() {
+    const { user, isAuthenticated } = useAuth();
+    return <ArtFeedScreen currentUserId={user?.id} isLoggedIn={isAuthenticated} />;
 }
 
 function MainTabs() {
@@ -59,27 +64,11 @@ function MainTabs() {
             }}
         >
             <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Trang chủ' }} />
-            <Tab.Screen name="Search" component={SearchScreen} options={{ title: 'Khám phá' }} />
-            <Tab.Screen
-                name="Upload"
-                component={UploadStub}
-                options={{ title: 'Đăng truyện' }}
-            />
-            <Tab.Screen
-                name="Earn"
-                component={EarningsScreen}
-                options={{ title: 'Kiếm tiền' }}
-            />
-            <Tab.Screen
-                name="Shop"
-                component={WalletScreen}
-                options={{ title: 'Cửa hàng' }}
-            />
-            <Tab.Screen
-                name="Profile"
-                component={ProfileScreen}
-                options={{ title: 'Tài khoản' }}
-            />
+            <Tab.Screen name="Stories" component={SearchScreen} options={{ title: 'Truyện' }} />
+            <Tab.Screen name="Art" component={ArtTab} options={{ title: 'Mày tao' }} />
+            <Tab.Screen name="Paintings" component={PaintingsScreen} options={{ title: 'Tranh' }} />
+            <Tab.Screen name="More" component={MoreStub} options={{ title: 'Thêm' }} />
+            <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Bạn' }} />
         </Tab.Navigator>
     );
 }
@@ -107,7 +96,7 @@ export const RootNavigator: React.FC = () => {
                     headerStyle: { backgroundColor: colors.primaryContainer },
                     headerTintColor: colors.onSurface,
                     headerTitleStyle: {
-                        fontFamily: 'PlusJakartaSans_700Bold',
+                        fontFamily: 'BeVietnamPro_700Bold',
                         fontSize: 18,
                     },
                     headerShadowVisible: false,
@@ -133,12 +122,12 @@ export const RootNavigator: React.FC = () => {
                         <Stack.Screen
                             name="MyStories"
                             component={MyStoriesScreen}
-                            options={{ title: 'Truyện của tôi' }}
+                            options={{ title: 'Quản lý truyện của tôi' }}
                         />
                         <Stack.Screen
                             name="CreateStory"
                             component={CreateStoryScreen}
-                            options={{ title: 'Đăng truyện' }}
+                            options={{ title: 'Tạo truyện mới' }}
                         />
                         <Stack.Screen
                             name="EditStory"
@@ -153,27 +142,32 @@ export const RootNavigator: React.FC = () => {
                         <Stack.Screen
                             name="CreateChapter"
                             component={CreateChapterScreen}
-                            options={{ title: 'Thêm chương' }}
+                            options={{ title: 'Tạo chương mới' }}
                         />
                         <Stack.Screen
                             name="EditChapter"
                             component={EditChapterScreen}
-                            options={{ title: 'Sửa chương' }}
+                            options={{ title: 'Chỉnh sửa chương' }}
+                        />
+                        <Stack.Screen
+                            name="StoryItems"
+                            component={StoryItemsScreen}
+                            options={{ title: 'Vật phẩm' }}
                         />
                         <Stack.Screen
                             name="StoryAnalytics"
                             component={StoryAnalyticsScreen}
-                            options={{ title: 'Thống kê truyện' }}
+                            options={{ title: 'Thống kê' }}
                         />
                         <Stack.Screen
                             name="Earnings"
                             component={EarningsScreen}
-                            options={{ title: 'Doanh thu' }}
+                            options={{ title: 'Trung tâm Kiếm tiền' }}
                         />
                         <Stack.Screen
                             name="Eligibility"
                             component={EligibilityScreen}
-                            options={{ title: 'Mở khoá Kiếm tiền' }}
+                            options={{ title: 'Mở khoá kiếm tiền' }}
                         />
                         <Stack.Screen
                             name="UserProfile"
@@ -252,6 +246,11 @@ export const RootNavigator: React.FC = () => {
                             name="ForgotPassword"
                             component={ForgotPasswordScreen}
                             options={{ title: 'Quên mật khẩu' }}
+                        />
+                        <Stack.Screen
+                            name="Register"
+                            component={RegisterScreen}
+                            options={{ title: 'Đăng ký' }}
                         />
                     </>
                 )}

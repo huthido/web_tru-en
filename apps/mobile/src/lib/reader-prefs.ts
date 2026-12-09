@@ -12,7 +12,7 @@ export interface ReaderPrefs {
     backgroundAudio: boolean;
 }
 
-export const DEFAULT_READER_PREFS: ReaderPrefs = { fontSize: 18, lineHeight: 1.7, theme: 'light', autoNext: true, backgroundAudio: false };
+export const DEFAULT_READER_PREFS: ReaderPrefs = { fontSize: 16, lineHeight: 1.625, theme: 'light', autoNext: true, backgroundAudio: false };
 
 export const readerPrefsStorage = {
     async load(): Promise<ReaderPrefs> {

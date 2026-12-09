@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
-    FlatList,
-    Modal,
+    KeyboardAvoidingView,
+    Platform,
     Pressable,
     RefreshControl,
+    ScrollView,
     StyleSheet,
     Text,
     TextInput,
@@ -15,28 +15,22 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
-import { EmptyView, ErrorView, Loading } from '@/components/ui';
-import {
-    WalletApi,
-    type Withdrawal,
-    type WithdrawalStatus,
-} from '@/lib/api/wallet.service';
+import { WalletApi } from '@/lib/api/wallet.service';
 import { formatNumber } from '@/lib/format';
 import { describeError } from '@/lib/error';
+import { useTabBarSpace } from '@/components/MainTabBar';
 
-const STATUS_LABEL: Record<WithdrawalStatus, { text: string; bg: string; fg: string }> = {
-    PENDING: { text: 'Đang chờ duyệt', bg: '#FFF3E0', fg: '#EF6C00' },
-    APPROVED: { text: 'Đã duyệt', bg: '#E3F2FD', fg: '#1565C0' },
-    PROCESSING: { text: 'Đang xử lý', bg: '#E3F2FD', fg: '#1565C0' },
-    COMPLETED: { text: 'Hoàn thành', bg: '#E8F5E9', fg: '#2E7D32' },
-    REJECTED: { text: 'Từ chối', bg: '#FFEBEE', fg: '#C62828' },
+const STATUS_META: Record<string, { label: string; bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
+    PENDING: { label: 'Chờ duyệt', bg: 'rgba(245,158,11,0.18)', fg: '#b45309', icon: 'time-outline' },
+    APPROVED: { label: 'Đã chuyển', bg: 'rgba(34,197,94,0.18)', fg: '#15803d', icon: 'checkmark-circle-outline' },
+    REJECTED: { label: 'Từ chối (đã hoàn xu)', bg: 'rgba(239,68,68,0.18)', fg: '#b91c1c', icon: 'close-circle-outline' },
 };
 
 export const WithdrawalsScreen: React.FC = () => {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
+    const tabBarSpace = useTabBarSpace();
     const qc = useQueryClient();
-    const [modalOpen, setModalOpen] = useState(false);
 
     const balanceQ = useQuery({
         queryKey: ['wallet', 'balance'],
@@ -47,294 +41,295 @@ export const WithdrawalsScreen: React.FC = () => {
         queryFn: () => WalletApi.myWithdrawals(),
     });
 
-    if (listQ.isLoading) return <Loading />;
-    if (listQ.isError)
-        return <ErrorView message={describeError(listQ.error)} onRetry={() => listQ.refetch()} />;
+    const [amount, setAmount] = useState('');
+    const [bankName, setBankName] = useState('');
+    const [bankAccountNumber, setBankAccountNumber] = useState('');
+    const [bankAccountName, setBankAccountName] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [ok, setOk] = useState(false);
+
+    // Chỉ earnedBalance rút được (xu nạp không rút — Apple §3.1.1).
+    const withdrawable = balanceQ.data?.earnedBalance ?? 0;
+    const purchased = balanceQ.data?.purchasedBalance ?? 0;
+
+    const request = useMutation({
+        mutationFn: () =>
+            WalletApi.requestWithdrawal({
+                amount: Math.floor(Number(amount)),
+                bankName: bankName.trim(),
+                bankAccountNumber: bankAccountNumber.trim(),
+                bankAccountName: bankAccountName.trim(),
+            }),
+        onSuccess: () => {
+            setOk(true);
+            setAmount('');
+            setBankName('');
+            setBankAccountNumber('');
+            setBankAccountName('');
+            qc.invalidateQueries({ queryKey: ['author', 'withdrawals'] });
+            qc.invalidateQueries({ queryKey: ['wallet', 'balance'] });
+        },
+        onError: (err) => setError(describeError(err) || 'Không thể tạo yêu cầu rút.'),
+    });
+
+    const submit = () => {
+        setError(null);
+        setOk(false);
+        const a = Math.floor(Number(amount)) || 0;
+        if (a <= 0 || !bankName.trim() || !bankAccountNumber.trim() || !bankAccountName.trim()) {
+            setError('Vui lòng nhập số xu và đầy đủ thông tin ngân hàng.');
+            return;
+        }
+        request.mutate();
+    };
+
+    const withdrawals = listQ.data ?? [];
 
     return (
-        <View style={styles.screen}>
-            <View style={styles.headerCard}>
-                <Text style={styles.headerLabel}>Có thể rút</Text>
-                {balanceQ.isLoading ? (
-                    <ActivityIndicator color={colors.white} />
-                ) : (
-                    <Text style={styles.headerValue}>
-                        {formatNumber(balanceQ.data?.earnedBalance)} xu
-                    </Text>
-                )}
-                <Pressable style={styles.newBtn} onPress={() => setModalOpen(true)}>
-                    <Ionicons name="add" size={18} color={colors.primary} />
-                    <Text style={styles.newBtnText}>Tạo yêu cầu rút</Text>
-                </Pressable>
-            </View>
-
-            <FlatList
-                data={listQ.data ?? []}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.list}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <ScrollView
+                style={styles.screen}
+                contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+                keyboardShouldPersistTaps="handled"
                 refreshControl={
                     <RefreshControl
-                        refreshing={listQ.isRefetching}
-                        onRefresh={() => listQ.refetch()}
+                        refreshing={listQ.isRefetching || balanceQ.isRefetching}
+                        onRefresh={() => {
+                            listQ.refetch();
+                            balanceQ.refetch();
+                        }}
                         tintColor={colors.primary}
                     />
                 }
-                ListEmptyComponent={
-                    <EmptyView
-                        icon="cash-outline"
-                        message="Chưa có yêu cầu rút xu nào."
-                    />
-                }
-                renderItem={({ item }) => <WithdrawalRow item={item} />}
-            />
-
-            <NewWithdrawalModal
-                open={modalOpen}
-                onClose={() => setModalOpen(false)}
-                balance={balanceQ.data?.earnedBalance ?? 0}
-                onSuccess={() => {
-                    qc.invalidateQueries({ queryKey: ['author', 'withdrawals'] });
-                    qc.invalidateQueries({ queryKey: ['wallet', 'balance'] });
-                }}
-            />
-        </View>
-    );
-};
-
-function WithdrawalRow({ item }: { item: Withdrawal }) {
-    const { colors } = useAppTheme();
-    const styles = useMemo(() => makeStyles(colors), [colors]);
-    const status = STATUS_LABEL[item.status] ?? STATUS_LABEL.PENDING;
-    return (
-        <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-                <Text style={styles.rowAmount}>{formatNumber(item.amount)} xu</Text>
-                <Text style={styles.rowMeta}>
-                    {new Date(item.createdAt).toLocaleString('vi-VN')}
-                </Text>
-                {item.bankName || item.bankAccount ? (
-                    <Text style={styles.rowMeta}>
-                        {item.bankName} · {item.bankAccount}
-                    </Text>
-                ) : null}
-                {item.reviewerNotes ? (
-                    <Text style={styles.rowNote}>Ghi chú: {item.reviewerNotes}</Text>
-                ) : null}
-            </View>
-            <View style={[styles.statusPill, { backgroundColor: status.bg }]}>
-                <Text style={[styles.statusText, { color: status.fg }]}>{status.text}</Text>
-            </View>
-        </View>
-    );
-}
-
-function NewWithdrawalModal({
-    open,
-    onClose,
-    balance,
-    onSuccess,
-}: {
-    open: boolean;
-    onClose: () => void;
-    balance: number;
-    onSuccess: () => void;
-}) {
-    const [amount, setAmount] = useState('');
-    const [bankName, setBankName] = useState('');
-    const [bankAccount, setBankAccount] = useState('');
-    const [note, setNote] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const { colors } = useAppTheme();
-    const styles = useMemo(() => makeStyles(colors), [colors]);
-
-    const reset = () => {
-        setAmount('');
-        setBankName('');
-        setBankAccount('');
-        setNote('');
-    };
-
-    const submit = async () => {
-        const a = Number(amount);
-        if (!Number.isFinite(a) || a <= 0) {
-            Alert.alert('Số tiền không hợp lệ', 'Số xu rút phải > 0.');
-            return;
-        }
-        if (a > balance) {
-            Alert.alert('Vượt quá số dư', `Bạn chỉ có ${formatNumber(balance)} xu khả dụng.`);
-            return;
-        }
-        if (!bankName.trim() || !bankAccount.trim()) {
-            Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên ngân hàng và số tài khoản.');
-            return;
-        }
-        try {
-            setSubmitting(true);
-            await WalletApi.requestWithdrawal({
-                amount: a,
-                bankName: bankName.trim(),
-                bankAccount: bankAccount.trim(),
-                note: note.trim() || undefined,
-            });
-            reset();
-            onSuccess();
-            onClose();
-            Alert.alert('Đã gửi', 'Yêu cầu rút xu đã được tạo. Vui lòng đợi admin xử lý.');
-        } catch (err) {
-            Alert.alert('Lỗi', describeError(err));
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    return (
-        <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-            <View style={styles.modalBackdrop}>
-                <View style={styles.modalCard}>
-                    <View style={styles.modalHeader}>
-                        <Text style={styles.modalTitle}>Yêu cầu rút xu</Text>
-                        <Pressable onPress={onClose} disabled={submitting}>
-                            <Ionicons name="close" size={24} color={colors.textMuted} />
-                        </Pressable>
+            >
+                <View style={styles.headerCard}>
+                    <View style={styles.h1Row}>
+                        <Ionicons name="cash-outline" size={28} color="#059669" />
+                        <Text style={styles.h1}>Rút xu</Text>
                     </View>
-                    <Text style={styles.modalLabel}>Số xu (có thể rút: {formatNumber(balance)})</Text>
-                    <TextInput
-                        value={amount}
-                        onChangeText={setAmount}
-                        placeholder="0"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="numeric"
-                        style={styles.modalInput}
-                    />
-                    <Text style={styles.modalLabel}>Tên ngân hàng</Text>
-                    <TextInput
-                        value={bankName}
-                        onChangeText={setBankName}
-                        placeholder="Vietcombank, MB, Techcombank..."
-                        placeholderTextColor={colors.textMuted}
-                        style={styles.modalInput}
-                    />
-                    <Text style={styles.modalLabel}>Số tài khoản</Text>
-                    <TextInput
-                        value={bankAccount}
-                        onChangeText={setBankAccount}
-                        placeholder="9700123456789"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="numeric"
-                        style={styles.modalInput}
-                    />
-                    <Text style={styles.modalLabel}>Ghi chú (tùy chọn)</Text>
-                    <TextInput
-                        value={note}
-                        onChangeText={setNote}
-                        placeholder="Tên chủ tài khoản, chi nhánh..."
-                        placeholderTextColor={colors.textMuted}
-                        style={[styles.modalInput, { minHeight: 60 }]}
-                        multiline
-                    />
+                    <Text style={styles.sub}>
+                        Số dư có thể rút:{' '}
+                        <Text style={styles.subGreen}>{formatNumber(withdrawable)} xu</Text>
+                    </Text>
+                    <Text style={styles.tiny}>
+                        Chỉ xu từ doanh thu / ủng hộ mới rút được.
+                        {purchased > 0 ? ` Xu nạp (${formatNumber(purchased)}) chỉ dùng để mua nội dung.` : ''}
+                    </Text>
+                </View>
+
+                <View style={styles.formCard}>
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Số xu muốn rút</Text>
+                        <TextInput
+                            value={amount}
+                            onChangeText={(v) => setAmount(v.replace(/[^0-9]/g, ''))}
+                            placeholder="VD: 1000"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            keyboardType="numeric"
+                            style={[styles.input, { width: 240 }]}
+                        />
+                        <Text style={styles.tiny}>
+                            Xu sẽ bị tạm giữ ngay khi gửi yêu cầu; nếu admin từ chối sẽ được hoàn lại.
+                        </Text>
+                    </View>
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Ngân hàng</Text>
+                        <TextInput
+                            value={bankName}
+                            onChangeText={setBankName}
+                            placeholder="VD: Vietcombank"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            style={styles.input}
+                        />
+                    </View>
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Số tài khoản</Text>
+                        <TextInput
+                            value={bankAccountNumber}
+                            onChangeText={setBankAccountNumber}
+                            placeholder="Số TK"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            keyboardType="numeric"
+                            style={styles.input}
+                        />
+                    </View>
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Chủ tài khoản</Text>
+                        <TextInput
+                            value={bankAccountName}
+                            onChangeText={setBankAccountName}
+                            placeholder="NGUYEN VAN A"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            autoCapitalize="characters"
+                            style={styles.input}
+                        />
+                    </View>
+
+                    {error ? (
+                        <View style={styles.errBox}>
+                            <Ionicons name="alert-circle-outline" size={18} color={colors.error} />
+                            <Text style={styles.errText}>{error}</Text>
+                        </View>
+                    ) : null}
+                    {ok ? (
+                        <View style={styles.okBox}>
+                            <Ionicons name="checkmark-circle-outline" size={18} color="#16a34a" />
+                            <Text style={styles.okText}>Đã gửi yêu cầu rút. Vui lòng chờ admin duyệt.</Text>
+                        </View>
+                    ) : null}
+
                     <Pressable
-                        style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
+                        style={[styles.submitBtn, request.isPending && { opacity: 0.5 }]}
                         onPress={submit}
-                        disabled={submitting}
+                        disabled={request.isPending}
                     >
-                        {submitting ? (
-                            <ActivityIndicator color={colors.white} />
+                        {request.isPending ? (
+                            <>
+                                <ActivityIndicator color="#fff" />
+                                <Text style={styles.submitText}>Đang gửi...</Text>
+                            </>
                         ) : (
-                            <Text style={styles.submitText}>Gửi yêu cầu</Text>
+                            <Text style={styles.submitText}>Gửi yêu cầu rút</Text>
                         )}
                     </Pressable>
                 </View>
-            </View>
-        </Modal>
-    );
-}
 
-const makeStyles = (colors: ThemeColors) => StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    headerCard: {
-        backgroundColor: colors.primary,
-        margin: spacing.lg,
-        padding: spacing.lg,
-        borderRadius: radius.xl,
-        gap: spacing.sm,
-        alignItems: 'flex-start',
-    },
-    headerLabel: { color: colors.onPrimary, opacity: 0.85, fontSize: fontSize.sm, fontFamily: 'DMSans_500Medium' },
-    headerValue: { color: colors.onPrimary, fontSize: 28, fontFamily: 'PlusJakartaSans_700Bold' },
-    newBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: colors.onPrimary,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
-    },
-    newBtnText: { color: colors.primary, fontFamily: 'DMSans_700Bold', fontSize: fontSize.sm },
-    list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
-    row: {
-        backgroundColor: colors.surfaceContainerLowest,
-        borderRadius: radius.lg,
-        padding: spacing.md,
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: spacing.sm,
-        borderWidth: 1,
-        borderColor: colors.outlineVariant,
-    },
-    rowAmount: { fontSize: fontSize.md, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
-    rowMeta: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, marginTop: 2, fontFamily: 'DMSans_400Regular' },
-    rowNote: {
-        fontSize: fontSize.xs,
-        color: colors.onSurface,
-        marginTop: 4,
-        fontStyle: 'italic',
-        fontFamily: 'DMSans_400Regular',
-    },
-    statusPill: {
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 4,
-        borderRadius: radius.pill,
-        alignSelf: 'flex-start',
-    },
-    statusText: { fontSize: 11, fontWeight: '700' },
-    modalBackdrop: {
-        flex: 1,
-        backgroundColor: colors.overlay,
-        justifyContent: 'flex-end',
-    },
-    modalCard: {
-        backgroundColor: colors.surfaceContainerLowest,
-        borderTopLeftRadius: radius.xl,
-        borderTopRightRadius: radius.xl,
-        padding: spacing.lg,
-        gap: spacing.xs,
-    },
-    modalHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: spacing.sm,
-    },
-    modalTitle: { fontSize: fontSize.lg, fontFamily: 'PlusJakartaSans_700Bold', color: colors.onSurface },
-    modalLabel: { fontSize: fontSize.xs, fontFamily: 'DMSans_500Medium', color: colors.onSurface, marginTop: spacing.sm },
-    modalInput: {
-        backgroundColor: colors.surfaceContainerLow,
-        borderRadius: radius.md,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        fontSize: fontSize.md,
-        color: colors.onSurface,
-        borderWidth: 1,
-        borderColor: colors.outlineVariant,
-        fontFamily: 'DMSans_400Regular',
-    },
-    submitBtn: {
-        marginTop: spacing.md,
-        backgroundColor: colors.primary,
-        borderRadius: radius.pill,
-        paddingVertical: spacing.md,
-        alignItems: 'center',
-    },
-    submitText: { color: colors.onPrimary, fontFamily: 'DMSans_700Bold', fontSize: fontSize.md },
-});
+                <View style={styles.historyCard}>
+                    <Text style={styles.historyTitle}>Lịch sử yêu cầu rút</Text>
+                    {listQ.isLoading ? (
+                        <Text style={styles.sub}>Đang tải...</Text>
+                    ) : withdrawals.length === 0 ? (
+                        <Text style={styles.sub}>Chưa có yêu cầu rút nào.</Text>
+                    ) : (
+                        <View style={{ gap: spacing.md }}>
+                            {withdrawals.map((w) => {
+                                const meta = STATUS_META[w.status] ?? STATUS_META.PENDING;
+                                const num = w.bankAccountNumber ?? w.bankAccount;
+                                return (
+                                    <View key={w.id} style={styles.row}>
+                                        <View style={{ flex: 1, minWidth: 0 }}>
+                                            <Text style={styles.rowAmount}>{formatNumber(w.amount)} xu</Text>
+                                            <Text numberOfLines={1} style={styles.rowMeta}>
+                                                {[w.bankName, num, w.bankAccountName].filter(Boolean).join(' · ')}
+                                            </Text>
+                                            <Text style={styles.rowMeta}>
+                                                {new Date(w.createdAt).toLocaleString('vi-VN')}
+                                            </Text>
+                                            {w.note ? <Text style={styles.rowNote}>Ghi chú: {w.note}</Text> : null}
+                                        </View>
+                                        <View style={[styles.pill, { backgroundColor: meta.bg }]}>
+                                            <Ionicons name={meta.icon} size={13} color={meta.fg} />
+                                            <Text style={[styles.pillText, { color: meta.fg }]}>{meta.label}</Text>
+                                        </View>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    )}
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
+};
+
+const makeStyles = (colors: ThemeColors) =>
+    StyleSheet.create({
+        screen: { flex: 1, backgroundColor: colors.background },
+        content: { padding: spacing.lg, gap: spacing.lg },
+        headerCard: {
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.md,
+            padding: spacing.xl,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            gap: 4,
+        },
+        h1Row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+        h1: { fontSize: fontSize.xxl, fontFamily: 'BeVietnamPro_700Bold', color: colors.onSurface },
+        sub: { fontSize: fontSize.md, fontFamily: 'Inter_400Regular', color: colors.onSurfaceVariant },
+        subGreen: { fontFamily: 'Inter_700Bold', color: '#059669' },
+        tiny: { fontSize: fontSize.xs, fontFamily: 'Inter_400Regular', color: colors.onSurfaceVariant },
+        formCard: {
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.md,
+            padding: spacing.xl,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            gap: spacing.lg,
+        },
+        field: { gap: spacing.sm },
+        label: { fontSize: fontSize.sm, fontFamily: 'Inter_500Medium', color: colors.onSurfaceVariant },
+        input: {
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            borderRadius: radius.md,
+            backgroundColor: colors.surfaceContainer,
+            color: colors.onSurface,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.sm + 2,
+            fontSize: fontSize.md,
+            fontFamily: 'Inter_400Regular',
+        },
+        errBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            padding: spacing.md,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: colors.error,
+            backgroundColor: colors.errorContainer,
+        },
+        errText: { flex: 1, fontSize: fontSize.sm, fontFamily: 'Inter_500Medium', color: colors.onErrorContainer },
+        okBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            padding: spacing.md,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: 'rgba(34,197,94,0.5)',
+            backgroundColor: 'rgba(34,197,94,0.12)',
+        },
+        okText: { flex: 1, fontSize: fontSize.sm, fontFamily: 'Inter_500Medium', color: '#15803d' },
+        submitBtn: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.sm,
+            backgroundColor: '#059669',
+            borderRadius: radius.md,
+            paddingVertical: spacing.md,
+        },
+        submitText: { color: '#fff', fontSize: fontSize.md, fontFamily: 'Inter_500Medium' },
+        historyCard: {
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.md,
+            padding: spacing.lg,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            gap: spacing.md,
+        },
+        historyTitle: { fontSize: fontSize.md, fontFamily: 'Inter_700Bold', color: colors.onSurface },
+        row: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.sm,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            borderRadius: radius.md,
+            padding: spacing.md,
+        },
+        rowAmount: { fontSize: fontSize.md, fontFamily: 'Inter_700Bold', color: colors.onSurface },
+        rowMeta: { fontSize: fontSize.xs, fontFamily: 'Inter_400Regular', color: colors.onSurfaceVariant },
+        rowNote: { fontSize: fontSize.xs, fontFamily: 'Inter_400Regular', color: colors.error, marginTop: 4 },
+        pill: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            borderRadius: radius.pill,
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+        },
+        pillText: { fontSize: fontSize.xs, fontFamily: 'Inter_500Medium' },
+    });

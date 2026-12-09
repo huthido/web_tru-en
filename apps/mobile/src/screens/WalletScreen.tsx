@@ -18,7 +18,8 @@ import { useAppTheme } from '@/contexts/theme-context';
 import type { RootNavigation } from '@/navigation/types';
 import { formatNumber, timeAgo } from '@/lib/format';
 import { describeError } from '@/lib/error';
-import type { CoinPackage, CoinTransaction, TransactionType } from '@/lib/api/types';
+import type { CoinPackage } from '@/lib/api/types';
+import { TransactionRow } from './TransactionsScreen';
 import {
     useCoinPackages,
     useWalletBalance,
@@ -33,61 +34,6 @@ import {
     purchase as runIapPurchase,
     restorePurchases as runIapRestore,
 } from '@/lib/iap';
-
-/* ── transaction styling ─────────────────────────────────────────────── */
-
-type TxMeta = Record<
-    TransactionType,
-    { icon: keyof typeof Ionicons.glyphMap; tint: string; label: string }
->;
-
-const makeTypeMeta = (colors: ThemeColors): TxMeta => ({
-    DEPOSIT: { icon: 'arrow-down-circle', tint: colors.success, label: 'Nạp xu' },
-    REFUND: { icon: 'refresh-circle', tint: colors.success, label: 'Hoàn xu' },
-    BONUS: { icon: 'gift', tint: '#7C4DFF', label: 'Quà tặng' },
-    PURCHASE_CHAPTER: { icon: 'book', tint: colors.primary, label: 'Mở chương' },
-    PURCHASE_STORY: { icon: 'library', tint: colors.primary, label: 'Mua trọn bộ' },
-    DONATE_AUTHOR: { icon: 'heart', tint: '#D81B60', label: 'Ủng hộ tác giả' },
-    TRANSFER: { icon: 'swap-horizontal', tint: colors.coin, label: 'Chuyển xu' },
-    WITHDRAWAL: { icon: 'arrow-up-circle', tint: colors.danger, label: 'Rút xu' },
-    ADMIN_ADJUST: { icon: 'settings', tint: colors.textMuted, label: 'Điều chỉnh' },
-    TTS_GENERATION: { icon: 'sparkles', tint: colors.primary, label: 'Tạo giọng đọc AI' },
-    TTS_SUBSCRIPTION: { icon: 'sparkles', tint: colors.primary, label: 'Gói giọng đọc AI' },
-});
-
-function metaFor(typeMeta: TxMeta, type: TransactionType) {
-    return typeMeta[type] ?? typeMeta.ADMIN_ADJUST;
-}
-
-function TransactionRow({ tx }: { tx: CoinTransaction }) {
-    const { colors } = useAppTheme();
-    const styles = useMemo(() => makeStyles(colors), [colors]);
-    const TYPE_META = useMemo(() => makeTypeMeta(colors), [colors]);
-    const meta = metaFor(TYPE_META, tx.type);
-    const positive = tx.amount > 0;
-    return (
-        <View style={styles.txRow}>
-            <View style={[styles.txIcon, { backgroundColor: meta.tint + '1A' }]}>
-                <Ionicons name={meta.icon} size={20} color={meta.tint} />
-            </View>
-            <View style={styles.txBody}>
-                <Text numberOfLines={1} style={styles.txTitle}>
-                    {tx.description || meta.label}
-                </Text>
-                <Text style={styles.txDate}>{timeAgo(tx.createdAt)}</Text>
-            </View>
-            <Text
-                style={[
-                    styles.txAmount,
-                    { color: positive ? colors.success : colors.danger },
-                ]}
-            >
-                {positive ? '+' : ''}
-                {formatNumber(tx.amount)}
-            </Text>
-        </View>
-    );
-}
 
 /* ── coin package card ──────────────────────────────────────────────── */
 
@@ -291,8 +237,8 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
 
     const w = balance.data;
     const total = w.purchasedBalance + w.earnedBalance;
-    const transactions = history.data?.items ?? [];
-    const pkgList = (packages.data ?? []).filter((p) => p.isActive);
+    const transactions = (history.data?.items ?? []).slice(0, 10);
+    const pkgList = (packages.data ?? []).filter((p) => p.isActive && pickSku(p));
 
     return (
         <ScrollView
@@ -307,38 +253,80 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 />
             }
         >
+            {/* Tiêu đề trang — giống web (khối có viền) */}
+            <View style={styles.pageHeadCard}>
+                <View style={styles.pageHeadRow}>
+                    <Ionicons name="wallet-outline" size={28} color={colors.primary} />
+                    <Text style={styles.pageTitle}>Ví xu</Text>
+                </View>
+                <Text style={styles.pageSub}>Quản lý xu, theo dõi nạp/rút và lịch sử giao dịch.</Text>
+            </View>
+
             {/* Balance card */}
             <View style={styles.balanceCard}>
-                <Text style={styles.balanceLabel}>Tổng số dư</Text>
-                <View style={styles.balanceTotalRow}>
-                    <Ionicons name="logo-bitcoin" size={28} color={colors.coin} />
-                    <Text style={styles.balanceTotal}>{formatNumber(total)}</Text>
-                </View>
-                {w.isLocked ? (
-                    <View style={styles.lockBanner}>
-                        <Ionicons name="lock-closed" size={14} color={colors.danger} />
-                        <Text style={styles.lockText}>
-                            Ví đang bị khoá. Liên hệ hỗ trợ để mở lại.
+                <View style={styles.balanceTop}>
+                    <View style={styles.coinCircle}>
+                        <Ionicons name="logo-bitcoin" size={26} color={colors.onPrimaryContainer} />
+                    </View>
+                    <View>
+                        <Text style={styles.balanceLabel}>Tổng số dư</Text>
+                        <Text style={styles.balanceTotal}>
+                            {formatNumber(total)} <Text style={styles.balanceUnit}>xu</Text>
                         </Text>
                     </View>
-                ) : null}
+                </View>
                 <View style={styles.bucketRow}>
                     <View style={styles.bucket}>
-                        <Text style={styles.bucketLabel}>Xu đã mua</Text>
-                        <Text style={styles.bucketValue}>
-                            {formatNumber(w.purchasedBalance)}
-                        </Text>
-                        <Text style={styles.bucketHint}>Dùng để mở chương / mua truyện</Text>
+                        <Text style={styles.bucketLabel}>Xu đã nạp</Text>
+                        <Text style={styles.bucketValue}>{formatNumber(w.purchasedBalance)}</Text>
+                        <Text style={styles.bucketHint}>Dùng mua nội dung, không rút được</Text>
                     </View>
-                    <View style={styles.bucketDivider} />
                     <View style={styles.bucket}>
-                        <Text style={styles.bucketLabel}>Xu tích luỹ</Text>
-                        <Text style={styles.bucketValue}>
-                            {formatNumber(w.earnedBalance)}
-                        </Text>
-                        <Text style={styles.bucketHint}>Rút thành tiền (chỉ trên web)</Text>
+                        <Text style={styles.bucketLabel}>Xu kiếm được</Text>
+                        <Text style={styles.bucketValue}>{formatNumber(w.earnedBalance)}</Text>
+                        <Text style={styles.bucketHint}>Rút về tiền VND được</Text>
                     </View>
                 </View>
+                <Pressable style={styles.bonusRow} onPress={() => nav.navigate('Rewards')}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.bonusLabel}>Xu thưởng</Text>
+                        <Text style={styles.bonusValue}>{formatNumber(w.bonusBalance ?? 0)}</Text>
+                        <Text style={styles.bonusHint}>
+                            Chỉ dùng mở khoá chương / truyện VIP — không chuyển, không rút
+                        </Text>
+                    </View>
+                    <Text style={styles.bonusMore}>Kiếm thêm →</Text>
+                </Pressable>
+                {w.isLocked ? (
+                    <Text style={styles.lockText}>
+                        ⚠️ Ví đang bị khoá — không thể chi tiêu, rút hoặc chuyển xu.
+                    </Text>
+                ) : null}
+            </View>
+
+            {/* Lối tắt — giống web: Nạp xu · Rút xu · Lịch sử */}
+            <View style={styles.quickRow}>
+                <View style={styles.quickItem}>
+                    <Ionicons name="cart-outline" size={20} color={colors.primary} />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.quickTitle}>Nạp xu</Text>
+                        <Text style={styles.quickSub}>Mua gói xu bên dưới</Text>
+                    </View>
+                </View>
+                <Pressable style={styles.quickItem} onPress={() => nav.navigate('Withdrawals')}>
+                    <Ionicons name="arrow-up-circle-outline" size={20} color="#ea580c" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.quickTitle}>Rút xu</Text>
+                        <Text style={styles.quickSub}>Chuyển sang tiền VND</Text>
+                    </View>
+                </Pressable>
+                <Pressable style={styles.quickItem} onPress={() => nav.navigate('Transactions')}>
+                    <Ionicons name="time-outline" size={20} color="#0284c7" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.quickTitle}>Lịch sử</Text>
+                        <Text style={styles.quickSub}>Xem tất cả giao dịch</Text>
+                    </View>
+                </Pressable>
             </View>
 
             {/* Coin packages */}
@@ -402,12 +390,12 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                     </View>
                 ) : transactions.length === 0 ? (
                     <View style={styles.emptyInline}>
-                        <EmptyView icon="time-outline" message="Chưa có giao dịch nào" />
+                        <EmptyView icon="time-outline" message="Chưa có giao dịch nào." />
                     </View>
                 ) : (
                     <View style={styles.txList}>
-                        {transactions.map((tx) => (
-                            <TransactionRow key={tx.id} tx={tx} />
+                        {transactions.map((tx, i) => (
+                            <TransactionRow key={tx.id} tx={tx} last={i === transactions.length - 1} />
                         ))}
                     </View>
                 )}
@@ -422,18 +410,59 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     // paddingBottom được ghi đè bằng useTabBarSpace() ở chỗ dùng.
     content: {},
     /* balance */
-    balanceCard: {
-        backgroundColor: colors.primaryContainer,
-        margin: spacing.lg,
+    pageHeadCard: {
+        marginHorizontal: spacing.lg,
+        marginTop: spacing.lg,
         padding: spacing.lg,
-        borderRadius: radius.xl,
+        borderRadius: radius.lg,
+        backgroundColor: colors.surfaceContainer,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+    },
+    pageHeadRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    pageTitle: { fontFamily: 'BeVietnamPro_700Bold', fontSize: 24, color: colors.onSurface },
+    pageSub: { fontFamily: 'Inter_400Regular', fontSize: fontSize.sm, color: colors.onSurfaceVariant, marginTop: 4 },
+    bonusRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        padding: spacing.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.primaryContainer,
+    },
+    bonusLabel: { fontSize: fontSize.xs, color: colors.onPrimaryContainer, opacity: 0.8, fontFamily: 'Inter_500Medium' },
+    bonusValue: { fontSize: fontSize.md, fontFamily: 'Inter_700Bold', color: colors.onPrimaryContainer },
+    bonusHint: { fontSize: 11, color: colors.onPrimaryContainer, opacity: 0.7, fontFamily: 'Inter_400Regular', marginTop: 2 },
+    bonusMore: { fontSize: fontSize.xs, color: colors.primary, fontFamily: 'Inter_700Bold' },
+    quickRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, marginBottom: spacing.lg },
+    quickItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        padding: spacing.md,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.surfaceContainer,
+    },
+    quickTitle: { fontFamily: 'Inter_500Medium', fontSize: fontSize.md, color: colors.onSurface },
+    quickSub: { fontFamily: 'Inter_400Regular', fontSize: fontSize.xs, color: colors.onSurfaceVariant },
+    balanceCard: {
+        backgroundColor: colors.surfaceContainer,
+        marginHorizontal: spacing.lg,
+        marginVertical: spacing.lg,
+        padding: spacing.lg,
+        borderRadius: radius.lg,
         gap: spacing.md,
         borderWidth: 1,
         borderColor: colors.outlineVariant,
     },
-    balanceLabel: { fontSize: fontSize.sm, color: colors.onSurfaceVariant, fontFamily: 'DMSans_500Medium' },
+    balanceTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    coinCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+    balanceUnit: { fontSize: fontSize.md, fontFamily: 'Inter_500Medium', color: colors.onSurfaceVariant },
+    balanceLabel: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
     balanceTotalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    balanceTotal: { fontSize: 32, fontFamily: 'PlusJakartaSans_700Bold', color: colors.onSurface },
+    balanceTotal: { fontSize: 30, fontFamily: 'BeVietnamPro_700Bold', color: colors.onSurface },
     lockBanner: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -442,18 +471,15 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         borderRadius: radius.md,
         backgroundColor: colors.errorContainer,
     },
-    lockText: { color: colors.error, fontSize: fontSize.xs, flex: 1, fontFamily: 'DMSans_500Medium' },
+    lockText: { color: colors.danger, fontSize: fontSize.sm, fontFamily: 'Inter_500Medium' },
     bucketRow: {
         flexDirection: 'row',
-        backgroundColor: colors.surfaceContainerLowest,
-        borderRadius: radius.md,
-        paddingVertical: spacing.md,
+        gap: spacing.md,
     },
-    bucket: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm },
-    bucketDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginVertical: 4 },
-    bucketLabel: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'DMSans_500Medium' },
-    bucketValue: { fontSize: fontSize.lg, fontFamily: 'PlusJakartaSans_700Bold', color: colors.onSurface },
-    bucketHint: { fontSize: 10, color: colors.onSurfaceVariant, textAlign: 'center', fontFamily: 'DMSans_400Regular' },
+    bucket: { flex: 1, gap: 2, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceContainerHigh },
+    bucketLabel: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
+    bucketValue: { fontSize: fontSize.md, fontFamily: 'Inter_700Bold', color: colors.onSurface },
+    bucketHint: { fontSize: 11, color: colors.onSurfaceVariant, opacity: 0.7, fontFamily: 'Inter_400Regular' },
     /* sections */
     section: { marginBottom: spacing.lg },
     sectionHeaderRow: {
@@ -462,7 +488,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         justifyContent: 'space-between',
         paddingRight: spacing.lg,
     },
-    viewAllText: { color: colors.primary, fontSize: fontSize.xs, fontFamily: 'DMSans_700Bold' },
+    viewAllText: { color: colors.primary, fontSize: fontSize.xs, fontFamily: 'Inter_700Bold' },
     smallLoader: { height: 160 },
     emptyInline: { height: 140 },
     /* packages */
@@ -477,9 +503,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         borderColor: colors.outlineVariant,
     },
     pkgCoinRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    pkgCoinAmount: { fontSize: fontSize.xl, fontFamily: 'PlusJakartaSans_700Bold', color: colors.onSurface },
-    pkgName: { fontSize: fontSize.sm, fontFamily: 'DMSans_500Medium', color: colors.onSurface },
-    pkgPrice: { fontSize: fontSize.sm, color: colors.primary, fontFamily: 'DMSans_700Bold' },
+    pkgCoinAmount: { fontSize: fontSize.xl, fontFamily: 'BeVietnamPro_700Bold', color: colors.onSurface },
+    pkgName: { fontSize: fontSize.sm, fontFamily: 'Inter_500Medium', color: colors.onSurface },
+    pkgPrice: { fontSize: fontSize.sm, color: colors.primary, fontFamily: 'Inter_700Bold' },
     pkgBtn: {
         marginTop: spacing.sm,
         paddingVertical: spacing.sm,
@@ -489,7 +515,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     },
     pkgBtnPressed: { opacity: 0.85 },
     pkgBtnBusy: { backgroundColor: colors.onSurfaceVariant },
-    pkgBtnText: { fontSize: fontSize.xs, color: colors.onPrimary, fontFamily: 'DMSans_700Bold' },
+    pkgBtnText: { fontSize: fontSize.xs, color: colors.onPrimary, fontFamily: 'Inter_700Bold' },
     pkgBtnDisabled: {
         marginTop: spacing.sm,
         paddingVertical: spacing.sm,
@@ -497,7 +523,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
         backgroundColor: colors.surfaceContainerLow,
         alignItems: 'center',
     },
-    pkgBtnDisabledText: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'DMSans_500Medium' },
+    pkgBtnDisabledText: { fontSize: fontSize.xs, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
     restoreBtn: {
         flexDirection: 'row',
         alignSelf: 'flex-start',
@@ -518,29 +544,11 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     /* transactions */
     txList: {
         marginHorizontal: spacing.lg,
-        backgroundColor: colors.surfaceContainerLowest,
+        paddingHorizontal: spacing.md,
+        backgroundColor: colors.surfaceContainer,
         borderRadius: radius.lg,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: colors.outlineVariant,
     },
-    txRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.outlineVariant,
-    },
-    txIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    txBody: { flex: 1, gap: 2 },
-    txTitle: { fontSize: fontSize.sm, fontWeight: '600', color: colors.text },
-    txDate: { fontSize: fontSize.xs, color: colors.textMuted },
-    txAmount: { fontSize: fontSize.md, fontWeight: '700' },
 });

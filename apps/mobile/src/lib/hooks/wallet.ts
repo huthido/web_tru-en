@@ -55,3 +55,27 @@ export function useCoinPackages() {
         staleTime: 5 * 60_000,
     });
 }
+
+/** Như useWalletHistoryInfinite nhưng có thêm lọc theo khoảng ngày (ISO 8601) — khớp web /vi-xu/giao-dich. */
+export function useWalletHistoryFiltered(
+    types: TransactionType[],
+    startDate?: string,
+    endDate?: string,
+) {
+    return useInfiniteQuery({
+        queryKey: [...walletKeys.historyFiltered(types), startDate ?? '', endDate ?? ''] as const,
+        queryFn: ({ pageParam = 1 }) => {
+            const params: TransactionHistoryParams = { page: pageParam, limit: 20 };
+            if (types.length > 0) params.types = types;
+            if (startDate) params.startDate = startDate;
+            if (endDate) params.endDate = endDate;
+            return WalletApi.getHistory(params);
+        },
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const totalPages = Math.ceil(lastPage.total / lastPage.limit);
+            return lastPage.page < totalPages ? lastPage.page + 1 : undefined;
+        },
+        staleTime: 30_000,
+    });
+}

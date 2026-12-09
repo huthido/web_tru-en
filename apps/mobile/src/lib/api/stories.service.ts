@@ -43,7 +43,31 @@ function homepageList(kind: string) {
     };
 }
 
+/** Section trang chủ do admin cấu hình (khớp GET /homepage-sections của web). */
+export interface HomepageSection {
+    id: string;
+    key: string;
+    label: string;
+    limit: number;
+    mode: 'auto' | 'manual';
+    order: number;
+    isActive: boolean;
+    stories?: Array<{ order: number; story: Story }>;
+}
+
 export const StoriesApi = {
+    async homepageSections(): Promise<HomepageSection[]> {
+        const res = await apiClient.get('/homepage-sections');
+        const list = unwrap<HomepageSection[]>(res);
+        return Array.isArray(list) ? list : [];
+    },
+
+    async homepageSection(sectionId: string, limit: number): Promise<Story[]> {
+        const res = await apiClient.get(`/stories/homepage/section/${sectionId}`, { params: { limit } });
+        const list = unwrap<Story[]>(res);
+        return Array.isArray(list) ? list : [];
+    },
+
     /** Paginated story list with search / category / sort filters. */
     async list(params: StoryQueryParams = {}): Promise<Paged<Story>> {
         const { categories, ...rest } = params;
@@ -157,5 +181,44 @@ export const StoriesApi = {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
         return unwrap<{ coverImage: string }>(res);
+    },
+};
+
+// ─── Truyện tương tự + vật phẩm truyện (khớp trang chi tiết web) ───────────
+
+/** Truyện tương tự: GET /stories/:id/similar (cùng endpoint web). */
+export async function fetchSimilarStories(storyId: string, limit = 10): Promise<Story[]> {
+    const res = await apiClient.get(`/stories/${storyId}/similar`, { params: { limit } });
+    const list = unwrap<Story[]>(res);
+    return Array.isArray(list) ? list : [];
+}
+
+export interface StoryItemPublic {
+    id: string;
+    name: string;
+    description?: string | null;
+    imageUrl: string;
+    price: number;
+    stock: number | null;
+    soldCount: number;
+    /** null = không giới hạn. */
+    remaining: number | null;
+    hasFile: boolean;
+    ownedQuantity: number;
+}
+
+export const StoryItemsApi = {
+    async list(storyId: string): Promise<StoryItemPublic[]> {
+        const res = await apiClient.get(`/stories/${storyId}/items`);
+        const list = unwrap<StoryItemPublic[]>(res);
+        return Array.isArray(list) ? list : [];
+    },
+    async buy(id: string, quantity: number): Promise<{ newBalance: number; pricePaid: number; quantity: number }> {
+        const res = await apiClient.post(`/items/${id}/buy`, { quantity });
+        return unwrap(res);
+    },
+    async getDownload(id: string): Promise<{ url: string; name: string }> {
+        const res = await apiClient.get(`/items/${id}/download`);
+        return unwrap(res);
     },
 };

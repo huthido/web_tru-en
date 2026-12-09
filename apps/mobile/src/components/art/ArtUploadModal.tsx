@@ -20,6 +20,8 @@ import { useCreateArtPost } from '@/lib/hooks/art';
 import { useSafety } from '@/contexts/safety-context';
 import { SafetyReminderModal } from '@/components/safety/SafetyReminderModal';
 
+const NEWLINE = String.fromCharCode(10);
+
 interface Props {
     onClose: () => void;
 }
@@ -32,6 +34,18 @@ export function ArtUploadModal({ onClose }: Props) {
     const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
     const [caption, setCaption] = useState('');
     const [pendingPost, setPendingPost] = useState(false);
+    const [storyLink, setStoryLink] = useState('');
+
+    // Link truyện được lưu thành một dòng riêng cuối caption (khớp web).
+    const linkInput = storyLink.trim();
+    const storyPath = (() => {
+        if (!linkInput || /\s/.test(linkInput)) return null;
+        const m = linkInput.match(/^(?:https?:\/\/(?:www\.)?yeuyeu\.net)?\/(truyen\/[\w%-]+)\/?$/i);
+        return m ? `/${m[1]}` : null;
+    })();
+    const postCaption = [caption.trim(), storyPath].filter(Boolean).join(NEWLINE);
+    const invalidLink = Boolean(linkInput && !storyPath);
+    const tooLong = postCaption.length > 500;
 
     const { mutate: createPost, isPending } = useCreateArtPost();
 
@@ -55,11 +69,11 @@ export function ArtUploadModal({ onClose }: Props) {
     };
 
     const handlePost = () => {
-        if (!image) return;
+        if (!image || invalidLink || tooLong) return;
         createPost(
             {
                 file: { uri: image.uri, name: 'art.jpg', type: image.mimeType ?? 'image/jpeg' },
-                caption: caption.trim() || undefined,
+                caption: postCaption || undefined,
                 width: image.width,
                 height: image.height,
             },
@@ -68,7 +82,7 @@ export function ArtUploadModal({ onClose }: Props) {
     };
 
     const handlePostPress = () => {
-        if (!image || artDisabled) return;
+        if (!image || artDisabled || invalidLink || tooLong) return;
         setPendingPost(true);
     };
 
@@ -101,6 +115,43 @@ export function ArtUploadModal({ onClose }: Props) {
                     </View>
                 ) : (
                     <View style={styles.body}>
+                        {/* Caption */}
+                        <TextInput
+                            style={styles.captionInput}
+                            value={caption}
+                            onChangeText={setCaption}
+                            placeholder="Viết mô tả... (tuỳ chọn)"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            multiline
+                            maxLength={500}
+                            numberOfLines={3}
+                        />
+                        <Text style={styles.charCount}>{postCaption.length}/500</Text>
+
+                        {/* Link truyện */}
+                        <View style={{ gap: spacing.xs }}>
+                            <Text style={styles.linkLabel}>
+                                Chèn link truyện <Text style={styles.linkOptional}>(tuỳ chọn)</Text>
+                            </Text>
+                            <TextInput
+                                style={styles.linkInput}
+                                value={storyLink}
+                                onChangeText={setStoryLink}
+                                placeholder="https://yeuyeu.net/truyen/ten-truyen"
+                                placeholderTextColor={colors.onSurfaceVariant}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                keyboardType="url"
+                            />
+                            {invalidLink || tooLong ? (
+                                <Text style={styles.linkError}>
+                                    {invalidLink
+                                        ? 'Hãy dán đường dẫn tới trang truyện trên YÊU.'
+                                        : 'Mô tả và link truyện vượt quá 500 ký tự. Hãy rút ngắn mô tả hoặc bỏ link.'}
+                                </Text>
+                            ) : null}
+                        </View>
+
                         {/* Image picker */}
                         {image ? (
                             <View style={styles.previewWrap}>
@@ -115,35 +166,27 @@ export function ArtUploadModal({ onClose }: Props) {
                         ) : (
                             <Pressable style={styles.pickZone} onPress={pickImage}>
                                 <Ionicons name="image-outline" size={40} color={colors.onSurfaceVariant} />
-                                <Text style={styles.pickText}>Chọn ảnh từ thư viện</Text>
-                                <Text style={styles.pickHint}>PNG · JPG · WEBP</Text>
+                                <Text style={styles.pickText}>
+                                    Chạm để <Text style={{ color: colors.primary, fontFamily: 'Inter_500Medium' }}>chọn ảnh</Text>
+                                </Text>
+                                <Text style={styles.pickHint}>PNG, JPG, WEBP — tối đa 10MB</Text>
                             </Pressable>
                         )}
 
-                        {/* Caption */}
-                        <TextInput
-                            style={styles.captionInput}
-                            value={caption}
-                            onChangeText={setCaption}
-                            placeholder="Viết mô tả... (tuỳ chọn)"
-                            placeholderTextColor={colors.textMuted}
-                            multiline
-                            maxLength={500}
-                            numberOfLines={3}
-                        />
-                        <Text style={styles.charCount}>{caption.length}/500</Text>
-
                         {/* Submit */}
                         <Pressable
-                            style={[styles.postBtn, (!image || isPending) && { opacity: 0.4 }]}
-                            disabled={!image || isPending}
+                            style={[styles.postBtn, (!image || isPending || invalidLink || tooLong) && { opacity: 0.4 }]}
+                            disabled={!image || isPending || invalidLink || tooLong}
                             onPress={handlePostPress}
                         >
                             {isPending ? (
-                                <ActivityIndicator color={colors.onSurface} />
+                                <>
+                                    <ActivityIndicator color={colors.surface} />
+                                    <Text style={styles.postBtnText}>Đang đăng...</Text>
+                                </>
                             ) : (
                                 <>
-                                    <Ionicons name="cloud-upload-outline" size={18} color={colors.onSurface} />
+                                    <Ionicons name="cloud-upload-outline" size={18} color={colors.surface} />
                                     <Text style={styles.postBtnText}>Đăng bài</Text>
                                 </>
                             )}
@@ -188,7 +231,7 @@ const makeStyles = (colors: ThemeColors) =>
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.outlineVariant,
         },
-        title: { fontSize: 16, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
+        title: { fontSize: 16, fontFamily: 'Inter_700Bold', color: colors.onSurface },
         disabled: {
             padding: spacing.xl,
             alignItems: 'center',
@@ -210,31 +253,43 @@ const makeStyles = (colors: ThemeColors) =>
             gap: spacing.sm,
             backgroundColor: colors.surfaceContainerLow,
         },
-        pickText: { fontSize: 14, color: colors.onSurfaceVariant, fontFamily: 'DMSans_500Medium' },
-        pickHint: { fontSize: 12, color: colors.onSurfaceVariant, fontFamily: 'DMSans_400Regular', opacity: 0.6 },
+        pickText: { fontSize: 14, color: colors.onSurfaceVariant, fontFamily: 'Inter_500Medium' },
+        pickHint: { fontSize: 12, color: colors.onSurfaceVariant, fontFamily: 'Inter_400Regular', opacity: 0.6 },
         previewWrap: { position: 'relative', borderRadius: radius.lg, overflow: 'hidden' },
         preview: { width: '100%', height: 220, borderRadius: radius.lg },
         removeBtn: { position: 'absolute', top: spacing.sm, right: spacing.sm },
         captionInput: {
-            backgroundColor: colors.surfaceContainerLow,
-            borderRadius: radius.md,
-            paddingHorizontal: spacing.md,
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.lg,
+            paddingHorizontal: spacing.lg,
             paddingVertical: spacing.sm,
             fontSize: 14,
-            fontFamily: 'DMSans_400Regular',
+            fontFamily: 'Inter_400Regular',
             color: colors.onSurface,
             minHeight: 80,
             textAlignVertical: 'top',
         },
+        linkLabel: { fontSize: 14, fontFamily: 'Inter_500Medium', color: colors.onSurface },
+        linkOptional: { fontFamily: 'Inter_400Regular', color: colors.onSurfaceVariant },
+        linkInput: {
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: radius.lg,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: 10,
+            fontSize: 14,
+            fontFamily: 'Inter_400Regular',
+            color: colors.onSurface,
+        },
+        linkError: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.error },
         charCount: { fontSize: 11, color: colors.onSurfaceVariant, textAlign: 'right', marginTop: -spacing.sm },
         postBtn: {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: spacing.sm,
-            backgroundColor: colors.surfaceContainerHighest,
+            backgroundColor: colors.onSurface,
             borderRadius: radius.lg,
-            paddingVertical: spacing.md,
+            paddingVertical: 10,
         },
-        postBtnText: { fontSize: 15, fontFamily: 'DMSans_700Bold', color: colors.onSurface },
+        postBtnText: { fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.surface },
     });
