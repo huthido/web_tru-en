@@ -53,15 +53,21 @@ export function StoryComments({
             const content = text.trim();
             if (replyTo) {
                 await CommentsApi.reply(replyTo.id, content);
-                return;
+                return { rateError: null as unknown };
             }
             await StoryCommentsApi.create(storyId, content);
+            // Bình luận đã đăng; lỗi đánh giá được trả về để báo riêng, không bắt gửi lại bình luận.
             if (rating && rating > 0) {
-                try { await StoryCommentsApi.rate(storyId, rating); } catch { /* bình luận đã đăng; lỗi đánh giá không làm gửi lại */ }
+                try { await StoryCommentsApi.rate(storyId, rating); } catch (e) { return { rateError: e }; }
             }
+            return { rateError: null as unknown };
         },
-        onSuccess: () => {
-            const rated = !replyTo && !!rating;
+        onSuccess: (res) => {
+            const rateFailed = !!res?.rateError;
+            if (rateFailed) {
+                Alert.alert('Đã đăng bình luận', `Chưa lưu được đánh giá sao: ${describeError(res.rateError)}. Bạn thử đánh giá lại nhé.`);
+            }
+            const rated = !replyTo && !!rating && !rateFailed;
             setText('');
             setRating(null);
             setReplyTo(null);
