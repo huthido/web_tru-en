@@ -13,7 +13,8 @@ import { SearchScreen } from '@/screens/SearchScreen';
 import { ArtFeedScreen } from '@/screens/ArtFeedScreen';
 import { PaintingsScreen } from '@/screens/PaintingsScreen';
 import { LibraryScreen } from '@/screens/LibraryScreen';
-import { BugReportScreen } from '@/screens/BugReportScreen';
+import { FeedbackScreen } from '@/screens/FeedbackScreen';
+import { ChildSafetyScreen } from '@/screens/ChildSafetyScreen';
 import { ChangePasswordScreen } from '@/screens/ChangePasswordScreen';
 import { WalletScreen } from '@/screens/WalletScreen';
 import { RewardsScreen } from '@/screens/RewardsScreen';
@@ -225,9 +226,14 @@ export const RootNavigator: React.FC = () => {
                             options={{ title: 'Thư viện' }}
                         />
                         <Stack.Screen
-                            name="BugReport"
-                            component={BugReportScreen}
-                            options={{ title: 'Báo lỗi' }}
+                            name="Feedback"
+                            component={FeedbackScreen}
+                            options={{ title: 'Góp ý & Báo cáo' }}
+                        />
+                        <Stack.Screen
+                            name="ChildSafety"
+                            component={ChildSafetyScreen}
+                            options={{ title: 'An toàn trẻ em' }}
                         />
                         <Stack.Screen
                             name="ChangePassword"

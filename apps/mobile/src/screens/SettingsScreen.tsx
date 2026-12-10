@@ -80,11 +80,29 @@ export const SettingsScreen: React.FC = () => {
                     sub: 'Phụ huynh quản lý tính năng xã hội cho trẻ',
                     onPress: () => nav.navigate('SafetyControls'),
                 },
+                {
+                    icon: 'shield-outline',
+                    label: 'Tiêu chuẩn an toàn trẻ em',
+                    sub: 'Điều YÊU nghiêm cấm và cách báo cáo',
+                    onPress: () => nav.navigate('ChildSafety'),
+                },
+                {
+                    icon: 'flag-outline',
+                    label: 'Báo cáo vấn đề an toàn trẻ em',
+                    sub: 'Gửi thẳng cho đội kiểm duyệt, không rời ứng dụng',
+                    onPress: () => nav.navigate('Feedback', { category: 'CHILD_SAFETY' }),
+                },
             ],
         },
         {
             title: 'Hỗ trợ',
             rows: [
+                {
+                    icon: 'chatbox-ellipses-outline',
+                    label: 'Góp ý & Báo cáo',
+                    sub: 'Gửi góp ý, phản ánh, báo lỗi ngay trong ứng dụng',
+                    onPress: () => nav.navigate('Feedback'),
+                },
                 {
                     icon: 'shield-checkmark-outline',
                     label: 'Chính sách bảo mật',
@@ -94,11 +112,6 @@ export const SettingsScreen: React.FC = () => {
                     icon: 'document-text-outline',
                     label: 'Điều khoản sử dụng',
                     onPress: () => openExternal('https://yeuyeu.net/terms'),
-                },
-                {
-                    icon: 'mail-outline',
-                    label: 'Hỗ trợ & Phản ánh',
-                    onPress: () => openExternal('https://yeuyeu.net/gop-y-phan-anh'),
                 },
             ],
         },

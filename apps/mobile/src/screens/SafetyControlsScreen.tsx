@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useSafety } from '@/contexts/safety-context';
 import { useAuth } from '@/contexts/auth-context';
 import { UsersApi } from '@/lib/api/users.service';
 import type { SocialControls } from '@/lib/safety';
+import type { RootNavigation } from '@/navigation/types';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -50,6 +52,7 @@ export const SafetyControlsScreen: React.FC = () => {
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const { controls, setControl, allowAdultContent, setAllowAdultContent } = useSafety();
     const { isAuthenticated } = useAuth();
+    const nav = useNavigation<RootNavigation>();
     const [didChange, setDidChange] = useState(false);
 
     const toggleAdult = (value: boolean) => {
@@ -122,6 +125,32 @@ export const SafetyControlsScreen: React.FC = () => {
                         thumbColor={colors.surfaceBright}
                     />
                 </View>
+            </View>
+
+            {/* Tiêu chuẩn + kênh báo cáo an toàn trẻ em — ngay trong ứng dụng. */}
+            <View style={styles.group}>
+                <Pressable
+                    style={[styles.row, styles.rowDivider]}
+                    onPress={() => nav.navigate('ChildSafety')}
+                >
+                    <Ionicons name="shield-outline" size={22} color={colors.onSurfaceVariant} />
+                    <View style={styles.rowBody}>
+                        <Text style={styles.rowTitle}>Tiêu chuẩn an toàn trẻ em</Text>
+                        <Text style={styles.rowDesc}>Điều YÊU nghiêm cấm và cách chúng tôi xử lý.</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                </Pressable>
+                <Pressable
+                    style={styles.row}
+                    onPress={() => nav.navigate('Feedback', { category: 'CHILD_SAFETY' })}
+                >
+                    <Ionicons name="flag-outline" size={22} color={colors.error} />
+                    <View style={styles.rowBody}>
+                        <Text style={styles.rowTitle}>Báo cáo vấn đề an toàn trẻ em</Text>
+                        <Text style={styles.rowDesc}>Gửi thẳng cho đội kiểm duyệt của YÊU.</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                </Pressable>
             </View>
 
             {didChange ? (

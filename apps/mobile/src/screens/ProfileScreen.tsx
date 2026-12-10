@@ -33,7 +33,6 @@ const ROLE_LABEL: Record<string, string> = {
 const LEGAL_LINKS: Array<{ icon: keyof typeof Ionicons.glyphMap; label: string; url: string }> = [
     { icon: 'shield-checkmark-outline', label: 'Chính sách bảo mật', url: 'https://yeuyeu.net/privacy' },
     { icon: 'document-text-outline', label: 'Điều khoản sử dụng', url: 'https://yeuyeu.net/terms' },
-    { icon: 'mail-outline', label: 'Hỗ trợ & Phản ánh', url: 'https://yeuyeu.net/gop-y-phan-anh' },
 ];
 
 async function openExternal(url: string) {
@@ -209,10 +208,10 @@ export const ProfileScreen: React.FC = () => {
                 </Pressable>
                 <Pressable
                     style={styles.legalRow}
-                    onPress={() => rootNav.navigate('BugReport')}
+                    onPress={() => rootNav.navigate('Feedback')}
                 >
-                    <Ionicons name="bug-outline" size={20} color={colors.onSurfaceVariant} />
-                    <Text style={styles.legalText}>Báo lỗi</Text>
+                    <Ionicons name="chatbox-ellipses-outline" size={20} color={colors.onSurfaceVariant} />
+                    <Text style={styles.legalText}>Góp ý & Báo cáo</Text>
                     <View style={{ flex: 1 }} />
                     <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
                 </Pressable>
@@ -302,6 +301,26 @@ export const ProfileScreen: React.FC = () => {
             </View>
 
             <View style={styles.legalGroup}>
+                {/* Hỗ trợ + tiêu chuẩn an toàn trẻ em mở NGAY TRONG ứng dụng
+                    (Google Play Child Safety Standards) — không đẩy ra trình duyệt. */}
+                <Pressable
+                    style={[styles.legalRow, styles.legalRowDivider]}
+                    onPress={() => rootNav.navigate('Feedback')}
+                >
+                    <Ionicons name="mail-outline" size={18} color={colors.primary} />
+                    <Text style={styles.legalText}>Hỗ trợ & Phản ánh</Text>
+                    <View style={{ flex: 1 }} />
+                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </Pressable>
+                <Pressable
+                    style={[styles.legalRow, styles.legalRowDivider]}
+                    onPress={() => rootNav.navigate('ChildSafety')}
+                >
+                    <Ionicons name="shield-outline" size={18} color={colors.primary} />
+                    <Text style={styles.legalText}>Tiêu chuẩn an toàn trẻ em</Text>
+                    <View style={{ flex: 1 }} />
+                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </Pressable>
                 {LEGAL_LINKS.map((item, idx) => (
                     <Pressable
                         key={item.url}

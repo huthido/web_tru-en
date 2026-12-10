@@ -16,6 +16,7 @@ import { useAppTheme } from '@/contexts/theme-context';
 import { ArtApi, type ArtPost } from '@/lib/api/art.service';
 import type { RootNavigation } from '@/navigation/types';
 import { useToggleArtLike, useDeleteArtPost } from '@/lib/hooks/art';
+import { ReportModal } from '@/components/ReportModal';
 
 interface Props {
     post: ArtPost;
@@ -69,6 +70,7 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
     const { mutate: deletePost } = useDeleteArtPost();
 
     const [viewDelta, setViewDelta] = useState(0);
+    const [reportOpen, setReportOpen] = useState(false);
     useEffect(() => {
         // Mỗi bài đếm 1 lượt xem khi thẻ lên màn hình (web: IntersectionObserver).
         if (viewedPosts.has(post.id)) return;
@@ -123,6 +125,16 @@ https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
                         <Ionicons name="trash-outline" size={18} color={colors.error} />
                     </Pressable>
                 )}
+                {!isOwner && currentUserId ? (
+                    <Pressable
+                        onPress={() => setReportOpen(true)}
+                        hitSlop={10}
+                        style={styles.menuBtn}
+                        accessibilityLabel="Báo cáo bài đăng"
+                    >
+                        <Ionicons name="flag-outline" size={18} color={colors.onSurfaceVariant} />
+                    </Pressable>
+                ) : null}
             </View>
 
             {/* Caption — nằm trên ảnh như web; dòng /truyen/<slug> thành link "Đọc truyện" */}
@@ -199,6 +211,18 @@ https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
                     </Pressable>
                 )}
             </View>
+
+            {/* Chỉ dựng Modal khi mở — thẻ nằm trong danh sách dài. */}
+            {reportOpen ? (
+                <ReportModal
+                    visible
+                    targetType="ART_POST"
+                    targetId={post.id}
+                    title="Báo cáo bài đăng"
+                    subtitle={post.caption || `Ảnh của ${authorName}`}
+                    onClose={() => setReportOpen(false)}
+                />
+            ) : null}
         </View>
     );
 }

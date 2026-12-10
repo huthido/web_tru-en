@@ -38,10 +38,13 @@ export const TARGET_TYPE_LABELS: Record<ReportTargetType, string> = {
   COMMENT: 'Bình luận',
   USER: 'Người dùng',
   PAINTING: 'Tranh',
+  ART_POST: 'Bài ảnh nghệ thuật',
+  ART_COMMENT: 'Bình luận ảnh',
 };
 
 /** Nhãn tiếng Việt cho lý do — khớp REPORT_REASONS ở reports.service.ts. */
 export const REASON_LABELS: Record<string, string> = {
+  CHILD_SAFETY: 'Gây nguy hại / xâm hại trẻ em',
   SPAM: 'Spam / lừa đảo',
   ABUSE: 'Lăng mạ / quấy rối',
   SEXUAL: 'Nội dung khiêu dâm',

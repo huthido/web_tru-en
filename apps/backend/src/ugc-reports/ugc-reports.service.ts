@@ -9,6 +9,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateReportDto } from './dto/create-report.dto';
 
 const ALLOWED_REASONS = new Set([
+  // Bóc lột / xâm hại trẻ em (CSAE) — Google Play Child Safety Standards yêu
+  // cầu người dùng báo được loại này ngay trong ứng dụng.
+  'CHILD_SAFETY',
   'SPAM',
   'ABUSE',
   'ILLEGAL',
@@ -123,8 +126,10 @@ export class UgcReportsService {
     const commentIds = idsOf(UgcReportTargetType.COMMENT);
     const userIds = idsOf(UgcReportTargetType.USER);
     const paintingIds = idsOf(UgcReportTargetType.PAINTING);
+    const artPostIds = idsOf(UgcReportTargetType.ART_POST);
+    const artCommentIds = idsOf(UgcReportTargetType.ART_COMMENT);
 
-    const [stories, chapters, comments, users, paintings] = await Promise.all([
+    const [stories, chapters, comments, users, paintings, artPosts, artComments] = await Promise.all([
       storyIds.length
         ? this.prisma.story.findMany({
             where: { id: { in: storyIds } },
@@ -168,6 +173,28 @@ export class UgcReportsService {
               title: true,
               imageUrl: true,
               author: { select: { username: true, displayName: true } },
+            },
+          })
+        : [],
+      artPostIds.length
+        ? this.prisma.artPost.findMany({
+            where: { id: { in: artPostIds } },
+            select: {
+              id: true,
+              caption: true,
+              imageUrl: true,
+              user: { select: { username: true, displayName: true } },
+            },
+          })
+        : [],
+      artCommentIds.length
+        ? this.prisma.artComment.findMany({
+            where: { id: { in: artCommentIds } },
+            select: {
+              id: true,
+              content: true,
+              postId: true,
+              user: { select: { username: true, displayName: true } },
             },
           })
         : [],
@@ -219,6 +246,25 @@ export class UgcReportsService {
         url: `/u/${p.author.username}/tranh`,
         imageUrl: p.imageUrl,
         authorName: p.author.displayName || p.author.username,
+      });
+    }
+
+    for (const a of artPosts) {
+      const caption = a.caption?.trim();
+      map.set(`ART_POST:${a.id}`, {
+        label: caption
+          ? caption.slice(0, 200) + (caption.length > 200 ? '…' : '')
+          : 'Bài ảnh nghệ thuật',
+        url: `/nghe-thuat#bai-${a.id}`,
+        imageUrl: a.imageUrl,
+        authorName: a.user.displayName || a.user.username,
+      });
+    }
+    for (const c of artComments) {
+      map.set(`ART_COMMENT:${c.id}`, {
+        label: c.content.slice(0, 200) + (c.content.length > 200 ? '…' : ''),
+        url: `/nghe-thuat#bai-${c.postId}`,
+        authorName: c.user.displayName || c.user.username,
       });
     }
 

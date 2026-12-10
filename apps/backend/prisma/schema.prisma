@@ -1644,6 +1644,8 @@ enum UgcReportTargetType {
   COMMENT
   USER
   PAINTING
+  ART_POST // bài ảnh ở bảng tin Nghệ thuật ("Mày tao")
+  ART_COMMENT // bình luận dưới bài ảnh
 }
 
 enum UgcReportStatus {

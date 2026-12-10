@@ -19,6 +19,7 @@ import { useSafety } from '@/contexts/safety-context';
 import { useAuth } from '@/contexts/auth-context';
 import { CommentsApi, type Comment } from '@/lib/api/comments.service';
 import { describeError } from '@/lib/error';
+import { ReportModal } from '@/components/ReportModal';
 
 interface Props {
     visible: boolean;
@@ -30,10 +31,11 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const { controls } = useSafety();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, user: authUser } = useAuth();
     const qc = useQueryClient();
     const [text, setText] = useState('');
     const [error, setError] = useState('');
+    const [reporting, setReporting] = useState<Comment | null>(null);
 
     const key = ['chapter-comments', chapterId] as const;
     const query = useInfiniteQuery({
@@ -85,6 +87,11 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
                             color={item.likedByMe ? colors.danger : colors.onSurfaceVariant}
                         />
                         <Text style={styles.date}>{item.likeCount ?? 0}</Text>
+                    </Pressable>
+                ) : null}
+                {isAuthenticated && !item.isDeleted && item.user.id !== authUser?.id ? (
+                    <Pressable hitSlop={8} onPress={() => setReporting(item)} accessibilityLabel="Báo cáo bình luận">
+                        <Text style={styles.date}>Báo cáo</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -156,6 +163,15 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
                     )
                 ) : null}
             </KeyboardAvoidingView>
+
+            <ReportModal
+                visible={!!reporting}
+                targetType="COMMENT"
+                targetId={reporting?.id}
+                title="Báo cáo bình luận"
+                subtitle={reporting?.content}
+                onClose={() => setReporting(null)}
+            />
         </Modal>
     );
 }

@@ -9,6 +9,7 @@ import { useSafety } from '@/contexts/safety-context';
 import { CommentsApi, StoryCommentsApi, type Comment, type StoryCommentSort } from '@/lib/api/comments.service';
 import { describeError } from '@/lib/error';
 import { timeAgo } from '@/lib/format';
+import { ReportModal } from '@/components/ReportModal';
 
 const LIMIT = 5;
 const MAX_LEN = 5000;
@@ -37,6 +38,7 @@ export function StoryComments({
     const [replyTo, setReplyTo] = useState<Comment | null>(null);
     const [editing, setEditing] = useState<Comment | null>(null);
     const [editText, setEditText] = useState('');
+    const [reporting, setReporting] = useState<Comment | null>(null);
 
     const key = ['story-comments', storyId, page, sort] as const;
     const query = useQuery({
@@ -190,6 +192,11 @@ export function StoryComments({
                         </Pressable>
                     </>
                 ) : null}
+                {!c.isDeleted && authUser && c.user?.id !== authUser.id ? (
+                    <Pressable hitSlop={8} onPress={() => setReporting(c)} accessibilityLabel="Báo cáo bình luận">
+                        <Text style={styles.date}>Báo cáo</Text>
+                    </Pressable>
+                ) : null}
             </View>
             {(c.replies ?? []).map((r) => renderComment(r, depth + 1))}
         </View>
@@ -322,6 +329,15 @@ export function StoryComments({
                     )}
                 </>
             )}
+
+            <ReportModal
+                visible={!!reporting}
+                targetType="COMMENT"
+                targetId={reporting?.id}
+                title="Báo cáo bình luận"
+                subtitle={reporting?.content}
+                onClose={() => setReporting(null)}
+            />
         </View>
     );
 }

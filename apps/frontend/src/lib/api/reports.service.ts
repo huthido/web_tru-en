@@ -1,9 +1,17 @@
 import { apiClient } from './client';
 
-export type ReportTargetType = 'STORY' | 'CHAPTER' | 'COMMENT' | 'USER' | 'PAINTING';
+export type ReportTargetType =
+  | 'STORY'
+  | 'CHAPTER'
+  | 'COMMENT'
+  | 'USER'
+  | 'PAINTING'
+  | 'ART_POST'
+  | 'ART_COMMENT';
 
 /** Mã lý do backend chấp nhận (xem ALLOWED_REASONS trong ugc-reports.service.ts). */
 export type ReportReason =
+  | 'CHILD_SAFETY'
   | 'SPAM'
   | 'ABUSE'
   | 'SEXUAL'
@@ -21,6 +29,7 @@ export interface CreateReportInput {
 
 /** Nhãn hiển thị — giữ khớp với apps/mobile/src/lib/api/reports.service.ts. */
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: 'CHILD_SAFETY', label: 'Gây nguy hại / xâm hại trẻ em' },
   { value: 'SPAM', label: 'Spam / lừa đảo' },
   { value: 'ABUSE', label: 'Lăng mạ / quấy rối' },
   { value: 'SEXUAL', label: 'Nội dung khiêu dâm' },

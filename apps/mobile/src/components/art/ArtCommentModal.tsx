@@ -19,7 +19,8 @@ import { useAppTheme } from '@/contexts/theme-context';
 import { artKeys, useArtComments, useAddArtComment } from '@/lib/hooks/art';
 import { useSafety } from '@/contexts/safety-context';
 import { SafetyReminderModal } from '@/components/safety/SafetyReminderModal';
-import { ArtApi, type ArtPost } from '@/lib/api/art.service';
+import { ArtApi, type ArtComment, type ArtPost } from '@/lib/api/art.service';
+import { ReportModal } from '@/components/ReportModal';
 
 interface Props {
     post: ArtPost | null;
@@ -44,6 +45,7 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
     const { controls } = useSafety();
     const [text, setText] = useState('');
     const [pendingSend, setPendingSend] = useState(false);
+    const [reporting, setReporting] = useState<ArtComment | null>(null);
 
     const query = useArtComments(post?.id ?? '', !!post);
     const { mutate: addComment, isPending } = useAddArtComment(post?.id ?? '');
@@ -146,6 +148,14 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
                                 <Pressable onPress={() => deleteComment(item.id)} hitSlop={8}>
                                     <Ionicons name="trash-outline" size={16} color={colors.onSurfaceVariant} />
                                 </Pressable>
+                            ) : isLoggedIn ? (
+                                <Pressable
+                                    onPress={() => setReporting(item)}
+                                    hitSlop={8}
+                                    accessibilityLabel="Báo cáo bình luận"
+                                >
+                                    <Ionicons name="flag-outline" size={16} color={colors.onSurfaceVariant} />
+                                </Pressable>
                             ) : null}
                         </View>
                     )}
@@ -190,6 +200,15 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
                 action="gửi bình luận"
                 onCancel={() => setPendingSend(false)}
                 onConfirm={handleConfirmReminder}
+            />
+
+            <ReportModal
+                visible={!!reporting}
+                targetType="ART_COMMENT"
+                targetId={reporting?.id}
+                title="Báo cáo bình luận"
+                subtitle={reporting?.content}
+                onClose={() => setReporting(null)}
             />
         </Modal>
     );

@@ -10,7 +10,7 @@ export class CreateReportDto {
   @MaxLength(60)
   targetId!: string;
 
-  /** Mã ngắn — SPAM | ABUSE | ILLEGAL | SEXUAL | HATE | COPYRIGHT | OTHER */
+  /** Mã ngắn — CHILD_SAFETY | SPAM | ABUSE | ILLEGAL | SEXUAL | HATE | COPYRIGHT | OTHER */
   @IsString()
   @MinLength(1)
   @MaxLength(40)

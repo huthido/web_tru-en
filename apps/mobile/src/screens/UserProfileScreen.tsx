@@ -20,6 +20,7 @@ import { AuthorsService } from '@/lib/api/authors.service';
 import { StoryCover } from '@/components/StoryCover';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { DonateModal } from '@/components/DonateModal';
+import { ReportModal } from '@/components/ReportModal';
 import { listPaintingsByAuthor, type Painting } from '@/lib/api/paintings.service';
 import { PaintingDetail } from '@/screens/PaintingsScreen';
 import { getUserArtFeed } from '@/lib/api/art.service';
@@ -59,6 +60,7 @@ export const UserProfileScreen: React.FC = () => {
     const [tab, setTab] = useState<'truyen' | 'tranh' | 'nghe-thuat'>('truyen');
     const [page, setPage] = useState(1);
     const [donateOpen, setDonateOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
     const [openPainting, setOpenPainting] = useState<Painting | null>(null);
     const [lightbox, setLightbox] = useState<string | null>(null);
 
@@ -201,6 +203,18 @@ export const UserProfileScreen: React.FC = () => {
                         </Pressable>
                     </View>
                 )}
+
+                {!isMe && me ? (
+                    <Pressable
+                        onPress={() => setReportOpen(true)}
+                        hitSlop={8}
+                        style={styles.reportLink}
+                        accessibilityLabel="Báo cáo người dùng"
+                    >
+                        <Ionicons name="flag-outline" size={14} color={colors.onSurfaceVariant} />
+                        <Text style={styles.reportLinkText}>Báo cáo người dùng này</Text>
+                    </Pressable>
+                ) : null}
             </View>
 
             {isMe ? (
@@ -362,6 +376,15 @@ export const UserProfileScreen: React.FC = () => {
                 authorId={profile.id}
                 authorName={profile.displayName || profile.username}
             />
+
+            <ReportModal
+                visible={reportOpen}
+                targetType="USER"
+                targetId={profile.id}
+                title="Báo cáo người dùng"
+                subtitle={`@${profile.username}`}
+                onClose={() => setReportOpen(false)}
+            />
         </ScrollView>
     );
 };
@@ -415,6 +438,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     statValue: { ...typography.bodyMd, color: colors.onSurface, fontFamily: 'Inter_700Bold' },
     statLabel: { ...typography.bodySm, color: colors.onSurfaceVariant },
     ctaRow: { flexDirection: 'row', gap: spacing.sm },
+    reportLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end' },
+    reportLinkText: { ...typography.bodySm, color: colors.onSurfaceVariant },
     ctaBtn: {
         flexDirection: 'row',
         alignItems: 'center',

@@ -1,5 +1,6 @@
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { FeedbackCategory } from '@/lib/api/feedback.service';
 
 export type RootStackParamList = {
     Login: undefined;
@@ -31,7 +32,9 @@ export type RootStackParamList = {
     UserProfile: { username: string };
     // Thư viện rời tab bar (PDF fix nav) — truy cập từ Tài khoản.
     Library: undefined;
-    BugReport: undefined;
+    // Góp ý & Báo cáo trong ứng dụng (thay màn Báo lỗi cũ) + Tiêu chuẩn an toàn trẻ em.
+    Feedback: { category?: FeedbackCategory } | undefined;
+    ChildSafety: undefined;
     ChangePassword: undefined;
 };
 
