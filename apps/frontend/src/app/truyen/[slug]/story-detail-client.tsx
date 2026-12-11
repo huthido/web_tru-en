@@ -642,293 +642,297 @@ export default function BookDetailPage() {
 
               {/* Vật phẩm của truyện (bán bằng xu) */}
               <StoryItemsSection storyId={story.id} />
+            </div>
+          </div>
 
-              {/* Chapters List */}
-              {chaptersLoading ? (
-                <div className="mb-8">
-                  <div className="flex items-center justify-center py-8">
-                    <Loading message="Đang tải danh sách chương..." />
-                  </div>
+          {/* Từ đây trở xuống chiếm hết bề ngang trang, không nép theo cột bên phải ảnh bìa. */}
+          <div className="w-full min-w-0 mt-4 lg:mt-12">
+            {/* Chapters List */}
+            {chaptersLoading ? (
+              <div className="mb-8">
+                <div className="flex items-center justify-center py-8">
+                  <Loading message="Đang tải danh sách chương..." />
                 </div>
-              ) : (
-                chapters && chapters.length > 0 ? (
-                  <div className="mb-8">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                      <h2 className="font-display text-xl font-bold text-on-surface">
-                        Danh sách chương ({totalChapters})
-                      </h2>
+              </div>
+            ) : (
+              chapters && chapters.length > 0 ? (
+                <div className="mb-8">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 className="font-display text-xl font-bold text-on-surface">
+                      Danh sách chương ({totalChapters})
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setChaptersNewestFirst((v) => !v)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors"
+                        aria-label="Đổi thứ tự chương"
+                      >
+                        <ArrowDownUp size={14} />
+                        {chaptersNewestFirst ? 'Mới nhất' : 'Cũ nhất'}
+                      </button>
+                      <select
+                        value={chaptersPerPage}
+                        onChange={(e) => setChaptersPerPage(Number(e.target.value))}
+                        aria-label="Số chương mỗi trang"
+                        className="px-3 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                      >
+                        <option value={10}>10 / trang</option>
+                        <option value={20}>20 / trang</option>
+                        <option value={50}>50 / trang</option>
+                        <option value={100}>100 / trang</option>
+                      </select>
+                    </div>
+                  </div>
+                  {latestChapter && totalChapters > 1 && (
+                    <Link
+                      href={`/truyen/${story.slug}/chuong/${latestChapter.slug}`}
+                      className="mb-3 flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-primary-container/40 border border-outline-variant/60 hover:bg-primary-container/60 transition-colors"
+                    >
+                      <span className="text-sm text-on-surface min-w-0 truncate">
+                        <span className="font-semibold text-primary">Mới nhất: </span>
+                        {latestChapter.title}
+                      </span>
+                      <span className="text-xs text-on-surface-variant flex-shrink-0">
+                        {new Date(latestChapter.createdAt).toLocaleDateString('vi-VN')}
+                      </span>
+                    </Link>
+                  )}
+                  {/* Mobile: một danh sách liền; desktop: thẻ chia 2 cột. */}
+                  <div className="bg-surface-container rounded-lg shadow-sm overflow-hidden lg:bg-transparent lg:shadow-none lg:overflow-visible">
+                    <div className="divide-y divide-outline-variant lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
+                      {displayedChapters.map((chapter: any) => {
+                        const isCurrent = currentChapterOrder !== null && chapter.order === currentChapterOrder;
+                        const isRead = currentChapterOrder !== null && chapter.order < currentChapterOrder;
+                        return (
+                        <Link
+                          key={chapter.id}
+                          href={`/truyen/${story.slug}/chuong/${chapter.slug}`}
+                          className={`flex items-center justify-between p-4 hover:bg-surface-container-high/50 transition-colors duration-200 group min-w-0 lg:rounded-lg lg:border lg:border-outline-variant ${isCurrent ? 'bg-primary-container/30' : 'lg:bg-surface-container'}`}
+                        >
+                          <div className="flex items-center gap-4 flex-1 min-w-0">
+                            <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${isRead ? 'bg-surface-variant text-on-surface-variant' : 'bg-primary-container text-on-primary-container'}`}>
+                              {chapter.order || 0}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className={`text-base font-medium group-hover:text-primary transition-colors duration-200 truncate flex items-center gap-2 ${isRead ? 'text-on-surface-variant' : 'text-on-surface'}`}>
+                                <span className="truncate">{chapter.title}</span>
+                                {isCurrent && (
+                                  <span className="flex-shrink-0 text-[11px] font-semibold text-primary bg-primary/10 rounded-full px-2 py-0.5">
+                                    Đang đọc
+                                  </span>
+                                )}
+                                {story.accessType !== 'FREEMIUM' && chapter.price > 0 && (
+                                  <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} coin để mở khóa`}>
+                                  <Lock size={11} />
+                                  {chapter.price}
+                                </span>
+                                )}
+                              </h3>
+                              <p className="text-sm text-on-surface-variant mt-1">
+                                {new Date(chapter.createdAt).toLocaleDateString('vi-VN', {
+                                  year: 'numeric',
+                                  month: 'long',
+                                  day: 'numeric',
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="flex-shrink-0 text-on-surface-variant group-hover:text-primary transition-colors duration-200 ml-4"
+                          >
+                            <path d="M9 18l6-6-6-6" />
+                          </svg>
+                        </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {totalPages > 1 && (
+                    <div className="mt-4 flex items-center justify-between">
+                      <div className="text-sm text-on-surface-variant">
+                        Hiển thị {startIndex + 1} - {Math.min(endIndex, totalChapters)} trong tổng số {totalChapters} chương
+                      </div>
                       <div className="flex items-center gap-2">
                         <button
-                          type="button"
-                          onClick={() => setChaptersNewestFirst((v) => !v)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors"
-                          aria-label="Đổi thứ tự chương"
+                          onClick={() => setChaptersPage(prev => Math.max(1, prev - 1))}
+                          disabled={chaptersPage === 1}
+                          className="px-3 py-1.5 text-sm font-medium text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                         >
-                          <ArrowDownUp size={14} />
-                          {chaptersNewestFirst ? 'Mới nhất' : 'Cũ nhất'}
+                          Trước
                         </button>
-                        <select
-                          value={chaptersPerPage}
-                          onChange={(e) => setChaptersPerPage(Number(e.target.value))}
-                          aria-label="Số chương mỗi trang"
-                          className="px-3 py-1.5 text-sm border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                        >
-                          <option value={10}>10 / trang</option>
-                          <option value={20}>20 / trang</option>
-                          <option value={50}>50 / trang</option>
-                          <option value={100}>100 / trang</option>
-                        </select>
-                      </div>
-                    </div>
-                    {latestChapter && totalChapters > 1 && (
-                      <Link
-                        href={`/truyen/${story.slug}/chuong/${latestChapter.slug}`}
-                        className="mb-3 flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-primary-container/40 border border-outline-variant/60 hover:bg-primary-container/60 transition-colors"
-                      >
-                        <span className="text-sm text-on-surface min-w-0 truncate">
-                          <span className="font-semibold text-primary">Mới nhất: </span>
-                          {latestChapter.title}
-                        </span>
-                        <span className="text-xs text-on-surface-variant flex-shrink-0">
-                          {new Date(latestChapter.createdAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      </Link>
-                    )}
-                    <div className="bg-surface-container rounded-lg shadow-sm overflow-hidden">
-                      <div className="divide-y divide-outline-variant">
-                        {displayedChapters.map((chapter: any) => {
-                          const isCurrent = currentChapterOrder !== null && chapter.order === currentChapterOrder;
-                          const isRead = currentChapterOrder !== null && chapter.order < currentChapterOrder;
-                          return (
-                          <Link
-                            key={chapter.id}
-                            href={`/truyen/${story.slug}/chuong/${chapter.slug}`}
-                            className={`flex items-center justify-between p-4 hover:bg-surface-container-high/50 transition-colors duration-200 group ${isCurrent ? 'bg-primary-container/30' : ''}`}
-                          >
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
-                              <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${isRead ? 'bg-surface-variant text-on-surface-variant' : 'bg-primary-container text-on-primary-container'}`}>
-                                {chapter.order || 0}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <h3 className={`text-base font-medium group-hover:text-primary transition-colors duration-200 truncate flex items-center gap-2 ${isRead ? 'text-on-surface-variant' : 'text-on-surface'}`}>
-                                  <span className="truncate">{chapter.title}</span>
-                                  {isCurrent && (
-                                    <span className="flex-shrink-0 text-[11px] font-semibold text-primary bg-primary/10 rounded-full px-2 py-0.5">
-                                      Đang đọc
-                                    </span>
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: totalPages }, (_, i) => i + 1)
+                            .filter(page => {
+                              // Show first page, last page, current page, and pages around current
+                              if (page === 1 || page === totalPages) return true;
+                              if (Math.abs(page - chaptersPage) <= 1) return true;
+                              return false;
+                            })
+                            .map((page, index, array) => {
+                              // Add ellipsis if there's a gap
+                              const prevPage = array[index - 1];
+                              const showEllipsis = prevPage && page - prevPage > 1;
+
+                              return (
+                                <React.Fragment key={page}>
+                                  {showEllipsis && (
+                                    <span className="px-2 text-on-surface-variant">...</span>
                                   )}
-                                  {story.accessType !== 'FREEMIUM' && chapter.price > 0 && (
-                                    <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} coin để mở khóa`}>
-                                    <Lock size={11} />
-                                    {chapter.price}
-                                  </span>
-                                  )}
-                                </h3>
-                                <p className="text-sm text-on-surface-variant mt-1">
-                                  {new Date(chapter.createdAt).toLocaleDateString('vi-VN', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                  })}
-                                </p>
-                              </div>
-                            </div>
-                            <svg
-                              width="20"
-                              height="20"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="flex-shrink-0 text-on-surface-variant group-hover:text-primary transition-colors duration-200 ml-4"
-                            >
-                              <path d="M9 18l6-6-6-6" />
-                            </svg>
-                          </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Pagination Controls */}
-                    {totalPages > 1 && (
-                      <div className="mt-4 flex items-center justify-between">
-                        <div className="text-sm text-on-surface-variant">
-                          Hiển thị {startIndex + 1} - {Math.min(endIndex, totalChapters)} trong tổng số {totalChapters} chương
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setChaptersPage(prev => Math.max(1, prev - 1))}
-                            disabled={chaptersPage === 1}
-                            className="px-3 py-1.5 text-sm font-medium text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-                          >
-                            Trước
-                          </button>
-                          <div className="flex items-center gap-1">
-                            {Array.from({ length: totalPages }, (_, i) => i + 1)
-                              .filter(page => {
-                                // Show first page, last page, current page, and pages around current
-                                if (page === 1 || page === totalPages) return true;
-                                if (Math.abs(page - chaptersPage) <= 1) return true;
-                                return false;
-                              })
-                              .map((page, index, array) => {
-                                // Add ellipsis if there's a gap
-                                const prevPage = array[index - 1];
-                                const showEllipsis = prevPage && page - prevPage > 1;
-
-                                return (
-                                  <React.Fragment key={page}>
-                                    {showEllipsis && (
-                                      <span className="px-2 text-on-surface-variant">...</span>
-                                    )}
-                                    <button
-                                      onClick={() => setChaptersPage(page)}
-                                      className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors duration-200 ${chaptersPage === page
-                                        ? 'bg-primary text-on-primary hover:bg-primary/90'
-                                        : 'text-on-surface-variant bg-surface-container border border-outline-variant hover:bg-surface-container-high'
-                                        }`}
-                                    >
-                                      {page}
-                                    </button>
-                                  </React.Fragment>
-                                );
-                              })}
-                          </div>
-                          <button
-                            onClick={() => setChaptersPage(prev => Math.min(totalPages, prev + 1))}
-                            disabled={chaptersPage === totalPages}
-                            className="px-3 py-1.5 text-sm font-medium text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-                          >
-                            Sau
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mb-8">
-                    <h2 className="font-display text-xl font-bold text-on-surface mb-4">
-                      Danh sách chương
-                    </h2>
-                    <div className="bg-surface-container rounded-lg shadow-sm p-8 text-center">
-                      <p className="text-on-surface-variant">
-                        Chưa có chương nào được xuất bản
-                      </p>
-                    </div>
-                  </div>
-                )
-              )}
-
-              {/* Similar Stories Section */}
-              {similarStories.length > 0 && (
-                <div className="mt-12">
-                  <h2 className="font-display text-xl font-bold text-on-surface mb-4">
-                    Truyện tương tự
-                  </h2>
-                  <div
-                    ref={relatedBooksScrollRef}
-                    className="overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory touch-pan-x cursor-grab select-none"
-                    onMouseDown={handleRelatedMouseDown}
-                    onMouseLeave={handleRelatedMouseLeave}
-                    onMouseUp={handleRelatedMouseUp}
-                    onMouseMove={handleRelatedMouseMove}
-                    onWheel={handleRelatedWheel}
-                    style={{
-                      WebkitOverflowScrolling: 'touch',
-                      scrollBehavior: 'smooth',
-                    }}
-                  >
-                    <div className="flex gap-4 pb-4 min-w-max" style={{ touchAction: 'auto' }}>
-                      {similarStories.map((relatedStory) => (
-                        <Link
-                          key={relatedStory.id}
-                          href={`/truyen/${relatedStory.slug}`}
-                          className="group flex-shrink-0 w-[150px] transition-all duration-500 hover:scale-105 active:scale-95 snap-start"
-                          style={{ touchAction: 'auto' }}
-                        >
-                          <div className="flex flex-col gap-2">
-                            {/* Book Cover - Fixed size */}
-                            <div className="relative w-[150px] h-[200px] rounded-lg overflow-hidden bg-surface-variant shadow-md group-hover:shadow-2xl transition-all duration-500">
-                              {relatedStory.coverImage ? (
-                                <OptimizedImage
-                                  src={relatedStory.coverImage}
-                                  alt={relatedStory.title}
-                                  fill
-                                  className="transition-transform duration-500 group-hover:scale-110"
-                                  sizes={ImageSizes.bookCard}
-                                  objectFit="cover"
-                                  quality={85}
-                                  placeholder="blur"
-                                  unoptimized={shouldUnoptimizeImage(relatedStory.coverImage)}
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <svg
-                                    width="60"
-                                    height="60"
-                                    viewBox="0 0 60 60"
-                                    fill="none"
-                                    className="text-on-surface-variant"
+                                  <button
+                                    onClick={() => setChaptersPage(page)}
+                                    className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors duration-200 ${chaptersPage === page
+                                      ? 'bg-primary text-on-primary hover:bg-primary/90'
+                                      : 'text-on-surface-variant bg-surface-container border border-outline-variant hover:bg-surface-container-high'
+                                      }`}
                                   >
-                                    <path
-                                      d="M50 5L50 55L30 45.3594L10 55L10 5L50 5Z"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    />
-                                  </svg>
-                                </div>
-                              )}
-                            </div>
-                            {/* Book Info */}
-                            <div className="flex flex-col gap-1 w-[150px]">
-                              <h3 className="text-sm font-semibold text-on-surface line-clamp-2 group-hover:text-primary transition-colors duration-300 leading-tight">
-                                {relatedStory.title}
-                              </h3>
-                              <div className="flex items-center gap-1 text-xs text-on-surface-variant">
-                                <svg
-                                  width="14"
-                                  height="14"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                  <circle cx="12" cy="12" r="3" />
-                                </svg>
-                                <span>{formatViewCount(relatedStory.viewCount || 0)} lượt xem</span>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      ))}
+                                    {page}
+                                  </button>
+                                </React.Fragment>
+                              );
+                            })}
+                        </div>
+                        <button
+                          onClick={() => setChaptersPage(prev => Math.min(totalPages, prev + 1))}
+                          disabled={chaptersPage === totalPages}
+                          className="px-3 py-1.5 text-sm font-medium text-on-surface-variant bg-surface-container border border-outline-variant rounded-lg hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                        >
+                          Sau
+                        </button>
+                      </div>
                     </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mb-8">
+                  <h2 className="font-display text-xl font-bold text-on-surface mb-4">
+                    Danh sách chương
+                  </h2>
+                  <div className="bg-surface-container rounded-lg shadow-sm p-8 text-center">
+                    <p className="text-on-surface-variant">
+                      Chưa có chương nào được xuất bản
+                    </p>
                   </div>
                 </div>
-              )}
+              )
+            )}
 
-              {/* Comments Section */}
-              {story?.id && (
-                <div className="mx-auto">
-                  <CommentSection storyId={story.id} story={story} />
+            {/* Similar Stories Section */}
+            {similarStories.length > 0 && (
+              <div className="mt-12">
+                <h2 className="font-display text-xl font-bold text-on-surface mb-4">
+                  Truyện tương tự
+                </h2>
+                <div
+                  ref={relatedBooksScrollRef}
+                  className="overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory touch-pan-x cursor-grab select-none"
+                  onMouseDown={handleRelatedMouseDown}
+                  onMouseLeave={handleRelatedMouseLeave}
+                  onMouseUp={handleRelatedMouseUp}
+                  onMouseMove={handleRelatedMouseMove}
+                  onWheel={handleRelatedWheel}
+                  style={{
+                    WebkitOverflowScrolling: 'touch',
+                    scrollBehavior: 'smooth',
+                  }}
+                >
+                  <div className="flex gap-4 pb-4 min-w-max" style={{ touchAction: 'auto' }}>
+                    {similarStories.map((relatedStory) => (
+                      <Link
+                        key={relatedStory.id}
+                        href={`/truyen/${relatedStory.slug}`}
+                        className="group flex-shrink-0 w-[150px] transition-all duration-500 hover:scale-105 active:scale-95 snap-start"
+                        style={{ touchAction: 'auto' }}
+                      >
+                        <div className="flex flex-col gap-2">
+                          {/* Book Cover - Fixed size */}
+                          <div className="relative w-[150px] h-[200px] rounded-lg overflow-hidden bg-surface-variant shadow-md group-hover:shadow-2xl transition-all duration-500">
+                            {relatedStory.coverImage ? (
+                              <OptimizedImage
+                                src={relatedStory.coverImage}
+                                alt={relatedStory.title}
+                                fill
+                                className="transition-transform duration-500 group-hover:scale-110"
+                                sizes={ImageSizes.bookCard}
+                                objectFit="cover"
+                                quality={85}
+                                placeholder="blur"
+                                unoptimized={shouldUnoptimizeImage(relatedStory.coverImage)}
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <svg
+                                  width="60"
+                                  height="60"
+                                  viewBox="0 0 60 60"
+                                  fill="none"
+                                  className="text-on-surface-variant"
+                                >
+                                  <path
+                                    d="M50 5L50 55L30 45.3594L10 55L10 5L50 5Z"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+                          {/* Book Info */}
+                          <div className="flex flex-col gap-1 w-[150px]">
+                            <h3 className="text-sm font-semibold text-on-surface line-clamp-2 group-hover:text-primary transition-colors duration-300 leading-tight">
+                              {relatedStory.title}
+                            </h3>
+                            <div className="flex items-center gap-1 text-xs text-on-surface-variant">
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              <span>{formatViewCount(relatedStory.viewCount || 0)} lượt xem</span>
+                            </div>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {/*
-                JSON-LD được phát ở server component cha (`page.tsx`) qua <JsonLd>.
-                Khối `Book` từng nằm ở đây đã bị gỡ: giữ cả hai thì mỗi trang
-                truyện có hai schema Book mâu thuẫn nhau (bản này thiếu `url`,
-                lấy `dateModified` từ `updatedAt` thay vì `lastChapterAt`), và
-                bản server còn chạy được cho cả crawler không thực thi JS.
-              */}
-            </div>
+            {/* Comments Section */}
+            {story?.id && (
+              <div className="mx-auto">
+                <CommentSection storyId={story.id} story={story} />
+              </div>
+            )}
+
+            {/*
+              JSON-LD được phát ở server component cha (`page.tsx`) qua <JsonLd>.
+              Khối `Book` từng nằm ở đây đã bị gỡ: giữ cả hai thì mỗi trang
+              truyện có hai schema Book mâu thuẫn nhau (bản này thiếu `url`,
+              lấy `dateModified` từ `updatedAt` thay vì `lastChapterAt`), và
+              bản server còn chạy được cho cả crawler không thực thi JS.
+            */}
           </div>
           <div className="mt-8">
             <AdSlot slotKey="stories.detail.bottom" />
