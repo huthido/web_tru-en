@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     KeyboardAvoidingView,
     Modal,
@@ -53,11 +52,7 @@ export function ArtUploadModal({ onClose }: Props) {
 
     const pickImage = async () => {
         if (artDisabled) return;
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-            Alert.alert('Cần quyền truy cập ảnh', 'Vui lòng cho phép ứng dụng truy cập thư viện ảnh trong Cài đặt.');
-            return;
-        }
+        // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             quality: 0.85,

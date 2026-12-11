@@ -42,11 +42,7 @@ export const EditProfileScreen: React.FC = () => {
 
     const pickAvatar = async () => {
         try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-                Alert.alert('Thiếu quyền', 'App cần truy cập thư viện ảnh để đổi ảnh đại diện.');
-                return;
-            }
+            // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
             const result = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 allowsEditing: true,

@@ -188,11 +188,7 @@ const ItemFormModal: React.FC<{
 
     const pickImage = async () => {
         try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-                Alert.alert('Thiếu quyền', 'App cần truy cập thư viện ảnh để chọn ảnh vật phẩm.');
-                return;
-            }
+            // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
             const result = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 quality: 1,

@@ -93,11 +93,7 @@ export function ChapterForm({
 
     const onAddImage = async () => {
         try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-                Alert.alert('Thiếu quyền', 'App cần truy cập thư viện ảnh để chèn ảnh vào chương.');
-                return;
-            }
+            // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
             const result = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 quality: 1,
@@ -155,7 +151,7 @@ export function ChapterForm({
         if (p > 0 && storyAccessType === 'FREE' && storyId) {
             Alert.alert(
                 'Truyện đang ở chế độ Miễn phí',
-                'Bạn vừa đặt giá coin cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?',
+                'Bạn vừa đặt giá xu cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?',
                 [
                     { text: 'Để sau, vẫn lưu chương', onPress: () => void doSubmit() },
                     {
@@ -289,7 +285,7 @@ export function ChapterForm({
                         />
                         <Text style={styles.hint}>
                             Để <Text style={{ fontFamily: 'Inter_500Medium' }}>0</Text> nếu chương miễn phí. Khi {'>'} 0,
-                            độc giả phải trả số coin này để mở khóa; bạn nhận phần coin sau khi trừ phí nền tảng.
+                            độc giả phải trả số xu này để mở khóa; bạn nhận phần xu sau khi trừ phí nền tảng.
                         </Text>
                     </View>
 

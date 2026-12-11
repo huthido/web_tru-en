@@ -60,6 +60,13 @@ const config = {
   },
   android: {
     package: 'com.yeuyeu.webtruyen',
+    // Chọn ảnh bằng trình chọn của hệ thống nên không cần quyền đọc thư viện;
+    // Google Play từ chối app xin các quyền này.
+    blockedPermissions: [
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    ],
     runtimeVersion: '1.0.0',
     // Vẽ tràn viền (Android 15+ bật mặc định cho app target SDK 35). Khai báo
     // tường minh để prebuild luôn ghi edgeToEdgeEnabled=true vào gradle.properties.

@@ -42,8 +42,8 @@ const ACCESS_OPTIONS: Array<{ value: StoryAccessType; editLabel: string; createL
     },
     {
         value: 'FREEMIUM',
-        editLabel: 'Freemium — đặt giá coin từng chương',
-        createLabel: 'Freemium — đặt giá coin từng chương ở trang chương',
+        editLabel: 'Freemium — đặt giá xu từng chương',
+        createLabel: 'Freemium — đặt giá xu từng chương ở trang chương',
     },
     {
         value: 'VIP',
@@ -149,11 +149,7 @@ export function StoryForm({
 
     const pickCover = async () => {
         try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-                Alert.alert('Thiếu quyền', 'App cần truy cập thư viện ảnh để chọn bìa truyện.');
-                return;
-            }
+            // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
             const result = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 allowsEditing: true,
@@ -242,7 +238,7 @@ export function StoryForm({
         if (isEdit && accessType === 'VIP' && (Math.floor(Number(price)) || 0) <= 0) {
             setErrors({
                 submit:
-                    'Truyện VIP phải có giá mở khóa > 0 coin. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.',
+                    'Truyện VIP phải có giá mở khóa > 0 xu. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.',
             });
             return;
         }
@@ -255,7 +251,7 @@ export function StoryForm({
                 if (paid > 0) {
                     Alert.alert(
                         'Có chương đã đặt giá nhưng truyện đang Miễn phí',
-                        `Truyện có ${paid} chương đã đặt giá coin, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`,
+                        `Truyện có ${paid} chương đã đặt giá xu, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`,
                         [
                             { text: 'Giữ Miễn phí & lưu', onPress: () => void save('FREE') },
                             {
@@ -484,7 +480,7 @@ export function StoryForm({
                                 style={[styles.input, { width: 192 }]}
                             />
                             <Text style={styles.hint}>
-                                Độc giả trả số coin này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
+                                Độc giả trả số xu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
                             </Text>
                         </View>
                     ) : null}

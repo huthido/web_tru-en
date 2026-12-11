@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Image,
     Pressable,
@@ -113,11 +112,7 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
 
     const doAddStory = async () => {
         setPendingStory(false);
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-            Alert.alert('Cần quyền truy cập ảnh', 'Vui lòng cho phép ứng dụng truy cập thư viện ảnh trong Cài đặt.');
-            return;
-        }
+        // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             quality: 0.85,
@@ -143,7 +138,7 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
             {isLoggedIn && !artDisabled && (
                 <View style={styles.postRow}>
                     <Pressable style={styles.postBtn} onPress={() => setShowUpload(true)}>
-                        <Ionicons name="add" size={16} color={colors.surface} />
+                        <Ionicons name="add-circle-outline" size={18} color={colors.surface} />
                         <Text style={styles.postBtnText}>Đăng ảnh</Text>
                     </Pressable>
                 </View>
@@ -207,16 +202,6 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
                     contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
                     showsVerticalScrollIndicator={false}
                 />
-            )}
-
-            {/* FAB đăng ảnh */}
-            {isLoggedIn && !artDisabled && (
-                <Pressable style={[styles.fab, { backgroundColor: colors.onSurface }]}
-                    accessibilityLabel="Đăng ảnh nghệ thuật"
-                    onPress={() => setShowUpload(true)}
-                >
-                    <Ionicons name="add" size={28} color={colors.surface} />
-                </Pressable>
             )}
 
             <ArtCommentModal
@@ -297,21 +282,6 @@ const makeStyles = (colors: ThemeColors) =>
         emptyText: { fontSize: 15, fontFamily: 'Inter_500Medium' },
         emptyHint: { fontSize: 13, fontFamily: 'Inter_400Regular', opacity: 0.7 },
         loadMore: { marginVertical: spacing.lg },
-        fab: {
-            position: 'absolute',
-            bottom: 90,
-            right: spacing.lg,
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: '#000',
-            shadowOpacity: 0.2,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 6,
-        },
         skeletonCard: { marginBottom: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
         skeletonHeader: { flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, alignItems: 'center' },
         skeletonAvatar: { width: 36, height: 36, borderRadius: 18 },
