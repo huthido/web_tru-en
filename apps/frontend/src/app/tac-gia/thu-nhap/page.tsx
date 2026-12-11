@@ -91,13 +91,13 @@ export default function AuthorEarningsPage() {
                     ) : (
                       <p className="font-display text-4xl font-extrabold text-primary">
                         {earned.toLocaleString('vi-VN')}{' '}
-                        <span className="text-lg font-bold text-on-surface-variant">coin</span>
+                        <span className="text-lg font-bold text-on-surface-variant">xu</span>
                       </p>
                     )}
                     <p className="text-xs text-on-surface-variant mt-1.5">
-                      Tổng số dư ví: {total.toLocaleString('vi-VN')} coin
+                      Tổng số dư ví: {total.toLocaleString('vi-VN')} xu
                       {' · '}
-                      {purchased.toLocaleString('vi-VN')} coin đã nạp
+                      {purchased.toLocaleString('vi-VN')} xu đã nạp
                     </p>
                   </div>
                   <Link

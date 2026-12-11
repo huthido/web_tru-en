@@ -305,7 +305,7 @@ export default function EditChapterPage() {
                                         placeholder="0"
                                     />
                                     <p className="mt-1 text-xs text-on-surface-variant">
-                                        Để <span className="font-medium">0</span> nếu chương miễn phí. Khi {'>'} 0, độc giả phải trả số coin này để mở khóa; bạn nhận phần coin sau khi trừ phí nền tảng.
+                                        Để <span className="font-medium">0</span> nếu chương miễn phí. Khi {'>'} 0, độc giả phải trả số xu này để mở khóa; bạn nhận phần xu sau khi trừ phí nền tảng.
                                     </p>
                                 </div>
 
@@ -343,7 +343,7 @@ export default function EditChapterPage() {
                 onClose={handleSkipFreeWarning}
                 onConfirm={handleSwitchToFreemium}
                 title="Truyện đang ở chế độ Miễn phí"
-                message="Bạn vừa đặt giá coin cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?"
+                message="Bạn vừa đặt giá xu cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?"
                 confirmText="Chuyển sang Freemium"
                 cancelText="Để sau, vẫn lưu chương"
                 isLoading={updateStoryMutation.isPending}

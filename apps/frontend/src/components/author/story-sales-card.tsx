@@ -79,19 +79,19 @@ export function StorySalesEarningsCard() {
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Bạn nhận (net)</p>
           <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-            {totalNet.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalNet.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Tổng người mua đã trả (gross)</p>
           <p className="text-xl font-bold text-on-surface">
-            {totalGross.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalGross.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Phí nền tảng</p>
           <p className="text-xl font-bold text-amber-700 dark:text-amber-400">
-            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
       </div>

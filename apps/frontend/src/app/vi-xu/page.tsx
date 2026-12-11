@@ -6,7 +6,8 @@ import { Sidebar } from '@/components/layouts/sidebar';
 import { ProtectedRoute } from '@/components/layouts/protected-route';
 import { useWalletBalance, useTransactionHistory } from '@/lib/api/hooks/use-wallet';
 import { TransactionRow } from '@/components/wallet/transaction-row';
-import { Coins, ShoppingCart, ArrowUpCircle, History, Loader2, Wallet } from 'lucide-react';
+import { ShoppingCart, ArrowUpCircle, History, Loader2, Wallet } from 'lucide-react';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 export default function WalletPage() {
     const { data: wallet, isLoading: balanceLoading } = useWalletBalance();
@@ -45,7 +46,7 @@ export default function WalletPage() {
                                     <>
                                         <div className="flex items-center gap-3 mb-4">
                                             <span className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center">
-                                                <Coins className="w-6 h-6 text-on-primary-container" />
+                                                <CoinIcon className="w-6 h-6" />
                                             </span>
                                             <div>
                                                 <p className="text-xs text-on-surface-variant">Tổng số dư</p>

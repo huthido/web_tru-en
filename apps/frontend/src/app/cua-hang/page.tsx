@@ -11,7 +11,8 @@ import { useShopCoinPackages, useCreateCoinPackagePayment, useCreateManualPaymen
 import { useSettings } from '@/lib/api/hooks/use-settings';
 import { ManualPaymentModal } from '@/components/wallet/manual-payment-modal';
 import type { ManualPaymentInstructions } from '@/lib/api/payments.service';
-import { Store, Coins, Loader2, ShoppingCart, History, CreditCard, Landmark } from 'lucide-react';
+import { Store, Loader2, ShoppingCart, History, CreditCard, Landmark } from 'lucide-react';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 type PayMethod = 'VNPAY' | 'MANUAL';
 
@@ -95,7 +96,7 @@ export default function ShopPage() {
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container">
-                                        <Coins className="w-5 h-5 text-on-primary-container" />
+                                        <CoinIcon className="w-5 h-5" />
                                         <span className="text-sm text-on-primary-container">
                                             Số dư:{' '}
                                             <span className="font-bold">
@@ -159,7 +160,7 @@ export default function ShopPage() {
                                 </div>
                             ) : !packages || packages.length === 0 ? (
                                 <div className="bg-surface-container rounded-lg p-10 text-center shadow-sm border border-outline-variant">
-                                    <Coins className="w-12 h-12 mx-auto mb-3 text-on-surface-variant/50" />
+                                    <CoinIcon className="w-12 h-12 mx-auto mb-3 opacity-50" />
                                     <p className="text-on-surface-variant">Hiện chưa có gói xu nào.</p>
                                 </div>
                             ) : (
@@ -173,7 +174,7 @@ export default function ShopPage() {
                                             >
                                                 <div className="flex items-center gap-2 mb-3">
                                                     <span className="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center flex-shrink-0">
-                                                        <Coins className="w-5 h-5 text-on-primary-container" />
+                                                        <CoinIcon className="w-5 h-5" />
                                                     </span>
                                                     <h3 className="font-bold text-on-surface">{pkg.name}</h3>
                                                 </div>

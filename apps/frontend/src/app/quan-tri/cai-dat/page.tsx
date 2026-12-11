@@ -1133,7 +1133,7 @@ export default function AdminSettingsPage() {
                                     Phí nền tảng khi ủng hộ tác giả (%)
                                 </label>
                                 <p className="text-xs text-on-surface-variant mb-3">
-                                    Tỷ lệ coin nền tảng giữ lại khi độc giả ủng hộ tác giả. Áp dụng cho mọi
+                                    Tỷ lệ xu nền tảng giữ lại khi độc giả ủng hộ tác giả. Áp dụng cho mọi
                                     donation phát sinh kể từ thời điểm lưu — các donation cũ vẫn giữ nguyên mức phí
                                     của chúng. Đặt 0 để tác giả nhận 100%.
                                 </p>
@@ -1155,7 +1155,7 @@ export default function AdminSettingsPage() {
                                     />
                                     <span className="text-sm text-on-surface-variant">%</span>
                                     <span className="text-xs text-on-surface-variant ml-2">
-                                        Ví dụ: donate 100 coin → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.donationPlatformFeePercent / 100))} coin · phí {Math.ceil(100 * formData.donationPlatformFeePercent / 100)} coin
+                                        Ví dụ: donate 100 xu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.donationPlatformFeePercent / 100))} xu · phí {Math.ceil(100 * formData.donationPlatformFeePercent / 100)} xu
                                     </span>
                                 </div>
                                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
@@ -1190,7 +1190,7 @@ export default function AdminSettingsPage() {
                                     />
                                     <span className="text-sm text-on-surface-variant">%</span>
                                     <span className="text-xs text-on-surface-variant ml-2">
-                                        Ví dụ: bán chương 100 coin → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.chapterSaleFeePercent / 100))} coin · phí {Math.ceil(100 * formData.chapterSaleFeePercent / 100)} coin
+                                        Ví dụ: bán chương 100 xu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.chapterSaleFeePercent / 100))} xu · phí {Math.ceil(100 * formData.chapterSaleFeePercent / 100)} xu
                                     </span>
                                 </div>
                                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">

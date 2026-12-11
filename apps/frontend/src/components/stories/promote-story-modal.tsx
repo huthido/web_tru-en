@@ -3,12 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Megaphone, X, Coins, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Megaphone, X, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useWalletBalance } from '@/lib/api/hooks/use-wallet';
 import { storyPromotionsService } from '@/lib/api/story-promotions.service';
 import { useToast } from '@/components/ui/toast';
 import { Loading } from '@/components/ui/loading';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 interface PromoteStoryModalProps {
     isOpen: boolean;
@@ -179,7 +180,7 @@ export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: Prom
                                         <div className="flex justify-between text-on-surface font-semibold">
                                             <span>Tổng</span>
                                             <span className="inline-flex items-center gap-1">
-                                                <Coins size={16} /> {cost.toLocaleString('vi-VN')} xu
+                                                <CoinIcon size={16} /> {cost.toLocaleString('vi-VN')} xu
                                             </span>
                                         </div>
                                         {isAuthenticated && (

@@ -46,7 +46,7 @@ import { MainHeader } from '@/components/MainHeader';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 
-/** Route giữ chỗ cho nút "Thêm" — MainTabBar mở bảng Sáng tác thay vì vào màn này. */
+/** Route giữ chỗ cho nút "Đăng" — MainTabBar mở bảng Sáng tác thay vì vào màn này. */
 function MoreStub() {
     return null;
 }

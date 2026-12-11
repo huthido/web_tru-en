@@ -723,7 +723,7 @@ export default function BookDetailPage() {
                                   </span>
                                 )}
                                 {story.accessType !== 'FREEMIUM' && chapter.price > 0 && (
-                                  <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} coin để mở khóa`}>
+                                  <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} xu để mở khóa`}>
                                   <Lock size={11} />
                                   {chapter.price}
                                 </span>

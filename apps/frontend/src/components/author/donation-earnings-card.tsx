@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Coins, TrendingUp, Info } from 'lucide-react';
+import { TrendingUp, Info } from 'lucide-react';
 import { WalletService, MyDonationEarnings } from '@/lib/api/wallet.service';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 /**
  * Author-facing widget showing donation revenue: total received (net),
@@ -63,7 +64,7 @@ export function DonationEarningsCard() {
       <div className="flex items-start justify-between mb-4">
         <div>
           <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
-            <Coins className="w-5 h-5 text-amber-600" />
+            <CoinIcon className="w-5 h-5" />
             Thu nhập từ ủng hộ
           </h2>
           <p className="text-xs text-on-surface-variant mt-1">
@@ -76,19 +77,19 @@ export function DonationEarningsCard() {
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Bạn nhận (net)</p>
           <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-            {totalNet.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalNet.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Tổng donor đã trả (gross)</p>
           <p className="text-xl font-bold text-on-surface">
-            {totalGross.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalGross.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Phí nền tảng</p>
           <p className="text-xl font-bold text-amber-700 dark:text-amber-400">
-            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">coin</span>
+            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">xu</span>
           </p>
         </div>
       </div>
@@ -96,7 +97,7 @@ export function DonationEarningsCard() {
       <p className="text-xs text-on-surface-variant mt-3 flex items-start gap-1.5">
         <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
         <span>
-          Người ủng hộ thấy đầy đủ số coin họ đã donate; phí được trừ tự động trước khi cộng vào ví của bạn.
+          Người ủng hộ thấy đầy đủ số xu họ đã donate; phí được trừ tự động trước khi cộng vào ví của bạn.
           Các donation cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ.
         </span>
       </p>

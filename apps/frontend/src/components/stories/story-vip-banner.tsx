@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Crown, Coins, AlertCircle, Loader2, Check } from 'lucide-react';
+import { Crown, AlertCircle, Loader2, Check } from 'lucide-react';
 import { useAuth } from '@/lib/api/hooks/use-auth';
 import { useWalletBalance } from '@/lib/api/hooks/use-wallet';
 import { useStoryAccess, useBuyStory } from '@/lib/api/hooks/use-stories';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 /**
  * VIP whole-story purchase banner shown on the story-detail page.
@@ -58,8 +59,8 @@ export function StoryVipBanner({ slug }: { slug: string }) {
                             </p>
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-3 py-1.5 text-sm font-bold text-on-surface shadow-sm">
-                                    <Coins className="h-4 w-4 text-amber-500" />
-                                    {price.toLocaleString('vi-VN')} coin
+                                    <CoinIcon className="h-4 w-4" />
+                                    {price.toLocaleString('vi-VN')} xu
                                 </span>
 
                                 {!isAuthenticated ? (
@@ -89,7 +90,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
 
                                 {isAuthenticated && (
                                     <span className="text-xs text-on-surface-variant">
-                                        Số dư: {balance.toLocaleString('vi-VN')} coin
+                                        Số dư: {balance.toLocaleString('vi-VN')} xu
                                     </span>
                                 )}
                             </div>
@@ -97,7 +98,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
                             {insufficient && (
                                 <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-red-600 dark:text-red-400">
                                     <AlertCircle size={15} />
-                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} coin.
+                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} xu.
                                 </p>
                             )}
                             {error && (

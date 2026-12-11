@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useUnreadCount, useMyNotifications, useMarkAsRead, useNotificationStream } from '@/lib/api/hooks/use-notifications';
 import { useAuth } from '@/lib/api/hooks/use-auth';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 export function NotificationBell() {
     const { user } = useAuth();
@@ -45,7 +46,7 @@ export function NotificationBell() {
     };
 
     const getTypeIcon = (type: string) => {
-        const icons: Record<string, string> = {
+        const icons: Record<string, ReactNode> = {
             // Admin broadcast
             SYSTEM_UPDATE: '🔄',
             MAINTENANCE: '🔧',
@@ -61,7 +62,7 @@ export function NotificationBell() {
             CHAPTER_PURCHASED: '🛒',
             STORY_PURCHASED: '👑',
             WITHDRAWAL_PROCESSED: '💸',
-            COIN_TRANSFER_RECEIVED: '💰',
+            COIN_TRANSFER_RECEIVED: <CoinIcon className="inline-block w-[1em] h-[1em]" />,
             COIN_DEPOSITED: '⬆️',
             COMMENT_REPLY: '💬',
         };

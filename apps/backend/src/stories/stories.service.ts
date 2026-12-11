@@ -174,7 +174,7 @@ export class StoriesService {
     const p = price ?? 0;
     if (p <= 0) {
       throw new BadRequestException(
-        'Truyện VIP phải có giá > 0 coin (hoặc đổi sang FREE/FREEMIUM).',
+        'Truyện VIP phải có giá > 0 xu (hoặc đổi sang FREE/FREEMIUM).',
       );
     }
     const feePercent = await this.walletService.getChapterSaleFeePercent();
@@ -182,7 +182,7 @@ export class StoriesService {
     if (net <= 0) {
       const minPrice = WalletService.minNetPrice(feePercent);
       throw new BadRequestException(
-        `Giá truyện quá thấp (phí nền tảng ${feePercent}% sẽ ăn hết). Tối thiểu ${minPrice} coin.`,
+        `Giá truyện quá thấp (phí nền tảng ${feePercent}% sẽ ăn hết). Tối thiểu ${minPrice} xu.`,
       );
     }
   }

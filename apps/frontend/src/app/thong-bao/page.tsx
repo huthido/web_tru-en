@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/layouts/header';
 import { Sidebar } from '@/components/layouts/sidebar';
@@ -8,6 +8,7 @@ import { WebPushToggle } from '@/components/notifications/web-push-toggle';
 import { Loading } from '@/components/ui/loading';
 import { ProtectedRoute } from '@/components/layouts/protected-route';
 import { useMyNotifications, useMarkAsRead, useMarkAllAsRead } from '@/lib/api/hooks/use-notifications';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 export default function NotificationsPage() {
     const [page, setPage] = useState(1);
@@ -42,7 +43,7 @@ export default function NotificationsPage() {
     };
 
     const getTypeIcon = (type: string) => {
-        const icons: Record<string, string> = {
+        const icons: Record<string, ReactNode> = {
             SYSTEM_UPDATE: '🔄',
             MAINTENANCE: '🔧',
             NEW_FEATURE: '✨',
@@ -56,7 +57,7 @@ export default function NotificationsPage() {
             CHAPTER_PURCHASED: '🛒',
             STORY_PURCHASED: '👑',
             WITHDRAWAL_PROCESSED: '💸',
-            COIN_TRANSFER_RECEIVED: '💰',
+            COIN_TRANSFER_RECEIVED: <CoinIcon className="inline-block w-[1em] h-[1em]" />,
             COIN_DEPOSITED: '⬆️',
             COMMENT_REPLY: '💬',
         };

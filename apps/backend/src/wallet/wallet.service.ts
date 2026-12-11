@@ -687,7 +687,7 @@ export class WalletService implements OnModuleInit {
     // on AuthorDonation for accurate revenue reporting.
     async donateToAuthor(userId: string, authorId: string, amount: number, storyId?: string, message?: string) {
         if (!Number.isInteger(amount) || amount <= 0) {
-            throw new BadRequestException('Số coin phải là số nguyên dương');
+            throw new BadRequestException('Số xu phải là số nguyên dương');
         }
         if (userId === authorId) throw new BadRequestException('Bạn không thể ủng hộ chính mình');
 
@@ -699,7 +699,7 @@ export class WalletService implements OnModuleInit {
             // as the fee % is tuned.
             const minAmount = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Số coin tối thiểu để ủng hộ là ${minAmount}`,
+                `Số xu tối thiểu để ủng hộ là ${minAmount}`,
             );
         }
 
@@ -734,7 +734,7 @@ export class WalletService implements OnModuleInit {
 
             // 5. Author transaction: surfaces the fee so the recipient sees the real number.
             const feeNote = fee > 0
-                ? ` (đã trừ ${fee} coin phí nền tảng ${feePercent}%)`
+                ? ` (đã trừ ${fee} xu phí nền tảng ${feePercent}%)`
                 : '';
             await tx.coinTransaction.create({
                 data: {
@@ -807,7 +807,7 @@ export class WalletService implements OnModuleInit {
             // rejected this already, but never let a purchase net the author 0.
             const minPrice = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Giá chương quá thấp; tối thiểu phải là ${minPrice} coin`,
+                `Giá chương quá thấp; tối thiểu phải là ${minPrice} xu`,
             );
         }
 
@@ -856,7 +856,7 @@ export class WalletService implements OnModuleInit {
             if (paidNet > 0) {
                 const authorWallet = await this.creditEarned(tx, authorId, paidNet);
                 const feeNote = paidFee > 0
-                    ? ` (đã trừ ${paidFee} coin phí nền tảng ${feePercent}%)`
+                    ? ` (đã trừ ${paidFee} xu phí nền tảng ${feePercent}%)`
                     : '';
                 await tx.coinTransaction.create({
                     data: {
@@ -1021,7 +1021,7 @@ export class WalletService implements OnModuleInit {
         if (net <= 0) {
             const minPrice = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Giá truyện quá thấp; tối thiểu phải là ${minPrice} coin`,
+                `Giá truyện quá thấp; tối thiểu phải là ${minPrice} xu`,
             );
         }
 
@@ -1063,7 +1063,7 @@ export class WalletService implements OnModuleInit {
             if (paidNet > 0) {
                 const authorWallet = await this.creditEarned(tx, authorId, paidNet);
                 const feeNote = paidFee > 0
-                    ? ` (đã trừ ${paidFee} coin phí nền tảng ${feePercent}%)`
+                    ? ` (đã trừ ${paidFee} xu phí nền tảng ${feePercent}%)`
                     : '';
                 await tx.coinTransaction.create({
                     data: {

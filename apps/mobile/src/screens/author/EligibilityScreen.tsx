@@ -49,7 +49,7 @@ export const EligibilityScreen: React.FC = () => {
                     <Text style={styles.benefitText}>Tick xanh ✓ + ưu tiên hiển thị</Text>
                 </View>
                 <Text style={styles.footnote}>
-                    Đăng truyện VIP, đặt giá coin cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
+                    Đăng truyện VIP, đặt giá xu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
                 </Text>
             </View>
 

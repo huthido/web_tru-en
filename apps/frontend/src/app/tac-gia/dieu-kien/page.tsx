@@ -56,7 +56,7 @@ export default function AuthorEligibilityPage() {
                   </li>
                 </ul>
                 <p className="mt-3 text-xs text-on-surface-variant">
-                  Đăng truyện VIP, đặt giá coin cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
+                  Đăng truyện VIP, đặt giá xu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
                 </p>
               </div>
 

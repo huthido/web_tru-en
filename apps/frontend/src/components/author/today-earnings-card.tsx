@@ -44,7 +44,7 @@ export function TodayEarningsCard() {
         </h2>
       </div>
       <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-        {total.toLocaleString()} <span className="text-base font-normal">coin</span>
+        {total.toLocaleString()} <span className="text-base font-normal">xu</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-on-surface-variant">
         <span>Ủng hộ: <b className="text-on-surface">{donationNet.toLocaleString()}</b> ({counts.donations})</span>
@@ -52,7 +52,7 @@ export function TodayEarningsCard() {
         <span>Bán truyện VIP: <b className="text-on-surface">{storyNet.toLocaleString()}</b> ({counts.storySales})</span>
       </div>
       <p className="mt-2 text-[11px] text-on-surface-variant">
-        Tính từ 0h hôm nay · số coin thực nhận (đã trừ phí nền tảng).
+        Tính từ 0h hôm nay · số xu thực nhận (đã trừ phí nền tảng).
       </p>
     </div>
   );

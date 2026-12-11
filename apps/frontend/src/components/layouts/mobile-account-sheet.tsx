@@ -15,8 +15,7 @@ import {
     Upload,
     Users,
     Package,
-    Coins,
-    Megaphone,
+        Megaphone,
     LogOut,
     Shield,
     ChevronRight,
@@ -28,6 +27,7 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { useWalletBalance } from '@/lib/api/hooks/use-wallet';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 interface MenuItem {
     href: string;
@@ -163,7 +163,7 @@ export function MobileAccountSheet({ open, onClose }: Props) {
             {isAuthenticated && (
                 <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-outline-variant/60 mb-4">
                     <span className="flex items-center gap-2 text-sm font-medium text-on-surface min-w-0">
-                        <Coins size={18} className="text-amber-500 flex-shrink-0" />
+                        <CoinIcon size={18} className="flex-shrink-0" />
                         <span className="truncate">
                             Số dư: <b>{coinBalance.toLocaleString('vi-VN')}</b> xu
                         </span>

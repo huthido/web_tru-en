@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Lock, Coins, AlertCircle, Loader2, PlusCircle } from 'lucide-react';
+import { Lock, AlertCircle, Loader2, PlusCircle } from 'lucide-react';
 import { saveTopupReturn } from '@/utils/topup-return';
 import { useAuth } from '@/lib/api/hooks/use-auth';
 import { useWalletBalance } from '@/lib/api/hooks/use-wallet';
 import { useBuyChapter } from '@/lib/api/hooks/use-chapters';
 import { useBuyStory } from '@/lib/api/hooks/use-stories';
+import { CoinIcon } from '@/components/ui/coin-icon';
 
 interface ChapterPaywallProps {
     storySlug: string;
@@ -102,9 +103,9 @@ export function ChapterPaywall({
                 </p>
 
                 <div className="inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-4 py-2 mb-5 shadow-sm">
-                    <Coins className="h-5 w-5 text-amber-500" />
+                    <CoinIcon className="h-5 w-5" />
                     <span className="font-bold text-on-surface">
-                        {price.toLocaleString('vi-VN')} coin
+                        {price.toLocaleString('vi-VN')} xu
                     </span>
                 </div>
 
@@ -117,7 +118,7 @@ export function ChapterPaywall({
                             Đăng nhập để mở khóa
                         </Link>
                         <p className="mt-3 text-xs text-on-surface-variant">
-                            Bạn cần đăng nhập và có đủ coin để mở khóa.
+                            Bạn cần đăng nhập và có đủ xu để mở khóa.
                         </p>
                     </div>
                 ) : (
@@ -125,7 +126,7 @@ export function ChapterPaywall({
                         <p className="text-sm text-on-surface-variant mb-3">
                             Số dư của bạn:{' '}
                             <span className="font-semibold text-on-surface">
-                                {balance.toLocaleString('vi-VN')} coin
+                                {balance.toLocaleString('vi-VN')} xu
                             </span>
                             {bonus > 0 && (
                                 <span className="block text-xs mt-0.5">
@@ -139,7 +140,7 @@ export function ChapterPaywall({
                                 <AlertCircle size={18} />
                                 <span className="text-sm font-medium">
                                     Số dư không đủ. Bạn cần thêm{' '}
-                                    {(price - balance).toLocaleString('vi-VN')} coin.
+                                    {(price - balance).toLocaleString('vi-VN')} xu.
                                 </span>
                             </div>
                         )}
@@ -179,7 +180,7 @@ export function ChapterPaywall({
                             ) : (
                                 <>
                                     <Lock size={18} />
-                                    {unlockLabel} {price.toLocaleString('vi-VN')} coin
+                                    {unlockLabel} {price.toLocaleString('vi-VN')} xu
                                 </>
                             )}
                         </button>

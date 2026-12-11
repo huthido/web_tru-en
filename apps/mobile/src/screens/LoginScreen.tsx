@@ -117,7 +117,7 @@ export const LoginScreen: React.FC = () => {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
-                <Image source={require('../../assets/icon.png')} style={styles.logo} resizeMode="contain" />
+                <Image source={require('../../assets/logo-heart.png')} style={styles.logo} tintColor={colors.onSurface} resizeMode="contain" />
 
                 <Text style={styles.title}>Đăng nhập</Text>
 
@@ -256,7 +256,7 @@ const makeStyles = (colors: ThemeColors) =>
     StyleSheet.create({
         container: { flex: 1, backgroundColor: colors.surfaceContainerLow },
         inner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.lg },
-        logo: { width: 72, height: 72, alignSelf: 'center', borderRadius: 16 },
+        logo: { width: 64, height: 64, alignSelf: 'center' },
         title: { ...typography.headlineMd, color: colors.onSurface },
         socialButton: {
             height: 48,

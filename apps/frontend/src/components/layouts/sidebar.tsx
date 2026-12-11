@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect as useClientEffect, useRef, useCallback, useState } from 'react';
 import { useAuth } from '@/lib/api/hooks/use-auth';
 import { useSettings } from '@/lib/api/hooks/use-settings';
-import { Home, BookOpen, Camera, Palette, Library, Store, Upload, LayoutDashboard, Wallet, Settings, UserCircle, HelpCircle, Plus, Bug, Megaphone, Menu, Gift, Trophy, type LucideIcon } from 'lucide-react';
+import { Home, BookOpen, Camera, Palette, Library, Store, Upload, LayoutDashboard, Wallet, Settings, UserCircle, HelpCircle, PlusCircle, Bug, Megaphone, Menu, Gift, Trophy, type LucideIcon } from 'lucide-react';
 import { SiGoogleplay } from '@/components/ui/brand-icons';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { MobileAccountSheet } from '@/components/layouts/mobile-account-sheet';
@@ -225,7 +225,7 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {/* Mobile Bottom Navigation: Trang chủ · Truyện · Mày tao · Tranh · Thêm · Bạn */}
+      {/* Mobile Bottom Navigation: Trang chủ · Truyện · Mày tao · Tranh · Đăng · Bạn */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface-container/80 backdrop-blur-xl border-t border-outline-variant/40 z-50 safe-area-inset-bottom">
         <div className="flex items-stretch justify-around h-16 px-1 py-1 relative">
           {mobileMain.map((l) => {
@@ -239,15 +239,15 @@ export function Sidebar() {
             );
           })}
 
-          {/* Thêm — mở sheet Sáng tác (đăng truyện / thêm chương / quản lý) */}
+          {/* Đăng — mở sheet Sáng tác (đăng truyện / thêm chương / quản lý) */}
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            aria-label="Thêm: đăng truyện, thêm chương"
+            aria-label="Đăng: đăng truyện, thêm chương"
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 rounded-lg transition-all duration-300 ${createOpen ? 'bg-primary/15' : 'hover:bg-surface-variant'}`}
           >
-            <Plus size={20} className={createOpen ? 'text-primary' : 'text-on-surface-variant'} />
-            <span className={`text-[10px] font-medium ${createOpen ? 'text-primary' : 'text-on-surface-variant'}`}>Thêm</span>
+            <PlusCircle size={20} className={createOpen ? 'text-primary' : 'text-on-surface-variant'} />
+            <span className={`text-[10px] font-medium ${createOpen ? 'text-primary' : 'text-on-surface-variant'}`}>Đăng</span>
           </button>
 
           {/* Bạn — avatar + mọi mục (Kênh tác giả, Kiếm tiền, Nạp/rút xu, Cài đặt, Đăng xuất…) */}
