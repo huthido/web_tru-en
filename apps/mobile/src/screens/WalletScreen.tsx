@@ -77,7 +77,7 @@ function PackageCard({
                         pressed && styles.pkgBtnPressed,
                     ]}
                 >
-                    <Text style={styles.pkgBtnText}>{busy ? 'Đang xử lý…' : 'Mua yêu'}</Text>
+                    <Text style={styles.pkgBtnText}>{busy ? 'Đang xử lý…' : 'Mua gói yêu'}</Text>
                 </Pressable>
             ) : (
                 <View style={styles.pkgBtnDisabled}>
@@ -218,7 +218,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                     Alert.alert('Thành công', 'Yêu đã được cộng vào ví.');
                 }
             } catch (e: any) {
-                Alert.alert('Mua yêu thất bại', describeError(e) || e?.message || String(e));
+                Alert.alert('Mua gói yêu thất bại', describeError(e) || e?.message || String(e));
             } finally {
                 setBuyingSku(null);
             }
@@ -332,7 +332,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
 
             {/* Coin packages */}
             <View style={styles.section}>
-                <SectionHeader title="Mua yêu" />
+                <SectionHeader title="Mua gói yêu" />
                 {Platform.OS !== 'web' ? (
                     <Pressable
                         onPress={onRestore}

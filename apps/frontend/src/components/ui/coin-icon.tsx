@@ -1,5 +1,5 @@
 /**
- * Đồng yêu YÊU: đồng yêu vàng có trái tim ở giữa — dùng cho mọi chỗ hiển thị yêu,
+ * Biểu tượng yêu YÊU: đồng vàng có trái tim ở giữa — dùng cho mọi chỗ hiển thị yêu,
  * giống CoinIcon của app. Màu cố ý giữ nguyên ở cả giao diện sáng lẫn tối.
  */
 export function CoinIcon({ size = 16, className = '' }: { size?: number; className?: string }) {

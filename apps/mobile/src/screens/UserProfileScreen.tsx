@@ -194,7 +194,7 @@ export const UserProfileScreen: React.FC = () => {
                             style={[styles.ctaBtn, styles.ctaBtnGhost]}
                         >
                             <Ionicons name="heart" size={16} color={colors.onSurface} />
-                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Ủng hộ yêu</Text>
+                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Ủng hộ</Text>
                         </Pressable>
 
                         <Pressable onPress={onShare} style={[styles.ctaBtn, styles.ctaBtnGhost]}>

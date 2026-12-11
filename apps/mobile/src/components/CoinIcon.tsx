@@ -2,12 +2,12 @@ import React from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-// Màu đồng yêu là màu nhận diện, cố ý giống nhau ở cả giao diện sáng lẫn tối.
+// Màu đồng vàng là màu nhận diện, cố ý giống nhau ở cả giao diện sáng lẫn tối.
 const FACE = '#FFC83D';
 const RIM = '#E69A00';
 const HEART = '#B45309';
 
-/** Đồng yêu YÊU: đồng yêu vàng có trái tim ở giữa. Dùng cho mọi chỗ hiển thị yêu. */
+/** Biểu tượng yêu YÊU: đồng vàng có trái tim ở giữa. Dùng cho mọi chỗ hiển thị yêu. */
 export function CoinIcon({ size = 16 }: { size?: number }) {
     return (
         <View
