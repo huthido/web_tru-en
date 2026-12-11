@@ -19,7 +19,7 @@ export class CreateStoryItemDto {
   @IsUrl()
   fileUrl?: string;
 
-  // Giá xu mỗi lần mua.
+  // Giá yêu mỗi lần mua.
   @IsInt()
   @Min(1)
   @Max(100000000)

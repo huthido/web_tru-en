@@ -73,7 +73,7 @@ export const WalletApi = {
         return unwrap<UserWallet>(res);
     },
 
-    /** Tặng xu cho tác giả (giống web: POST /wallet/donate). */
+    /** Tặng yêu cho tác giả (giống web: POST /wallet/donate). */
     async donate(data: { authorId: string; storyId?: string; amount: number; message?: string }): Promise<void> {
         await apiClient.post('/wallet/donate', data);
     },
@@ -93,7 +93,7 @@ export const WalletApi = {
         );
     },
 
-    /** Các gói xu đang bán (public — không cần auth). */
+    /** Các gói yêu đang bán (public — không cần auth). */
     async listCoinPackages(): Promise<CoinPackage[]> {
         const res = await apiClient.get('/payments/coin-packages');
         return unwrap<CoinPackage[]>(res) ?? [];

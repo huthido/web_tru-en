@@ -60,7 +60,7 @@ export function CoinPackageModal({
                 <div className="p-6">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-on-surface">
-                            {initialData ? 'Chỉnh sửa gói xu' : 'Thêm gói xu mới'}
+                            {initialData ? 'Chỉnh sửa gói yêu' : 'Thêm gói yêu mới'}
                         </h2>
                         <button
                             onClick={onClose}
@@ -90,7 +90,7 @@ export function CoinPackageModal({
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-on-surface-variant mb-1">
-                                    Số xu
+                                    Số yêu
                                 </label>
                                 <input
                                     type="number"

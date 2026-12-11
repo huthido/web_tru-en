@@ -15,7 +15,7 @@ export const useTtsSubscription = (enabled = true) =>
         staleTime: 60 * 1000,
     });
 
-/** Mua / gia hạn gói `months` tháng bằng xu; xong thì làm mới ví + trạng thái gói. */
+/** Mua / gia hạn gói `months` tháng bằng yêu; xong thì làm mới ví + trạng thái gói. */
 export const useSubscribeTts = () => {
     const queryClient = useQueryClient();
     return useMutation({

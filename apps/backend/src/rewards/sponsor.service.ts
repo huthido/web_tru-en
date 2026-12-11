@@ -7,7 +7,7 @@ import { RewardsService } from './rewards.service';
 import { vnDay } from '../common/vn-day';
 
 /**
- * Quỹ thưởng tài trợ (pha 1: admin tạo quỹ). Không đụng ví xu — phần thưởng là
+ * Quỹ thưởng tài trợ (pha 1: admin tạo quỹ). Không đụng ví yêu — phần thưởng là
  * hiện vật / tiền mặt do nhà tài trợ tự trao, hoặc mở khoá truyện miễn phí.
  */
 

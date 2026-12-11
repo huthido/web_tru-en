@@ -48,7 +48,7 @@ export interface Story {
     followCount: number;
     rating: number;
     ratingCount: number;
-    /** Tác giả opt-in nhận xu từ ads (Phase B2.1). */
+    /** Tác giả opt-in nhận yêu từ ads (Phase B2.1). */
     adRevenueEnabled?: boolean;
     country?: string | null;
     /** Phân loại độ tuổi — MATURE = nội dung người lớn (ẩn nếu chưa bật). */
@@ -200,11 +200,11 @@ export type TransactionType =
 export interface UserWallet {
     id: string;
     userId: string;
-    /** Xu mua qua VNPay/Apple IAP/Google Play — chỉ tiêu được, không rút. */
+    /** Yêu mua qua VNPay/Apple IAP/Google Play — chỉ tiêu được, không rút. */
     purchasedBalance: number;
-    /** Xu kiếm được từ bán chương/donate/hoàn — rút được, không chuyển. */
+    /** Yêu kiếm được từ bán chương/donate/hoàn — rút được, không chuyển. */
     earnedBalance: number;
-    /** Xu thưởng (điểm danh/nhiệm vụ) — chỉ mở chương/truyện VIP. */
+    /** Yêu thưởng (điểm danh/nhiệm vụ) — chỉ mở chương/truyện VIP. */
     bonusBalance?: number;
     /** @deprecated tổng = purchasedBalance + earnedBalance. */
     balance: number;

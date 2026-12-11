@@ -150,8 +150,8 @@ export class PaymentsService {
     // SUCCESS — credit wallet and mark COMPLETED in a single transaction.
     // VNPay retries IPN, so two calls can race past the COMPLETED check above.
     // The conditional updateMany (status != COMPLETED) is the atomic guard:
-    // only the request that actually flips the row (count === 1) credits xu,
-    // the loser skips crediting → không cộng xu 2 lần cho một lần nạp.
+    // only the request that actually flips the row (count === 1) credits yêu,
+    // the loser skips crediting → không cộng yêu 2 lần cho một lần nạp.
     const credited = await this.prisma.$transaction(async (tx) => {
       const flip = await tx.payment.updateMany({
         where: { id: payment.id, status: { not: PaymentStatus.COMPLETED } },
@@ -283,7 +283,7 @@ export class PaymentsService {
   }
 
   /**
-   * Tạo yêu cầu nạp xu qua chuyển khoản thủ công cho một gói. Trả về hướng dẫn
+   * Tạo yêu cầu nạp yêu qua chuyển khoản thủ công cho một gói. Trả về hướng dẫn
    * chuyển khoản (STK, số tiền, mã tham chiếu, ảnh QR). Payment ở trạng thái
    * PENDING cho tới khi admin xác nhận.
    */
@@ -359,7 +359,7 @@ export class PaymentsService {
   }
 
   /**
-   * User bấm "Tôi đã chuyển khoản". Không tự cộng xu — chỉ đánh dấu vào
+   * User bấm "Tôi đã chuyển khoản". Không tự cộng yêu — chỉ đánh dấu vào
    * providerData rồi báo cho toàn bộ admin để họ chủ động đối soát lại, phòng
    * trường hợp sót SMS/thông báo biến động số dư từ ngân hàng.
    *
@@ -375,7 +375,7 @@ export class PaymentsService {
       throw new BadRequestException('Giao dịch này không phải chuyển khoản thủ công');
     }
     if (payment.status === PaymentStatus.COMPLETED) {
-      throw new BadRequestException('Giao dịch đã được xác nhận, xu đã vào ví của bạn.');
+      throw new BadRequestException('Giao dịch đã được xác nhận, yêu đã vào ví của bạn.');
     }
     if (payment.status !== PaymentStatus.PENDING) {
       throw new BadRequestException(`Giao dịch không còn chờ xử lý (hiện: ${payment.status})`);
@@ -471,7 +471,7 @@ export class PaymentsService {
   /**
    * Admin "kích hoạt bằng tay" một yêu cầu chuyển khoản: credit ví (purchased)
    * + đánh dấu COMPLETED + ghi CoinTransaction + báo user. Idempotent: nếu đã
-   * COMPLETED thì trả về nguyên trạng, không cộng xu lần hai.
+   * COMPLETED thì trả về nguyên trạng, không cộng yêu lần hai.
    */
   async confirmManualPayment(adminId: string, paymentId: string) {
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
@@ -480,7 +480,7 @@ export class PaymentsService {
       throw new BadRequestException('Giao dịch này không phải chuyển khoản thủ công');
     }
     if (payment.status === PaymentStatus.COMPLETED) {
-      return payment; // idempotent — tránh cộng xu hai lần khi bấm trùng
+      return payment; // idempotent — tránh cộng yêu hai lần khi bấm trùng
     }
     if (payment.status !== PaymentStatus.PENDING) {
       throw new BadRequestException(`Chỉ xác nhận được giao dịch đang chờ (hiện: ${payment.status})`);
@@ -495,7 +495,7 @@ export class PaymentsService {
     const updated = await this.prisma.$transaction(async (tx) => {
       // updateMany có điều kiện PENDING là chốt atomic: nếu admin bấm trùng /
       // hai request chạy song song, chỉ request thắng race (count === 1) mới
-      // credit ví — không cộng xu hai lần.
+      // credit ví — không cộng yêu hai lần.
       const flip = await tx.payment.updateMany({
         where: { id: payment.id, status: PaymentStatus.PENDING },
         data: {
@@ -522,7 +522,7 @@ export class PaymentsService {
           walletId: wallet.id,
           amount: payment.coinAmount,
           type: TransactionType.DEPOSIT,
-          description: `Nạp xu qua chuyển khoản (mã ${payment.txnRef}) — xác nhận bởi ${adminLabel}`,
+          description: `Nạp yêu qua chuyển khoản (mã ${payment.txnRef}) — xác nhận bởi ${adminLabel}`,
           referenceId: payment.id,
         },
       });
@@ -536,8 +536,8 @@ export class PaymentsService {
 
     this.notifications
       .notifyUser(payment.userId, {
-        title: 'Nạp xu thành công',
-        content: `Yêu cầu chuyển khoản ${payment.txnRef} đã được xác nhận. ${payment.coinAmount.toLocaleString('vi-VN')} xu đã được cộng vào ví của bạn.`,
+        title: 'Nạp yêu thành công',
+        content: `Yêu cầu chuyển khoản ${payment.txnRef} đã được xác nhận. ${payment.coinAmount.toLocaleString('vi-VN')} yêu đã được cộng vào ví của bạn.`,
         type: NotificationType.COIN_DEPOSITED,
         actionUrl: '/vi-xu',
       })
@@ -580,7 +580,7 @@ export class PaymentsService {
 
     this.notifications
       .notifyUser(payment.userId, {
-        title: 'Yêu cầu nạp xu bị từ chối',
+        title: 'Yêu cầu nạp yêu bị từ chối',
         content: `Yêu cầu chuyển khoản ${payment.txnRef} đã bị từ chối.${trimmed ? ' Lý do: ' + trimmed : ''} Nếu bạn đã chuyển khoản, vui lòng liên hệ hỗ trợ.`,
         type: NotificationType.WARNING,
         actionUrl: '/vi-xu',
@@ -592,7 +592,7 @@ export class PaymentsService {
 
   /**
    * Admin thu hồi một đơn chuyển khoản ĐÃ xác nhận nhầm (thực tế không nhận
-   * được tiền). Trừ lại xu đã cộng — tối đa phần xu nạp còn lại, không bao giờ
+   * được tiền). Trừ lại yêu đã cộng — tối đa phần yêu nạp còn lại, không bao giờ
    * âm; nếu user đã tiêu hết thì nền tảng chịu phần chênh (không truy thu
    * earnedBalance của họ). Chuyển trạng thái REFUNDED + báo user.
    */
@@ -638,8 +638,8 @@ export class PaymentsService {
 
     this.notifications
       .notifyUser(payment.userId, {
-        title: 'Giao dịch nạp xu bị thu hồi',
-        content: `Giao dịch ${payment.txnRef} (${payment.coinAmount.toLocaleString('vi-VN')} xu) đã bị thu hồi do xác nhận nhầm.${trimmed ? ' Lý do: ' + trimmed : ''} Nếu bạn đã chuyển tiền thật, vui lòng liên hệ hỗ trợ.`,
+        title: 'Giao dịch nạp yêu bị thu hồi',
+        content: `Giao dịch ${payment.txnRef} (${payment.coinAmount.toLocaleString('vi-VN')} yêu) đã bị thu hồi do xác nhận nhầm.${trimmed ? ' Lý do: ' + trimmed : ''} Nếu bạn đã chuyển tiền thật, vui lòng liên hệ hỗ trợ.`,
         type: NotificationType.WARNING,
         actionUrl: '/vi-xu',
       })
@@ -687,7 +687,7 @@ export class PaymentsService {
       where: { provider: PaymentProvider.APPLE_IAP, providerTxn: opts.transactionId },
     });
     // Bản ghi FAILED không phải "đã xử lý": phải xác thực lại. Trả 200 cho nó
-    // thì app đóng giao dịch và người mua mất tiền mà không có xu.
+    // thì app đóng giao dịch và người mua mất tiền mà không có yêu.
     if (existing && existing.status !== PaymentStatus.FAILED) {
       this.logger.log(`Apple IAP replay for txn ${opts.transactionId} — returning existing payment ${existing.id} (owner ${existing.userId}, caller ${opts.userId})`);
       // Máy dùng chung: vẫn báo thành công để app đóng giao dịch, nhưng không
@@ -713,14 +713,14 @@ export class PaymentsService {
       transactionId: opts.transactionId,
       receipt: opts.receipt,
     });
-    // Chỉ tài khoản đã mua mới được nhận xu.
+    // Chỉ tài khoản đã mua mới được nhận yêu.
     if (result.valid && result.appAccountToken?.toLowerCase() !== appleAccountToken(opts.userId)) {
       const error = result.appAccountToken
         ? 'Giao dịch này được mua bằng tài khoản YÊU khác. Hãy đăng nhập tài khoản đó rồi bấm Khôi phục giao dịch.'
         : `Giao dịch không có mã tài khoản, vui lòng liên hệ hỗ trợ kèm mã giao dịch ${opts.transactionId}.`;
       result = { ...result, valid: false, error };
     }
-    // Mua sandbox không mất tiền thật, mà xu nạp donate được rồi rút ra → chỉ
+    // Mua sandbox không mất tiền thật, mà yêu nạp donate được rồi rút ra → chỉ
     // cộng cho tài khoản thử nghiệm đã khai (tester, tài khoản demo gửi Apple).
     if (result.valid && result.environment === 'Sandbox' && !this.canUseAppleSandbox(opts.userId)) {
       this.logger.warn(`Apple IAP sandbox txn ${opts.transactionId} bị từ chối cho user ${opts.userId}`);
@@ -771,7 +771,7 @@ export class PaymentsService {
       };
       let created;
       if (existing) {
-        // Điều kiện status=FAILED để hai request đồng thời không cộng xu hai lần.
+        // Điều kiện status=FAILED để hai request đồng thời không cộng yêu hai lần.
         const claimed = await tx.payment.updateMany({
           where: { id: existing.id, status: PaymentStatus.FAILED },
           data,

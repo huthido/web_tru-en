@@ -5,9 +5,9 @@ export class CreateCoinPackageDto {
     @IsString()
     name: string;
 
-    @IsNotEmpty({ message: 'Số lượng xu không được để trống' })
+    @IsNotEmpty({ message: 'Số lượng yêu không được để trống' })
     @IsNumber()
-    @Min(1, { message: 'Số lượng xu phải lớn hơn 0' })
+    @Min(1, { message: 'Số lượng yêu phải lớn hơn 0' })
     coinAmount: number;
 
     @IsNotEmpty({ message: 'Giá tiền không được để trống' })

@@ -126,7 +126,7 @@ export default function HomeClient({ initialSections }: HomeClientProps) {
         <main className="pt-4 md:pt-8 pb-12 min-h-[calc(100vh-60px)]">
           <div className="px-4 md:px-6"><AdSlot slotKey="home.top" /></div>
 
-          {/* Truyện đang chạy quảng bá (trả xu) — ẩn khi không có / tính năng tắt */}
+          {/* Truyện đang chạy quảng bá (trả yêu) — ẩn khi không có / tính năng tắt */}
           <PromotedRow />
 
           {activeSection ? (

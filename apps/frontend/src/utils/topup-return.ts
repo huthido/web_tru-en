@@ -1,5 +1,5 @@
 /**
- * Nhớ chương người đọc đang bị khoá khi họ bấm "Nạp xu", để trang kết quả
+ * Nhớ chương người đọc đang bị khoá khi họ bấm "Nạp yêu", để trang kết quả
  * thanh toán hiện nút quay lại đọc tiếp. localStorage (không phải
  * sessionStorage) vì VNPay có thể mở lại ở tab khác; hết hạn sau 1 ngày.
  */

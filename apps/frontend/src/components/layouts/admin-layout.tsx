@@ -82,7 +82,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             ),
         },
         {
-            title: 'Quản lý gói xu',
+            title: 'Quản lý gói yêu',
             href: '/quan-tri/goi-xu',
             icon: (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -103,7 +103,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             ),
         },
         {
-            title: 'Yêu cầu rút xu',
+            title: 'Yêu cầu rút yêu',
             href: '/quan-tri/rut-xu',
             icon: (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -547,7 +547,7 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                             </Text>
                             <View style={styles.pricePill}>
                                 <CoinIcon size={18} />
-                                <Text style={styles.priceText}>{lockPrice.toLocaleString('vi-VN')} xu</Text>
+                                <Text style={styles.priceText}>{lockPrice.toLocaleString('vi-VN')} yêu</Text>
                             </View>
 
                             {!user ? (
@@ -555,20 +555,20 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                                     <Pressable style={styles.unlockBtn} onPress={() => navigation.navigate('Login')}>
                                         <Text style={styles.unlockText}>Đăng nhập để mở khóa</Text>
                                     </Pressable>
-                                    <Text style={styles.paywallHint}>Bạn cần đăng nhập và có đủ xu để mở khóa.</Text>
+                                    <Text style={styles.paywallHint}>Bạn cần đăng nhập và có đủ yêu để mở khóa.</Text>
                                 </>
                             ) : (
                                 <>
                                     <Text style={styles.paywallBalance}>
                                         Số dư của bạn:{' '}
-                                        <Text style={{ fontFamily: 'Inter_700Bold' }}>{balance.toLocaleString('vi-VN')} xu</Text>
-                                        {bonus > 0 ? `\n(gồm ${bonus.toLocaleString('vi-VN')} xu thưởng — được trừ trước)` : ''}
+                                        <Text style={{ fontFamily: 'Inter_700Bold' }}>{balance.toLocaleString('vi-VN')} yêu</Text>
+                                        {bonus > 0 ? `\n(gồm ${bonus.toLocaleString('vi-VN')} yêu thưởng — được trừ trước)` : ''}
                                     </Text>
                                     {insufficient ? (
                                         <View style={styles.alertBox}>
                                             <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
                                             <Text style={styles.alertText}>
-                                                Số dư không đủ. Bạn cần thêm {(lockPrice - balance).toLocaleString('vi-VN')} xu.
+                                                Số dư không đủ. Bạn cần thêm {(lockPrice - balance).toLocaleString('vi-VN')} yêu.
                                             </Text>
                                         </View>
                                     ) : null}
@@ -582,7 +582,7 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                                         <>
                                             <Pressable style={styles.unlockBtn} onPress={() => navigation.navigate('Wallet')}>
                                                 <Ionicons name="add-circle-outline" size={18} color="#fff" />
-                                                <Text style={styles.unlockText}>Nạp xu để mở khóa</Text>
+                                                <Text style={styles.unlockText}>Nạp yêu để mở khóa</Text>
                                             </Pressable>
                                             <Text style={styles.paywallHint}>
                                                 Nạp xong bạn có thể quay lại đúng chương này để đọc tiếp.
@@ -598,7 +598,7 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                                             <Text style={styles.unlockText}>
                                                 {unlocking
                                                     ? 'Đang mở khóa...'
-                                                    : `${isStoryLock ? 'Mở khóa cả truyện' : 'Mở khóa chương'} ${lockPrice.toLocaleString('vi-VN')} xu`}
+                                                    : `${isStoryLock ? 'Mở khóa cả truyện' : 'Mở khóa chương'} ${lockPrice.toLocaleString('vi-VN')} yêu`}
                                             </Text>
                                         </Pressable>
                                     )}

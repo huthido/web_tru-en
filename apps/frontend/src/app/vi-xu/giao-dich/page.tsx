@@ -63,14 +63,14 @@ export default function TransactionsPage() {
                                         <History className="w-7 h-7 text-primary" /> Lịch sử giao dịch
                                     </h1>
                                     <p className="text-on-surface-variant text-sm mt-1">
-                                        Toàn bộ giao dịch xu trên tài khoản của bạn.
+                                        Toàn bộ giao dịch yêu trên tài khoản của bạn.
                                     </p>
                                 </div>
                                 <Link
                                     href="/vi-xu"
                                     className="text-sm text-on-surface-variant hover:text-primary"
                                 >
-                                    ← Về Ví xu
+                                    ← Về Ví yêu
                                 </Link>
                             </div>
 

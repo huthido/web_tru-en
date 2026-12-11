@@ -47,7 +47,7 @@ export function useWalletHistoryInfinite(types: TransactionType[]) {
     });
 }
 
-/** Gói xu hiếm khi đổi — cache lâu hơn. */
+/** Gói yêu hiếm khi đổi — cache lâu hơn. */
 export function useCoinPackages() {
     return useQuery({
         queryKey: walletKeys.packages,

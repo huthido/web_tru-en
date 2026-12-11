@@ -20,7 +20,7 @@ export class CoinPackageService {
             where: { id },
         });
         if (!pkg) {
-            throw new NotFoundException('Gói xu không tồn tại');
+            throw new NotFoundException('Gói yêu không tồn tại');
         }
         return pkg;
     }
@@ -46,7 +46,7 @@ export class CoinPackageService {
 
     private rethrowDuplicate(error: unknown): never {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-            throw new ConflictException('Apple Product ID đã được dùng cho gói xu khác');
+            throw new ConflictException('Apple Product ID đã được dùng cho gói yêu khác');
         }
         throw error;
     }

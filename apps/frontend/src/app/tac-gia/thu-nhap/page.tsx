@@ -15,7 +15,7 @@ import { Wallet, ArrowUpRight, LayoutDashboard, Sparkles, ArrowRight } from 'luc
 
 /**
  * Trung tâm Kiếm tiền — gom toàn bộ thu nhập của tác giả vào một nơi
- * (theo mockup Stitch `mangahub_trung_t_m_ki_m_ti_n`): số dư ví + rút xu
+ * (theo mockup Stitch `mangahub_trung_t_m_ki_m_ti_n`): số dư ví + rút yêu
  * + các thẻ doanh thu (hôm nay, donate, bán chương, bán truyện VIP).
  */
 export default function AuthorEarningsPage() {
@@ -48,7 +48,7 @@ export default function AuthorEarningsPage() {
                   Trung tâm Kiếm tiền
                 </h1>
                 <p className="text-on-surface-variant mt-1">
-                  Quản lý thu nhập và rút xu từ sáng tác của bạn.
+                  Quản lý thu nhập và rút yêu từ sáng tác của bạn.
                 </p>
               </div>
 
@@ -64,7 +64,7 @@ export default function AuthorEarningsPage() {
                         Mở khoá thêm tính năng nâng cao
                       </h3>
                       <p className="text-sm text-on-surface-variant mt-1">
-                        Nhận xu từ quảng cáo, bán chương trả phí, truyện VIP, và gắn tick xanh ✓.
+                        Nhận yêu từ quảng cáo, bán chương trả phí, truyện VIP, và gắn tick xanh ✓.
                       </p>
                     </div>
                   </div>
@@ -78,33 +78,33 @@ export default function AuthorEarningsPage() {
                 </div>
               )}
 
-              {/* Ví số dư + nút rút xu */}
+              {/* Ví số dư + nút rút yêu */}
               <div className="bg-surface-container rounded-xl p-6 md:p-8 mb-6 shadow-sm border border-outline-variant">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-on-surface-variant mb-1.5">
                       <Wallet className="w-5 h-5 flex-shrink-0" />
-                      <span className="text-sm font-medium">Xu đã kiếm — có thể rút</span>
+                      <span className="text-sm font-medium">Yêu đã kiếm — có thể rút</span>
                     </div>
                     {walletLoading ? (
                       <div className="h-11 w-44 bg-surface-variant rounded animate-pulse" />
                     ) : (
                       <p className="font-display text-4xl font-extrabold text-primary">
                         {earned.toLocaleString('vi-VN')}{' '}
-                        <span className="text-lg font-bold text-on-surface-variant">xu</span>
+                        <span className="text-lg font-bold text-on-surface-variant">yêu</span>
                       </p>
                     )}
                     <p className="text-xs text-on-surface-variant mt-1.5">
-                      Tổng số dư ví: {total.toLocaleString('vi-VN')} xu
+                      Tổng số dư ví: {total.toLocaleString('vi-VN')} yêu
                       {' · '}
-                      {purchased.toLocaleString('vi-VN')} xu đã nạp
+                      {purchased.toLocaleString('vi-VN')} yêu đã nạp
                     </p>
                   </div>
                   <Link
                     href="/tac-gia/rut-xu"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-on-primary rounded-lg font-medium transition-colors flex-shrink-0"
                   >
-                    Rút xu
+                    Rút yêu
                     <ArrowUpRight className="w-5 h-5" />
                   </Link>
                 </div>

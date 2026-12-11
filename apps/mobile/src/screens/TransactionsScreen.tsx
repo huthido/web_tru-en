@@ -21,14 +21,14 @@ type TxMetaEntry = { icon: keyof typeof Ionicons.glyphMap; tint: string; label: 
 
 /** Thứ tự + nhãn giống TYPE_META ở web (components/wallet/transaction-row.tsx). */
 export const makeTypeMeta = (colors: ThemeColors): Record<string, TxMetaEntry> => ({
-    DEPOSIT: { icon: 'arrow-down-circle', tint: '#059669', label: 'Nạp xu' },
-    WITHDRAWAL: { icon: 'arrow-up-circle', tint: '#ea580c', label: 'Rút xu' },
+    DEPOSIT: { icon: 'arrow-down-circle', tint: '#059669', label: 'Nạp yêu' },
+    WITHDRAWAL: { icon: 'arrow-up-circle', tint: '#ea580c', label: 'Rút yêu' },
     PURCHASE_CHAPTER: { icon: 'book', tint: '#2563eb', label: 'Mua chương' },
     PURCHASE_STORY: { icon: 'library', tint: '#7c3aed', label: 'Mua truyện' },
     DONATE_AUTHOR: { icon: 'heart', tint: '#e11d48', label: 'Ủng hộ tác giả' },
-    TRANSFER: { icon: 'paper-plane', tint: '#0284c7', label: 'Chuyển xu' },
+    TRANSFER: { icon: 'paper-plane', tint: '#0284c7', label: 'Chuyển yêu' },
     BONUS: { icon: 'gift', tint: '#d97706', label: 'Quà tặng' },
-    REFUND: { icon: 'arrow-undo', tint: '#0d9488', label: 'Hoàn xu' },
+    REFUND: { icon: 'arrow-undo', tint: '#0d9488', label: 'Hoàn yêu' },
     ADMIN_ADJUST: { icon: 'settings', tint: colors.onSurfaceVariant, label: 'Điều chỉnh' },
     TTS_GENERATION: { icon: 'sparkles', tint: '#c026d3', label: 'Tạo giọng đọc AI' },
     TTS_SUBSCRIPTION: { icon: 'sparkles', tint: '#c026d3', label: 'Gói giọng đọc AI' },
@@ -69,7 +69,7 @@ function formatTime(iso: string): string {
     return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-/** Hàng giao dịch — bố cục như TransactionRow ở web: nhãn, mô tả, giờ, số xu. */
+/** Hàng giao dịch — bố cục như TransactionRow ở web: nhãn, mô tả, giờ, số yêu. */
 export function TransactionRow({ tx, last }: { tx: CoinTransaction; last?: boolean }) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -96,7 +96,7 @@ export function TransactionRow({ tx, last }: { tx: CoinTransaction; last?: boole
             </View>
             <Text style={[styles.txAmount, { color: positive ? '#059669' : '#e11d48' }]}>
                 {positive ? '+' : ''}
-                {formatNumber(tx.amount)} xu
+                {formatNumber(tx.amount)} yêu
             </Text>
         </View>
     );
@@ -142,7 +142,7 @@ export const TransactionsScreen: React.FC = () => {
                     <Ionicons name="time-outline" size={26} color={colors.primary} />
                     <Text style={styles.pageTitle}>Lịch sử giao dịch</Text>
                 </View>
-                <Text style={styles.pageSub}>Toàn bộ giao dịch xu trên tài khoản của bạn.</Text>
+                <Text style={styles.pageSub}>Toàn bộ giao dịch yêu trên tài khoản của bạn.</Text>
             </View>
 
             <View style={styles.filterCard}>

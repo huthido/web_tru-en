@@ -231,7 +231,7 @@ export class RewardsService {
                 if (reward > 0) {
                     await this.wallet.creditBonus(
                         tx, userId, reward, TransactionType.CHECKIN_REWARD,
-                        `Điểm danh ngày ${streak} liên tiếp: +${reward} xu thưởng`,
+                        `Điểm danh ngày ${streak} liên tiếp: +${reward} yêu thưởng`,
                     );
                 }
                 return { streak, reward };
@@ -273,7 +273,7 @@ export class RewardsService {
                 if (mission.reward > 0) {
                     await this.wallet.creditBonus(
                         tx, userId, mission.reward, TransactionType.MISSION_REWARD,
-                        `Nhiệm vụ "${MISSION_LABELS[mission.key](mission.target)}": +${mission.reward} xu thưởng`,
+                        `Nhiệm vụ "${MISSION_LABELS[mission.key](mission.target)}": +${mission.reward} yêu thưởng`,
                     );
                 }
             });
@@ -390,13 +390,13 @@ export class RewardsService {
             if (cfg.referralRewardReferee > 0) {
                 await this.wallet.creditBonus(
                     tx, userId, cfg.referralRewardReferee, TransactionType.REFERRAL_REWARD,
-                    `Thưởng tham gia qua lời mời: +${cfg.referralRewardReferee} xu thưởng`, referrerId,
+                    `Thưởng tham gia qua lời mời: +${cfg.referralRewardReferee} yêu thưởng`, referrerId,
                 );
             }
             if (referrerGetsReward) {
                 await this.wallet.creditBonus(
                     tx, referrerId, cfg.referralRewardReferrer, TransactionType.REFERRAL_REWARD,
-                    `Mời bạn ${name} thành công: +${cfg.referralRewardReferrer} xu thưởng`, userId,
+                    `Mời bạn ${name} thành công: +${cfg.referralRewardReferrer} yêu thưởng`, userId,
                 );
             }
         });
@@ -436,7 +436,7 @@ export class RewardsService {
                 await tx.giftCodeRedemption.create({ data: { giftCodeId: gift.id, userId, reward: gift.reward } });
                 await this.wallet.creditBonus(
                     tx, userId, gift.reward, TransactionType.GIFTCODE_REWARD,
-                    `Nhập mã ${gift.code}: +${gift.reward} xu thưởng`, gift.id,
+                    `Nhập mã ${gift.code}: +${gift.reward} yêu thưởng`, gift.id,
                 );
             });
         } catch (e) {

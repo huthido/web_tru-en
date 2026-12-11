@@ -7,7 +7,7 @@ export interface WalletBalance {
     purchasedBalance: number;
     /** Received from chapter/story sales, donations — withdrawable, NOT transferable. */
     earnedBalance: number;
-    /** Xu thưởng (điểm danh, nhiệm vụ, mời bạn, giftcode) — chỉ mua chương /
+    /** Yêu thưởng (điểm danh, nhiệm vụ, mời bạn, giftcode) — chỉ mua chương /
      *  truyện VIP; không chuyển, donate hay rút. Không nằm trong `balance`. */
     bonusBalance?: number;
     /** @deprecated Denormalized total = purchasedBalance + earnedBalance. */
@@ -82,7 +82,7 @@ export interface AdminWalletInfo {
     user: { id: string; username: string; displayName: string | null; email: string };
     purchasedBalance: number;
     earnedBalance: number;
-    /** Xu thưởng — chỉ mua chương/truyện VIP, không rút/chuyển được. */
+    /** Yêu thưởng — chỉ mua chương/truyện VIP, không rút/chuyển được. */
     bonusBalance?: number;
     /** @deprecated Denormalized total = purchasedBalance + earnedBalance. */
     balance: number;

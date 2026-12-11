@@ -16,7 +16,7 @@
  *
  * Script CHỈ đổi `story.authorName` — trường hiển thị trên trang truyện và
  * trong JSON-LD. Nó KHÔNG chuyển quyền sở hữu (`authorId`), vì quyền sở hữu
- * quyết định ai được sửa truyện và ai nhận xu; việc đó phải làm qua trang quản
+ * quyết định ai được sửa truyện và ai nhận yêu; việc đó phải làm qua trang quản
  * trị để còn xử lý cả ví và lịch sử giao dịch.
  *
  * Cách chạy (trong container backend, nhớ copy file CSV vào trước):

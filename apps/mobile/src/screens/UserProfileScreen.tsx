@@ -33,7 +33,7 @@ const TARGET_ITEM_W = 190;
 
 /**
  * Trang cá nhân /u/[username] phiên bản mobile. Header card kiểu MXH +
- * 2 CTA (Theo dõi · Donate xu) + tab Tác phẩm.
+ * 2 CTA (Theo dõi · Donate yêu) + tab Tác phẩm.
  */
 export const UserProfileScreen: React.FC = () => {
     const { colors } = useAppTheme();
@@ -194,7 +194,7 @@ export const UserProfileScreen: React.FC = () => {
                             style={[styles.ctaBtn, styles.ctaBtnGhost]}
                         >
                             <Ionicons name="heart" size={16} color={colors.onSurface} />
-                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Ủng hộ xu</Text>
+                            <Text style={[styles.ctaText, styles.ctaTextGhost]}>Ủng hộ yêu</Text>
                         </Pressable>
 
                         <Pressable onPress={onShare} style={[styles.ctaBtn, styles.ctaBtnGhost]}>

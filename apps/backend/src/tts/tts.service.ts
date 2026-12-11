@@ -20,7 +20,7 @@ import { SettingsService } from '../settings/settings.service';
 import { WalletService } from '../wallet/wallet.service';
 import { TTS_QUEUE } from '../queue/queue.module';
 
-/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` xu. */
+/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` yêu. */
 export interface TtsSubscriptionPlan {
     months: number;
     coins: number;
@@ -420,7 +420,7 @@ export class TtsService {
 
     /**
      * Mua / gia hạn gói `months` tháng theo bảng giá (gia hạn cộng dồn vào
-     * hạn còn lại). Admin không bị trừ xu (mua số tháng bất kỳ 1–36).
+     * hạn còn lại). Admin không bị trừ yêu (mua số tháng bất kỳ 1–36).
      */
     async subscribe(
         user: { id: string; role?: string },
@@ -457,7 +457,7 @@ export class TtsService {
         const sub = await this.getSubscription(user);
         if (sub.required && !sub.active) {
             const cheapest = sub.plans[0];
-            const hint = cheapest ? ` (từ ${cheapest.coins} xu/${cheapest.months} tháng)` : '';
+            const hint = cheapest ? ` (từ ${cheapest.coins} yêu/${cheapest.months} tháng)` : '';
             throw new ForbiddenException(
                 sub.expiresAt
                     ? `Gói giọng đọc AI của bạn đã hết hạn — gia hạn${hint} để tiếp tục tạo audio`
@@ -569,7 +569,7 @@ export class TtsService {
     // ApprovalsService (duyệt truyện auto-publish chương). Fire-and-forget:
     // lỗi chỉ log, không chặn luồng publish. Chỉ chạy khi admin bật
     // Settings.ttsAutoGenerateOnPublish (mặc định TẮT); env TTS_AUTO_GENERATE=0
-    // là van tắt cứng. Luồng này KHÔNG trừ xu tác giả.
+    // là van tắt cứng. Luồng này KHÔNG trừ yêu tác giả.
     // ------------------------------------------------------------------
 
     autoGenerateForChapter(chapterId: string): void {

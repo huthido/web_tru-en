@@ -11,7 +11,7 @@ import { useWalletBalance } from '@/lib/hooks/wallet';
 import { resolveImageUrl } from '@/lib/url';
 import { describeError } from '@/lib/error';
 
-/** Vật phẩm của truyện (bán bằng xu) — khớp StoryItemsSection của web. */
+/** Vật phẩm của truyện (bán bằng yêu) — khớp StoryItemsSection của web. */
 export function StoryItemsSection({
     storyId,
     onLogin,
@@ -72,7 +72,7 @@ export function StoryItemsSection({
                                     <Text numberOfLines={2} style={styles.desc}>{it.description}</Text>
                                 ) : null}
                                 <View style={styles.priceRow}>
-                                    <Text style={styles.price}>{it.price.toLocaleString('vi-VN')} xu</Text>
+                                    <Text style={styles.price}>{it.price.toLocaleString('vi-VN')} yêu</Text>
                                     {it.remaining !== null ? (
                                         <Text style={[styles.stock, soldOut && { color: colors.error }]}>
                                             {soldOut ? 'Hết hàng' : `Còn ${it.remaining}`}
@@ -143,7 +143,7 @@ function BuyItemModal({
 
     const maxQty = item.remaining !== null ? Math.max(1, Math.min(item.remaining, 999)) : 999;
     const total = item.price * qty;
-    // Web: balance ?? coins — vật phẩm không dùng xu thưởng nên chỉ cộng xu nạp + xu doanh thu.
+    // Web: balance ?? coins — vật phẩm không dùng yêu thưởng nên chỉ cộng yêu nạp + yêu doanh thu.
     const w = isAuthenticated ? wallet.data : undefined;
     const balance = w ? (w.purchasedBalance ?? 0) + (w.earnedBalance ?? 0) : null;
     const notEnough = typeof balance === 'number' && balance < total;
@@ -189,7 +189,7 @@ function BuyItemModal({
                             {item.description ? (
                                 <Text numberOfLines={2} style={styles.desc}>{item.description}</Text>
                             ) : null}
-                            <Text style={[styles.price, { marginTop: 4 }]}>{item.price.toLocaleString('vi-VN')} xu</Text>
+                            <Text style={[styles.price, { marginTop: 4 }]}>{item.price.toLocaleString('vi-VN')} yêu</Text>
                         </View>
                     </View>
                     <View style={styles.qtyRow}>
@@ -214,20 +214,20 @@ function BuyItemModal({
                     </View>
                     <View style={styles.qtyRow}>
                         <Text style={styles.qtyLabel}>Tổng</Text>
-                        <Text style={[styles.price, { fontSize: fontSize.lg }]}>{total.toLocaleString('vi-VN')} xu</Text>
+                        <Text style={[styles.price, { fontSize: fontSize.lg }]}>{total.toLocaleString('vi-VN')} yêu</Text>
                     </View>
                     {typeof balance === 'number' ? (
-                        <Text style={styles.balance}>Số dư: {balance.toLocaleString('vi-VN')} xu</Text>
+                        <Text style={styles.balance}>Số dư: {balance.toLocaleString('vi-VN')} yêu</Text>
                     ) : null}
                     {notEnough ? (
                         <Pressable style={styles.confirmBtn} onPress={() => { onClose(); onTopup(); }}>
-                            <Text style={styles.confirmText}>Không đủ xu — Nạp thêm</Text>
+                            <Text style={styles.confirmText}>Không đủ yêu — Nạp thêm</Text>
                         </Pressable>
                     ) : (
                         <Pressable style={[styles.confirmBtn, busy && { opacity: 0.5 }]} disabled={busy} onPress={confirm}>
                             {busy ? <ActivityIndicator size="small" color={colors.onPrimary} /> : null}
                             <Text style={styles.confirmText}>
-                                {isAuthenticated ? `Mua (${total.toLocaleString('vi-VN')} xu)` : 'Đăng nhập để mua'}
+                                {isAuthenticated ? `Mua (${total.toLocaleString('vi-VN')} yêu)` : 'Đăng nhập để mua'}
                             </Text>
                         </Pressable>
                     )}

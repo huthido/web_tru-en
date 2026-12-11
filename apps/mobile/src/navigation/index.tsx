@@ -178,17 +178,17 @@ export const RootNavigator: React.FC = () => {
                         <Stack.Screen
                             name="Withdrawals"
                             component={WithdrawalsScreen}
-                            options={{ title: 'Rút xu' }}
+                            options={{ title: 'Rút yêu' }}
                         />
                         <Stack.Screen
                             name="Wallet"
                             component={WalletScreen}
-                            options={{ title: 'Ví xu' }}
+                            options={{ title: 'Ví yêu' }}
                         />
                         <Stack.Screen
                             name="Rewards"
                             component={RewardsScreen}
-                            options={{ title: 'Xu thưởng' }}
+                            options={{ title: 'Yêu thưởng' }}
                         />
                         <Stack.Screen
                             name="Transactions"

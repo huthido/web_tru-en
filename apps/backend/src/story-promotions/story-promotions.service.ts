@@ -27,18 +27,18 @@ const PROMOTABLE_STORY_WHERE = {
 } as const;
 
 /**
- * Quảng bá truyện: trả xu để truyện hiện ở mục "Được quảng bá" (trang chủ +
+ * Quảng bá truyện: trả yêu để truyện hiện ở mục "Được quảng bá" (trang chủ +
  * bảng tin Nghệ thuật) trong N ngày. Tác giả tự đẩy truyện mình hoặc độc giả
  * đẩy giúp truyện mình thích đều được.
  *
  * Luật chính:
  *  - Bật/tắt + giá/ngày + số truyện chạy cùng lúc tối đa nằm ở Settings.
- *  - Chỉ nhận xu nạp/xu doanh thu (WalletService.chargeStoryPromotion) — không
- *    nhận xu thưởng.
+ *  - Chỉ nhận yêu nạp/xu doanh thu (WalletService.chargeStoryPromotion) — không
+ *    nhận yêu thưởng.
  *  - Truyện đang có đợt chạy/đã xếp lịch thì đợt mới NỐI TIẾP sau đợt cuối.
  *  - Hết chỗ (đủ storyPromotionMaxActive truyện đang chạy) thì chỉ truyện đang
  *    chạy mới gia hạn được; truyện mới phải chờ.
- *  - Không hoàn xu khi truyện bị gỡ/ẩn giữa chừng (truyện ẩn tự rớt khỏi mục).
+ *  - Không hoàn yêu khi truyện bị gỡ/ẩn giữa chừng (truyện ẩn tự rớt khỏi mục).
  */
 @Injectable()
 export class StoryPromotionsService {
@@ -177,7 +177,7 @@ export class StoryPromotionsService {
       this.notifications
         .notifyUser(story.authorId, {
           title: 'Truyện của bạn được quảng bá',
-          content: `Một độc giả vừa trả xu để quảng bá "${story.title}" trong ${days} ngày.`,
+          content: `Một độc giả vừa trả yêu để quảng bá "${story.title}" trong ${days} ngày.`,
           actionUrl: `/truyen/${story.slug}`,
         })
         .catch((e) => this.logger.warn(`notify author promoted failed: ${e?.message}`));
@@ -242,7 +242,7 @@ export class StoryPromotionsService {
     });
   }
 
-  /** Admin cấp quảng bá miễn phí (không trừ xu, không tính giới hạn chỗ). */
+  /** Admin cấp quảng bá miễn phí (không trừ yêu, không tính giới hạn chỗ). */
   async adminGrant(storyIdOrSlug: string, days: number) {
     if (!Number.isInteger(days) || days < 1 || days > PROMOTION_MAX_DAYS_PER_BUY) {
       throw new BadRequestException(`Số ngày quảng bá phải từ 1 đến ${PROMOTION_MAX_DAYS_PER_BUY}`);
@@ -258,7 +258,7 @@ export class StoryPromotionsService {
   }
 
   /**
-   * Admin gỡ một đợt: kết thúc ngay (KHÔNG hoàn xu — hoàn tay qua điều chỉnh
+   * Admin gỡ một đợt: kết thúc ngay (KHÔNG hoàn yêu — hoàn tay qua điều chỉnh
    * ví nếu cần). Giữ lại hàng để còn lịch sử, và để truyện mới đã bị gỡ đợt
    * tặng không được cron tặng lại.
    */

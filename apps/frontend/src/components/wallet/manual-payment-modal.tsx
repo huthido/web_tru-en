@@ -61,7 +61,7 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
     const handleClaim = async () => {
         try {
             await claim.mutateAsync(data.paymentId);
-            toast.success('Đã báo quản trị viên. Họ sẽ đối soát và cộng xu sớm nhất.');
+            toast.success('Đã báo quản trị viên. Họ sẽ đối soát và cộng yêu sớm nhất.');
         } catch (e: any) {
             toast.error(
                 e?.response?.data?.error ||
@@ -92,7 +92,7 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant">
                     <h2 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                        <Landmark className="w-5 h-5 text-primary" /> Chuyển khoản nạp xu
+                        <Landmark className="w-5 h-5 text-primary" /> Chuyển khoản nạp yêu
                     </h2>
                     <button
                         type="button"
@@ -108,9 +108,9 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
                     {isDone ? (
                         <div className="text-center py-6">
                             <CheckCircle2 className="w-14 h-14 mx-auto text-green-600 mb-3" />
-                            <p className="text-lg font-bold text-on-surface">Nạp xu thành công!</p>
+                            <p className="text-lg font-bold text-on-surface">Nạp yêu thành công!</p>
                             <p className="text-sm text-on-surface-variant mt-1">
-                                {data.coinAmount.toLocaleString('vi-VN')} xu đã được cộng vào ví của bạn.
+                                {data.coinAmount.toLocaleString('vi-VN')} yêu đã được cộng vào ví của bạn.
                             </p>
                             <button
                                 type="button"
@@ -141,7 +141,7 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
                             <p className="text-sm text-on-surface-variant">
                                 Quét mã QR bằng app ngân hàng, hoặc chuyển khoản theo thông tin bên dưới.
                                 Nhớ giữ <strong className="text-on-surface">đúng nội dung chuyển khoản</strong> để
-                                được cộng xu tự động sau khi quản trị viên xác nhận.
+                                được cộng yêu tự động sau khi quản trị viên xác nhận.
                             </p>
 
                             {/* Ảnh QR VietQR — dùng <img> thường để không vướng next/image domain */}
@@ -190,7 +190,7 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
                                     <p className="text-xs text-green-800 dark:text-green-300 text-center">
                                         ✓ Đã báo quản trị viên lúc{' '}
                                         {new Date(claimedAt!).toLocaleString('vi-VN')}. Họ sẽ đối soát và
-                                        cộng xu sớm nhất.
+                                        cộng yêu sớm nhất.
                                     </p>
                                 </div>
                             ) : (
@@ -225,7 +225,7 @@ export function ManualPaymentModal({ data, onClose, onCompleted }: Props) {
                             </div>
 
                             <p className="text-[11px] text-center text-on-surface-variant/70">
-                                Bạn có thể đóng cửa sổ này. Xu sẽ được cộng sau khi CK được xác nhận, và bạn sẽ
+                                Bạn có thể đóng cửa sổ này. Yêu sẽ được cộng sau khi CK được xác nhận, và bạn sẽ
                                 nhận thông báo.
                             </p>
                         </>

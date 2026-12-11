@@ -44,7 +44,7 @@ export function ChapterPaywall({
     const pending = isStory ? buyStory.isPending : buyChapter.isPending;
     // SOFT debit: chapter/story purchase consumes purchased first, then earned
     // (see WalletService.debitForContent). The UI gate is the combined total.
-    // Mua chương/truyện VIP dùng được cả xu thưởng (backend trừ xu thưởng trước).
+    // Mua chương/truyện VIP dùng được cả yêu thưởng (backend trừ yêu thưởng trước).
     const bonus = wallet?.bonusBalance ?? 0;
     const balance = (wallet?.purchasedBalance ?? 0) + (wallet?.earnedBalance ?? 0) + bonus;
     const insufficient = isAuthenticated && balance < price;
@@ -105,7 +105,7 @@ export function ChapterPaywall({
                 <div className="inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-4 py-2 mb-5 shadow-sm">
                     <CoinIcon className="h-5 w-5" />
                     <span className="font-bold text-on-surface">
-                        {price.toLocaleString('vi-VN')} xu
+                        {price.toLocaleString('vi-VN')} yêu
                     </span>
                 </div>
 
@@ -118,7 +118,7 @@ export function ChapterPaywall({
                             Đăng nhập để mở khóa
                         </Link>
                         <p className="mt-3 text-xs text-on-surface-variant">
-                            Bạn cần đăng nhập và có đủ xu để mở khóa.
+                            Bạn cần đăng nhập và có đủ yêu để mở khóa.
                         </p>
                     </div>
                 ) : (
@@ -126,11 +126,11 @@ export function ChapterPaywall({
                         <p className="text-sm text-on-surface-variant mb-3">
                             Số dư của bạn:{' '}
                             <span className="font-semibold text-on-surface">
-                                {balance.toLocaleString('vi-VN')} xu
+                                {balance.toLocaleString('vi-VN')} yêu
                             </span>
                             {bonus > 0 && (
                                 <span className="block text-xs mt-0.5">
-                                    (gồm {bonus.toLocaleString('vi-VN')} xu thưởng — được trừ trước)
+                                    (gồm {bonus.toLocaleString('vi-VN')} yêu thưởng — được trừ trước)
                                 </span>
                             )}
                         </p>
@@ -140,7 +140,7 @@ export function ChapterPaywall({
                                 <AlertCircle size={18} />
                                 <span className="text-sm font-medium">
                                     Số dư không đủ. Bạn cần thêm{' '}
-                                    {(price - balance).toLocaleString('vi-VN')} xu.
+                                    {(price - balance).toLocaleString('vi-VN')} yêu.
                                 </span>
                             </div>
                         )}
@@ -160,7 +160,7 @@ export function ChapterPaywall({
                                     className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-medium transition-colors"
                                 >
                                     <PlusCircle size={18} />
-                                    Nạp xu để mở khóa
+                                    Nạp yêu để mở khóa
                                 </Link>
                                 <p className="mt-3 text-xs text-on-surface-variant">
                                     Nạp xong bạn có thể quay lại đúng chương này để đọc tiếp.
@@ -180,7 +180,7 @@ export function ChapterPaywall({
                             ) : (
                                 <>
                                     <Lock size={18} />
-                                    {unlockLabel} {price.toLocaleString('vi-VN')} xu
+                                    {unlockLabel} {price.toLocaleString('vi-VN')} yêu
                                 </>
                             )}
                         </button>

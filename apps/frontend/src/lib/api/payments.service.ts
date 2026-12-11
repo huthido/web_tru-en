@@ -1,7 +1,7 @@
 import { apiClient } from './client';
 import { CoinPackage } from '@/types/coin-package';
 
-/** Trạng thái một giao dịch nạp xu. */
+/** Trạng thái một giao dịch nạp yêu. */
 export type PaymentStatus =
     | 'PENDING'
     | 'COMPLETED'
@@ -9,14 +9,14 @@ export type PaymentStatus =
     | 'CANCELLED'
     | 'REFUNDED';
 
-/** Kết quả khi khởi tạo một giao dịch nạp xu — dùng để redirect sang VNPay. */
+/** Kết quả khi khởi tạo một giao dịch nạp yêu — dùng để redirect sang VNPay. */
 export interface CreatePaymentResult {
     paymentId: string;
     txnRef: string;
     payUrl: string;
 }
 
-/** Một dòng lịch sử giao dịch nạp xu của người dùng. */
+/** Một dòng lịch sử giao dịch nạp yêu của người dùng. */
 export interface MyPayment {
     id: string;
     provider: string;
@@ -70,7 +70,7 @@ export interface AdminManualPayment {
 const unwrap = <T>(raw: any): T => (raw && raw.data !== undefined ? raw.data : raw);
 
 export const PaymentsService = {
-    /** Danh sách gói xu đang bán (chỉ gói isActive, rẻ → đắt). */
+    /** Danh sách gói yêu đang bán (chỉ gói isActive, rẻ → đắt). */
     listCoinPackages: async (): Promise<CoinPackage[]> => {
         const response = await apiClient.get<CoinPackage[]>('/payments/coin-packages');
         const data = unwrap<CoinPackage[]>(response.data);
@@ -78,7 +78,7 @@ export const PaymentsService = {
     },
 
     /**
-     * Khởi tạo giao dịch nạp xu cho một gói. Trả về payUrl để chuyển hướng
+     * Khởi tạo giao dịch nạp yêu cho một gói. Trả về payUrl để chuyển hướng
      * người dùng sang cổng thanh toán (mặc định VNPay).
      */
     createCoinPackagePayment: async (
@@ -92,7 +92,7 @@ export const PaymentsService = {
         return unwrap<CreatePaymentResult>(response.data);
     },
 
-    /** Lịch sử giao dịch nạp xu của người dùng hiện tại. */
+    /** Lịch sử giao dịch nạp yêu của người dùng hiện tại. */
     listMyPayments: async (): Promise<MyPayment[]> => {
         const response = await apiClient.get<MyPayment[]>('/payments/me');
         const data = unwrap<MyPayment[]>(response.data);
@@ -100,7 +100,7 @@ export const PaymentsService = {
     },
 
     /**
-     * Tạo yêu cầu nạp xu qua chuyển khoản thủ công. Trả về hướng dẫn CK + ảnh
+     * Tạo yêu cầu nạp yêu qua chuyển khoản thủ công. Trả về hướng dẫn CK + ảnh
      * QR VietQR + mã tham chiếu. Giao dịch chờ admin xác nhận.
      */
     createManualPayment: async (packageId: string): Promise<ManualPaymentInstructions> => {
@@ -118,7 +118,7 @@ export const PaymentsService = {
     },
 
     /**
-     * Báo "tôi đã chuyển khoản" — không cộng xu, chỉ đánh dấu để admin đối
+     * Báo "tôi đã chuyển khoản" — không cộng yêu, chỉ đánh dấu để admin đối
      * soát lại khi họ sót thông báo biến động số dư.
      */
     claimManualPaid: async (paymentId: string): Promise<MyPayment> => {
@@ -150,8 +150,8 @@ export const PaymentsService = {
 
     /**
      * Xử lý một yêu cầu chuyển khoản thủ công (admin).
-     * CONFIRM = cộng xu · REJECT = huỷ đơn đang chờ · REVERT = thu hồi đơn đã
-     * xác nhận nhầm (trừ lại xu).
+     * CONFIRM = cộng yêu · REJECT = huỷ đơn đang chờ · REVERT = thu hồi đơn đã
+     * xác nhận nhầm (trừ lại yêu).
      */
     adminProcessManualPayment: async (
         id: string,

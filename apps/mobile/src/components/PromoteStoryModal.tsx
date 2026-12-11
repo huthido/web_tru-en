@@ -8,7 +8,7 @@ import { describeError } from '@/lib/error';
 
 interface Props { visible: boolean; storyId?: string; onClose: () => void }
 
-/** Trả xu để truyện hiện ở mục "Được quảng bá" trên trang chủ. */
+/** Trả yêu để truyện hiện ở mục "Được quảng bá" trên trang chủ. */
 export function PromoteStoryModal({ visible, storyId, onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -64,7 +64,7 @@ export function PromoteStoryModal({ visible, storyId, onClose }: Props) {
                     ) : null}
                     {d && d.enabled && d.eligible && chosen ? (
                         <>
-                            <Text style={styles.note}>{d.pricePerDay.toLocaleString('vi-VN')} xu / ngày (trừ xu nạp hoặc xu doanh thu, không dùng xu thưởng).</Text>
+                            <Text style={styles.note}>{d.pricePerDay.toLocaleString('vi-VN')} yêu / ngày (trừ yêu nạp hoặc yêu doanh thu, không dùng yêu thưởng).</Text>
                             <View style={styles.row}>
                                 {choices.map((n) => (
                                     <Pressable key={n} style={[styles.chip, n === chosen && styles.chipOn]} onPress={() => setDays(n)}>
@@ -74,7 +74,7 @@ export function PromoteStoryModal({ visible, storyId, onClose }: Props) {
                             </View>
                             <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} disabled={busy} onPress={buy}>
                                 <Text style={styles.btnText}>
-                                    {busy ? 'Đang xử lý…' : `Trả ${(chosen * d.pricePerDay).toLocaleString('vi-VN')} xu`}
+                                    {busy ? 'Đang xử lý…' : `Trả ${(chosen * d.pricePerDay).toLocaleString('vi-VN')} yêu`}
                                 </Text>
                             </Pressable>
                         </>

@@ -147,7 +147,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors flex-1 md:flex-none bg-surface-variant hover:bg-surface-container-high text-on-surface"
                           >
                             <HeartHandshake className="w-4 h-4" />
-                            Ủng hộ xu
+                            Ủng hộ yêu
                           </button>
                           <ShareProfileMenu
                             url={profileUrl}
@@ -215,7 +215,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                   {children}
                 </section>
 
-                {/* Ủng hộ xu modal */}
+                {/* Ủng hộ yêu modal */}
                 {donateOpen && (
                   <DonateAuthorModal
                     isOpen={donateOpen}

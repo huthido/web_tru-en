@@ -67,7 +67,7 @@ function ItemCard({ item, onBuy }: { item: StoryItemPublic; onBuy: () => void })
                     <p className="text-xs text-on-surface-variant line-clamp-2">{item.description}</p>
                 )}
                 <div className="mt-auto pt-1.5 flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-primary whitespace-nowrap">{item.price.toLocaleString('vi-VN')} xu</span>
+                    <span className="text-sm font-bold text-primary whitespace-nowrap">{item.price.toLocaleString('vi-VN')} yêu</span>
                     {item.remaining !== null && (
                         <span className={`text-xs ${soldOut ? 'text-error' : 'text-on-surface-variant'}`}>
                             {soldOut ? 'Hết hàng' : `Còn ${item.remaining}`}
@@ -141,7 +141,7 @@ function BuyModal({ storyId, item, onClose }: { storyId: string; item: StoryItem
                     <div className="min-w-0">
                         <p className="font-semibold text-on-surface">{item.name}</p>
                         {item.description && <p className="text-xs text-on-surface-variant line-clamp-2 mt-0.5">{item.description}</p>}
-                        <p className="text-sm font-bold text-primary mt-1">{item.price.toLocaleString('vi-VN')} xu</p>
+                        <p className="text-sm font-bold text-primary mt-1">{item.price.toLocaleString('vi-VN')} yêu</p>
                     </div>
                 </div>
 
@@ -156,15 +156,15 @@ function BuyModal({ storyId, item, onClose }: { storyId: string; item: StoryItem
 
                 <div className="flex items-center justify-between mb-1">
                     <span className="text-sm text-on-surface-variant">Tổng</span>
-                    <span className="text-lg font-bold text-primary">{total.toLocaleString('vi-VN')} xu</span>
+                    <span className="text-lg font-bold text-primary">{total.toLocaleString('vi-VN')} yêu</span>
                 </div>
                 {typeof balance === 'number' && (
-                    <p className="text-xs text-on-surface-variant mb-4">Số dư: {balance.toLocaleString('vi-VN')} xu</p>
+                    <p className="text-xs text-on-surface-variant mb-4">Số dư: {balance.toLocaleString('vi-VN')} yêu</p>
                 )}
 
                 {notEnough ? (
                     <button type="button" onClick={() => router.push('/vi-xu')} className="w-full px-4 py-2.5 rounded-lg font-medium bg-primary hover:bg-primary/90 text-on-primary transition-colors">
-                        Không đủ xu — Nạp thêm
+                        Không đủ yêu — Nạp thêm
                     </button>
                 ) : (
                     <button
@@ -174,7 +174,7 @@ function BuyModal({ storyId, item, onClose }: { storyId: string; item: StoryItem
                         className="w-full px-4 py-2.5 rounded-lg font-medium bg-primary hover:bg-primary/90 text-on-primary transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
                         {buyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}
-                        {user ? `Mua (${total.toLocaleString('vi-VN')} xu)` : 'Đăng nhập để mua'}
+                        {user ? `Mua (${total.toLocaleString('vi-VN')} yêu)` : 'Đăng nhập để mua'}
                     </button>
                 )}
             </div>

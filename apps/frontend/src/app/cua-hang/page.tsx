@@ -29,7 +29,7 @@ export default function ShopPage() {
 
     // Admin ẩn/hiện từng hình thức trong Cài đặt: VNPay (mặc định hiện) và
     // chuyển khoản. Bộ chọn chỉ hiện khi có cả hai; một hình thức thì dùng
-    // luôn; không có thì tạm đóng nạp xu.
+    // luôn; không có thì tạm đóng nạp yêu.
     const manualEnabled = !!settings?.manualPaymentEnabled;
     const vnpayEnabled = settings?.vnpayPaymentEnabled !== false;
     const canPay = vnpayEnabled || manualEnabled;
@@ -85,7 +85,7 @@ export default function ShopPage() {
                                             <Store className="w-7 h-7 text-primary" /> Cửa hàng
                                         </h1>
                                         <p className="text-on-surface-variant text-sm">
-                                            Chọn gói xu để nạp vào tài khoản.{' '}
+                                            Chọn gói yêu để nạp vào tài khoản.{' '}
                                             {!canPay
                                                 ? 'Hiện chưa mở hình thức thanh toán nào.'
                                                 : vnpayEnabled && manualEnabled
@@ -100,7 +100,7 @@ export default function ShopPage() {
                                         <span className="text-sm text-on-primary-container">
                                             Số dư:{' '}
                                             <span className="font-bold">
-                                                {totalBalance.toLocaleString('vi-VN')} xu
+                                                {totalBalance.toLocaleString('vi-VN')} yêu
                                             </span>
                                         </span>
                                     </div>
@@ -124,7 +124,7 @@ export default function ShopPage() {
                                             <CreditCard className="w-5 h-5 text-primary shrink-0" />
                                             <div>
                                                 <p className="text-sm font-medium text-on-surface">Cổng VNPay</p>
-                                                <p className="text-xs text-on-surface-variant">Tự động, nhận xu ngay</p>
+                                                <p className="text-xs text-on-surface-variant">Tự động, nhận yêu ngay</p>
                                             </div>
                                         </button>
                                         <button
@@ -149,19 +149,19 @@ export default function ShopPage() {
                             {/* Admin tắt mọi hình thức thanh toán */}
                             {!canPay && (
                                 <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-6 text-sm text-yellow-800 dark:text-yellow-300">
-                                    Nạp xu đang tạm đóng — hiện chưa mở hình thức thanh toán nào. Vui lòng quay lại sau.
+                                    Nạp yêu đang tạm đóng — hiện chưa mở hình thức thanh toán nào. Vui lòng quay lại sau.
                                 </div>
                             )}
 
-                            {/* Danh sách gói xu */}
+                            {/* Danh sách gói yêu */}
                             {isLoading ? (
                                 <div className="flex items-center justify-center py-20 text-on-surface-variant">
-                                    <Loader2 className="w-6 h-6 animate-spin mr-2" /> Đang tải gói xu...
+                                    <Loader2 className="w-6 h-6 animate-spin mr-2" /> Đang tải gói yêu...
                                 </div>
                             ) : !packages || packages.length === 0 ? (
                                 <div className="bg-surface-container rounded-lg p-10 text-center shadow-sm border border-outline-variant">
                                     <CoinIcon className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                                    <p className="text-on-surface-variant">Hiện chưa có gói xu nào.</p>
+                                    <p className="text-on-surface-variant">Hiện chưa có gói yêu nào.</p>
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -182,7 +182,7 @@ export default function ShopPage() {
                                                 <p className="text-2xl font-extrabold text-primary mb-1">
                                                     {pkg.coinAmount.toLocaleString('vi-VN')}{' '}
                                                     <span className="text-base font-semibold text-on-surface-variant">
-                                                        xu
+                                                        yêu
                                                     </span>
                                                 </p>
                                                 <p className="text-sm text-on-surface-variant mb-1">

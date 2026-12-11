@@ -23,7 +23,7 @@ import { useTabBarSpace } from '@/components/MainTabBar';
 const STATUS_META: Record<string, { label: string; bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
     PENDING: { label: 'Chờ duyệt', bg: 'rgba(245,158,11,0.18)', fg: '#b45309', icon: 'time-outline' },
     APPROVED: { label: 'Đã chuyển', bg: 'rgba(34,197,94,0.18)', fg: '#15803d', icon: 'checkmark-circle-outline' },
-    REJECTED: { label: 'Từ chối (đã hoàn xu)', bg: 'rgba(239,68,68,0.18)', fg: '#b91c1c', icon: 'close-circle-outline' },
+    REJECTED: { label: 'Từ chối (đã hoàn yêu)', bg: 'rgba(239,68,68,0.18)', fg: '#b91c1c', icon: 'close-circle-outline' },
 };
 
 export const WithdrawalsScreen: React.FC = () => {
@@ -48,7 +48,7 @@ export const WithdrawalsScreen: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [ok, setOk] = useState(false);
 
-    // Chỉ earnedBalance rút được (xu nạp không rút — Apple §3.1.1).
+    // Chỉ earnedBalance rút được (yêu nạp không rút — Apple §3.1.1).
     const withdrawable = balanceQ.data?.earnedBalance ?? 0;
     const purchased = balanceQ.data?.purchasedBalance ?? 0;
 
@@ -77,7 +77,7 @@ export const WithdrawalsScreen: React.FC = () => {
         setOk(false);
         const a = Math.floor(Number(amount)) || 0;
         if (a <= 0 || !bankName.trim() || !bankAccountNumber.trim() || !bankAccountName.trim()) {
-            setError('Vui lòng nhập số xu và đầy đủ thông tin ngân hàng.');
+            setError('Vui lòng nhập số yêu và đầy đủ thông tin ngân hàng.');
             return;
         }
         request.mutate();
@@ -105,21 +105,21 @@ export const WithdrawalsScreen: React.FC = () => {
                 <View style={styles.headerCard}>
                     <View style={styles.h1Row}>
                         <Ionicons name="cash-outline" size={28} color="#059669" />
-                        <Text style={styles.h1}>Rút xu</Text>
+                        <Text style={styles.h1}>Rút yêu</Text>
                     </View>
                     <Text style={styles.sub}>
                         Số dư có thể rút:{' '}
-                        <Text style={styles.subGreen}>{formatNumber(withdrawable)} xu</Text>
+                        <Text style={styles.subGreen}>{formatNumber(withdrawable)} yêu</Text>
                     </Text>
                     <Text style={styles.tiny}>
-                        Chỉ xu từ doanh thu / ủng hộ mới rút được.
-                        {purchased > 0 ? ` Xu nạp (${formatNumber(purchased)}) chỉ dùng để mua nội dung.` : ''}
+                        Chỉ yêu từ doanh thu / ủng hộ mới rút được.
+                        {purchased > 0 ? ` Yêu nạp (${formatNumber(purchased)}) chỉ dùng để mua nội dung.` : ''}
                     </Text>
                 </View>
 
                 <View style={styles.formCard}>
                     <View style={styles.field}>
-                        <Text style={styles.label}>Số xu muốn rút</Text>
+                        <Text style={styles.label}>Số yêu muốn rút</Text>
                         <TextInput
                             value={amount}
                             onChangeText={(v) => setAmount(v.replace(/[^0-9]/g, ''))}
@@ -129,7 +129,7 @@ export const WithdrawalsScreen: React.FC = () => {
                             style={[styles.input, { width: 240 }]}
                         />
                         <Text style={styles.tiny}>
-                            Xu sẽ bị tạm giữ ngay khi gửi yêu cầu; nếu admin từ chối sẽ được hoàn lại.
+                            Yêu sẽ bị tạm giữ ngay khi gửi yêu cầu; nếu admin từ chối sẽ được hoàn lại.
                         </Text>
                     </View>
                     <View style={styles.field}>
@@ -208,7 +208,7 @@ export const WithdrawalsScreen: React.FC = () => {
                                 return (
                                     <View key={w.id} style={styles.row}>
                                         <View style={{ flex: 1, minWidth: 0 }}>
-                                            <Text style={styles.rowAmount}>{formatNumber(w.amount)} xu</Text>
+                                            <Text style={styles.rowAmount}>{formatNumber(w.amount)} yêu</Text>
                                             <Text numberOfLines={1} style={styles.rowMeta}>
                                                 {[w.bankName, num, w.bankAccountName].filter(Boolean).join(' · ')}
                                             </Text>

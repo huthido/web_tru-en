@@ -24,9 +24,9 @@ const fmtDate = (iso: string) =>
     new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /**
- * Hộp thoại "Quảng bá truyện": trả xu để truyện hiện ở mục "Được quảng bá"
+ * Hộp thoại "Quảng bá truyện": trả yêu để truyện hiện ở mục "Được quảng bá"
  * (trang chủ + bảng tin Nghệ thuật) trong N ngày. Tác giả tự đẩy hoặc độc giả
- * đẩy giúp đều được. Xu thưởng không dùng được ở đây.
+ * đẩy giúp đều được. Yêu thưởng không dùng được ở đây.
  */
 export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: PromoteStoryModalProps) {
     const { isAuthenticated } = useAuth();
@@ -50,7 +50,7 @@ export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: Prom
     const presets = PRESET_DAYS.filter((d) => d <= maxDays);
     const chosen = Math.min(days, Math.max(maxDays, 1));
     const cost = (info?.pricePerDay ?? 0) * chosen;
-    // Trừ mềm như mua nội dung: xu nạp trước, hết thì xu doanh thu. KHÔNG tính xu thưởng.
+    // Trừ mềm như mua nội dung: yêu nạp trước, hết thì yêu doanh thu. KHÔNG tính yêu thưởng.
     const balance = (wallet?.purchasedBalance || 0) + (wallet?.earnedBalance || 0);
     const insufficient = isAuthenticated && cost > balance;
     // Hết chỗ chỉ chặn truyện CHƯA chạy; truyện đang chạy vẫn gia hạn được.
@@ -175,18 +175,18 @@ export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: Prom
                                     <div className="rounded-xl bg-surface-container-high px-4 py-3 space-y-1.5 text-sm">
                                         <div className="flex justify-between text-on-surface-variant">
                                             <span>Giá</span>
-                                            <span>{info.pricePerDay.toLocaleString('vi-VN')} xu / ngày</span>
+                                            <span>{info.pricePerDay.toLocaleString('vi-VN')} yêu / ngày</span>
                                         </div>
                                         <div className="flex justify-between text-on-surface font-semibold">
                                             <span>Tổng</span>
                                             <span className="inline-flex items-center gap-1">
-                                                <CoinIcon size={16} /> {cost.toLocaleString('vi-VN')} xu
+                                                <CoinIcon size={16} /> {cost.toLocaleString('vi-VN')} yêu
                                             </span>
                                         </div>
                                         {isAuthenticated && (
                                             <div className="flex justify-between text-on-surface-variant">
-                                                <span>Ví của bạn (không tính xu thưởng)</span>
-                                                <span>{balance.toLocaleString('vi-VN')} xu</span>
+                                                <span>Ví của bạn (không tính yêu thưởng)</span>
+                                                <span>{balance.toLocaleString('vi-VN')} yêu</span>
                                             </div>
                                         )}
                                     </div>
@@ -202,13 +202,13 @@ export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: Prom
                                         <div className="space-y-3">
                                             <p className="text-sm text-red-600 dark:text-red-400 flex gap-2">
                                                 <AlertCircle size={18} className="shrink-0 mt-0.5" />
-                                                Ví chưa đủ xu — thiếu {(cost - balance).toLocaleString('vi-VN')} xu.
+                                                Ví chưa đủ yêu — thiếu {(cost - balance).toLocaleString('vi-VN')} yêu.
                                             </p>
                                             <Link
                                                 href="/cua-hang"
                                                 className="block w-full text-center px-5 py-3 rounded-lg bg-primary text-on-primary font-medium"
                                             >
-                                                Nạp xu
+                                                Nạp yêu
                                             </Link>
                                         </div>
                                     ) : (
@@ -218,11 +218,11 @@ export function PromoteStoryModal({ isOpen, onClose, storyId, storyTitle }: Prom
                                             disabled={!canBuy}
                                             className="w-full px-5 py-3 rounded-lg bg-primary text-on-primary font-medium disabled:opacity-50"
                                         >
-                                            {submitting ? 'Đang xử lý…' : `Quảng bá ${chosen} ngày · ${cost.toLocaleString('vi-VN')} xu`}
+                                            {submitting ? 'Đang xử lý…' : `Quảng bá ${chosen} ngày · ${cost.toLocaleString('vi-VN')} yêu`}
                                         </button>
                                     )}
                                     <p className="text-xs text-on-surface-variant">
-                                        Xu đã trả không hoàn lại, kể cả khi truyện bị gỡ hoặc ẩn trong thời gian quảng bá.
+                                        Yêu đã trả không hoàn lại, kể cả khi truyện bị gỡ hoặc ẩn trong thời gian quảng bá.
                                     </p>
                                 </>
                             )}

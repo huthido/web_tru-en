@@ -117,7 +117,7 @@ export function DonateAuthorModal({
                             Cảm ơn bạn! 🎉
                         </h3>
                         <p className="text-on-surface-variant text-center">
-                            Đã ủng hộ <span className="font-bold text-pink-500">{amount} xu</span> cho tác giả{' '}
+                            Đã ủng hộ <span className="font-bold text-pink-500">{amount} yêu</span> cho tác giả{' '}
                             <span className="font-semibold">{authorName}</span>
                         </p>
                     </div>
@@ -173,14 +173,14 @@ export function DonateAuthorModal({
                                             <span className="text-sm text-on-surface-variant">Số dư</span>
                                         </div>
                                         <span className="text-lg font-bold text-amber-600 dark:text-amber-400">
-                                            {balance.toLocaleString('vi-VN')} xu
+                                            {balance.toLocaleString('vi-VN')} yêu
                                         </span>
                                     </div>
 
                                     {/* Preset Amounts */}
                                     <div>
                                         <label className="block text-sm font-medium text-on-surface-variant mb-2">
-                                            Chọn số xu muốn ủng hộ
+                                            Chọn số yêu muốn ủng hộ
                                         </label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {PRESET_AMOUNTS.map((val) => (
@@ -201,14 +201,14 @@ export function DonateAuthorModal({
                                     {/* Custom Amount */}
                                     <div>
                                         <label className="block text-sm font-medium text-on-surface-variant mb-2">
-                                            Hoặc nhập số xu tùy ý
+                                            Hoặc nhập số yêu tùy ý
                                         </label>
                                         <input
                                             type="text"
                                             inputMode="numeric"
                                             value={customAmount}
                                             onChange={handleCustomAmountChange}
-                                            placeholder="Nhập số xu..."
+                                            placeholder="Nhập số yêu..."
                                             className="w-full px-4 py-2.5 border border-outline-variant rounded-xl bg-surface-container text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
                                         />
                                     </div>
@@ -218,7 +218,7 @@ export function DonateAuthorModal({
                                         <div className="flex items-center gap-2 text-red-500 bg-red-50 dark:bg-red-900/20 rounded-xl px-4 py-3 border border-red-200 dark:border-red-800">
                                             <AlertCircle size={18} />
                                             <span className="text-sm font-medium">
-                                                Số dư không đủ. Bạn cần thêm {(amount - balance).toLocaleString('vi-VN')} xu.
+                                                Số dư không đủ. Bạn cần thêm {(amount - balance).toLocaleString('vi-VN')} yêu.
                                             </span>
                                         </div>
                                     )}
@@ -250,9 +250,9 @@ export function DonateAuthorModal({
                                                 Đang xử lý...
                                             </span>
                                         ) : amount > 0 ? (
-                                            `Ủng hộ ${amount.toLocaleString('vi-VN')} xu 💖`
+                                            `Ủng hộ ${amount.toLocaleString('vi-VN')} yêu 💖`
                                         ) : (
-                                            'Chọn số xu để ủng hộ'
+                                            'Chọn số yêu để ủng hộ'
                                         )}
                                     </button>
                                 </>
@@ -295,7 +295,7 @@ export function DonateAuthorModal({
                                             Lịch sử ủng hộ
                                         </h4>
                                         <span className="text-xs text-on-surface-variant">
-                                            {donationStats.donationCount} lượt · {donationStats.totalCoins.toLocaleString('vi-VN')} xu
+                                            {donationStats.donationCount} lượt · {donationStats.totalCoins.toLocaleString('vi-VN')} yêu
                                         </span>
                                     </div>
                                     <div className="space-y-2 max-h-40 overflow-y-auto">

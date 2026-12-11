@@ -66,7 +66,7 @@ export const SettingsScreen: React.FC = () => {
                 {
                     icon: 'wallet-outline',
                     label: 'Lịch sử giao dịch',
-                    sub: 'Nạp / rút / mua chương / nhận xu',
+                    sub: 'Nạp / rút / mua chương / nhận yêu',
                     onPress: () => nav.navigate('Transactions'),
                 },
             ],

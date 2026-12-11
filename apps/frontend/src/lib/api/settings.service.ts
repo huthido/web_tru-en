@@ -1,7 +1,7 @@
 import { apiClient } from './client';
 import { ApiResponse } from './client';
 
-/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` xu. */
+/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` yêu. */
 export interface TtsSubscriptionPlan {
     months: number;
     coins: number;

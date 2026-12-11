@@ -27,7 +27,7 @@ export default function AdminWithdrawalsPage() {
     const act = async (id: string, action: 'APPROVE' | 'REJECT') => {
         let note: string | undefined;
         if (action === 'REJECT') {
-            const input = window.prompt('Lý do từ chối (sẽ hoàn xu lại cho tác giả):', '');
+            const input = window.prompt('Lý do từ chối (sẽ hoàn yêu lại cho tác giả):', '');
             if (input === null) return;
             note = input;
         } else if (!window.confirm('Xác nhận ĐÃ chuyển khoản cho yêu cầu này?')) {
@@ -46,7 +46,7 @@ export default function AdminWithdrawalsPage() {
     return (
         <>
             <div className="space-y-4">
-                <h1 className="text-2xl font-bold text-on-surface">Yêu cầu rút xu</h1>
+                <h1 className="text-2xl font-bold text-on-surface">Yêu cầu rút yêu</h1>
 
                 <div className="flex gap-2">
                     {STATUS_TABS.map((t) => (
@@ -70,7 +70,7 @@ export default function AdminWithdrawalsPage() {
                         <table className="w-full">
                             <thead className="bg-surface-container-low">
                                 <tr>
-                                    {['Tác giả', 'Số xu', 'Ngân hàng', 'Trạng thái', 'Ngày', 'Thao tác'].map((h) => (
+                                    {['Tác giả', 'Số yêu', 'Ngân hàng', 'Trạng thái', 'Ngày', 'Thao tác'].map((h) => (
                                         <th key={h} className="px-4 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">{h}</th>
                                     ))}
                                 </tr>

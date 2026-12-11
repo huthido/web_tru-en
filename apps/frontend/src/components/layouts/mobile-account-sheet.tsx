@@ -52,8 +52,8 @@ interface Props {
  * Sheet "Bạn" của bottom nav mobile — gom toàn bộ mục mà sidebar desktop có
  * (Kênh tác giả, Kiếm tiền, Cửa hàng, Cài đặt, Đăng xuất…) vào một chỗ dễ
  * thấy. Trước đây các mục này chỉ tới được qua "Chỉnh sửa hồ sơ" → /tai-khoan
- * nên người dùng mới không tìm ra. Thẻ ví ở đầu sheet đặt "Nạp xu" và "Rút xu"
- * cạnh nhau — trước đây chỉ có "Nạp xu", "Rút xu" bị chôn trong Kiếm tiền.
+ * nên người dùng mới không tìm ra. Thẻ ví ở đầu sheet đặt "Nạp yêu" và "Rút yêu"
+ * cạnh nhau — trước đây chỉ có "Nạp yêu", "Rút yêu" bị chôn trong Kiếm tiền.
  */
 export function MobileAccountSheet({ open, onClose }: Props) {
     const router = useRouter();
@@ -148,7 +148,7 @@ export function MobileAccountSheet({ open, onClose }: Props) {
                 </Link>
             ) : (
                 <div className="flex flex-col gap-2 p-4 rounded-2xl bg-surface-container-high/60 mb-4">
-                    <p className="text-sm text-on-surface">Đăng nhập để đăng truyện, theo dõi tác giả và kiếm xu.</p>
+                    <p className="text-sm text-on-surface">Đăng nhập để đăng truyện, theo dõi tác giả và kiếm yêu.</p>
                     <div className="flex gap-2">
                         <Link href="/dang-nhap" onClick={onClose} className="flex-1 text-center px-4 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
                             Đăng nhập
@@ -165,7 +165,7 @@ export function MobileAccountSheet({ open, onClose }: Props) {
                     <span className="flex items-center gap-2 text-sm font-medium text-on-surface min-w-0">
                         <CoinIcon size={18} className="flex-shrink-0" />
                         <span className="truncate">
-                            Số dư: <b>{coinBalance.toLocaleString('vi-VN')}</b> xu
+                            Số dư: <b>{coinBalance.toLocaleString('vi-VN')}</b> yêu
                         </span>
                     </span>
                     <span className="flex items-center gap-1.5 flex-shrink-0">
@@ -174,14 +174,14 @@ export function MobileAccountSheet({ open, onClose }: Props) {
                             onClick={onClose}
                             className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 active:scale-95 transition-all"
                         >
-                            Nạp xu
+                            Nạp yêu
                         </Link>
                         <Link
                             href="/tac-gia/rut-xu"
                             onClick={onClose}
                             className="px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface text-xs font-semibold hover:bg-surface-variant active:scale-95 transition-all"
                         >
-                            Rút xu
+                            Rút yêu
                         </Link>
                     </span>
                 </div>

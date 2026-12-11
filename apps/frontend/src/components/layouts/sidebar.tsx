@@ -250,11 +250,11 @@ export function Sidebar() {
             <span className={`text-[10px] font-medium ${createOpen ? 'text-primary' : 'text-on-surface-variant'}`}>Đăng</span>
           </button>
 
-          {/* Bạn — avatar + mọi mục (Kênh tác giả, Kiếm tiền, Nạp/rút xu, Cài đặt, Đăng xuất…) */}
+          {/* Bạn — avatar + mọi mục (Kênh tác giả, Kiếm tiền, Nạp/rút yêu, Cài đặt, Đăng xuất…) */}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
-            aria-label="Bạn: tài khoản, ví xu, cài đặt"
+            aria-label="Bạn: tài khoản, ví yêu, cài đặt"
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 rounded-lg transition-all duration-300 ${menuOpen ? 'bg-primary/15' : 'hover:bg-surface-variant'}`}
           >
             {user?.avatar ? (

@@ -16,7 +16,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole, PaymentStatus } from '@prisma/client';
 
 /**
- * Admin duyệt các yêu cầu nạp xu qua chuyển khoản thủ công. Mirror pattern của
+ * Admin duyệt các yêu cầu nạp yêu qua chuyển khoản thủ công. Mirror pattern của
  * AdminWithdrawalController: liệt kê + xử lý APPROVE/REJECT.
  */
 @Controller('admin/payments')
@@ -43,8 +43,8 @@ export class AdminPaymentsController {
   /**
    * PATCH /api/admin/payments/manual/:id
    * body: { action: 'CONFIRM' | 'REJECT' | 'REVERT', note?: string }
-   * CONFIRM = kích hoạt bằng tay (cộng xu). REJECT = huỷ yêu cầu đang chờ.
-   * REVERT  = thu hồi đơn ĐÃ xác nhận nhầm (trừ lại xu, chuyển REFUNDED).
+   * CONFIRM = kích hoạt bằng tay (cộng yêu). REJECT = huỷ yêu cầu đang chờ.
+   * REVERT  = thu hồi đơn ĐÃ xác nhận nhầm (trừ lại yêu, chuyển REFUNDED).
    */
   @Patch('manual/:id')
   async process(

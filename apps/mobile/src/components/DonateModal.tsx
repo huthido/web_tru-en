@@ -30,7 +30,7 @@ interface Props {
     storyTitle?: string;
 }
 
-/** Tặng xu cho tác giả — giống hộp "Ủng hộ" trên web. */
+/** Tặng yêu cho tác giả — giống hộp "Ủng hộ" trên web. */
 export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, authorName, storyId, storyTitle }) => {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -42,7 +42,7 @@ export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, autho
     const submit = async () => {
         if (!authorId || busy) return;
         if (!amount || amount < 1) {
-            Alert.alert('Số xu chưa hợp lệ', 'Hãy chọn hoặc nhập số xu muốn tặng.');
+            Alert.alert('Số yêu chưa hợp lệ', 'Hãy chọn hoặc nhập số yêu muốn tặng.');
             return;
         }
         setBusy(true);
@@ -52,7 +52,7 @@ export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, autho
             qc.invalidateQueries({ queryKey: walletKeys.history });
             setMessage('');
             onClose();
-            Alert.alert('Cảm ơn bạn!', `Đã tặng ${amount} xu cho ${authorName}.`);
+            Alert.alert('Cảm ơn bạn!', `Đã tặng ${amount} yêu cho ${authorName}.`);
         } catch (err) {
             Alert.alert('Không tặng được', describeError(err));
         } finally {
@@ -73,7 +73,7 @@ export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, autho
                         <Text style={styles.title}>Ủng hộ tác giả</Text>
                     </View>
                     <Text style={styles.sub} numberOfLines={2}>
-                        Tặng xu cho {authorName}
+                        Tặng yêu cho {authorName}
                         {storyTitle ? ` · ${storyTitle}` : ''}
                     </Text>
                     <View style={styles.grid}>
@@ -92,7 +92,7 @@ export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, autho
                         value={String(amount || '')}
                         onChangeText={(t) => setAmount(parseInt(t.replace(/\D/g, ''), 10) || 0)}
                         keyboardType="number-pad"
-                        placeholder="Số xu khác"
+                        placeholder="Số yêu khác"
                         placeholderTextColor={colors.textMuted}
                     />
                     <TextInput
@@ -112,7 +112,7 @@ export const DonateModal: React.FC<Props> = ({ visible, onClose, authorId, autho
                             {busy ? (
                                 <ActivityIndicator color={colors.onPrimary} />
                             ) : (
-                                <Text style={styles.btnPrimaryText}>Tặng {amount || 0} xu</Text>
+                                <Text style={styles.btnPrimaryText}>Tặng {amount || 0} yêu</Text>
                             )}
                         </Pressable>
                     </View>

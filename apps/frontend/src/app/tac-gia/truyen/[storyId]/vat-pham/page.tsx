@@ -76,7 +76,7 @@ function Inner() {
                             </button>
                         </div>
                         <p className="text-sm text-on-surface-variant mt-1">
-                            Người đọc mua vật phẩm bằng xu; doanh thu về ví của bạn (đã trừ phí nền tảng).
+                            Người đọc mua vật phẩm bằng yêu; doanh thu về ví của bạn (đã trừ phí nền tảng).
                         </p>
                     </div>
 
@@ -99,7 +99,7 @@ function Inner() {
                                             {it.fileUrl && <FileText className="w-4 h-4 text-on-surface-variant" aria-label="Có file" />}
                                         </div>
                                         <p className="text-sm text-on-surface-variant">
-                                            {it.price.toLocaleString('vi-VN')} xu · Đã bán {it.soldQuantity} · Thu {it.revenue.toLocaleString('vi-VN')} xu
+                                            {it.price.toLocaleString('vi-VN')} yêu · Đã bán {it.soldQuantity} · Thu {it.revenue.toLocaleString('vi-VN')} yêu
                                             {it.stock !== null && ` · Tồn kho ${it.remaining}/${it.stock}`}
                                         </p>
                                     </div>
@@ -233,7 +233,7 @@ function ItemFormModal({ storyId, item, onClose }: { storyId: string; item: Stor
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-sm font-medium text-on-surface-variant mb-2">Giá (xu) *</label>
+                            <label className="block text-sm font-medium text-on-surface-variant mb-2">Giá (yêu) *</label>
                             <input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} className={input} />
                         </div>
                         <div>

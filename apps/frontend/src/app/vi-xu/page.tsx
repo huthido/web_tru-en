@@ -29,10 +29,10 @@ export default function WalletPage() {
                             {/* Header */}
                             <div className="bg-surface-container rounded-lg p-6 md:p-8 shadow-sm border border-outline-variant">
                                 <h1 className="text-2xl md:text-3xl font-bold text-on-surface mb-1 flex items-center gap-2">
-                                    <Wallet className="w-7 h-7 text-primary" /> Ví xu
+                                    <Wallet className="w-7 h-7 text-primary" /> Ví yêu
                                 </h1>
                                 <p className="text-on-surface-variant text-sm">
-                                    Quản lý xu, theo dõi nạp/rút và lịch sử giao dịch.
+                                    Quản lý yêu, theo dõi nạp/rút và lịch sử giao dịch.
                                 </p>
                             </div>
 
@@ -52,13 +52,13 @@ export default function WalletPage() {
                                                 <p className="text-xs text-on-surface-variant">Tổng số dư</p>
                                                 <p className="text-3xl font-extrabold text-on-surface">
                                                     {total.toLocaleString('vi-VN')}{' '}
-                                                    <span className="text-base font-semibold text-on-surface-variant">xu</span>
+                                                    <span className="text-base font-semibold text-on-surface-variant">yêu</span>
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-2 gap-3 text-sm">
                                             <div className="rounded-lg bg-surface-container-high p-3">
-                                                <p className="text-xs text-on-surface-variant mb-1">Xu đã nạp</p>
+                                                <p className="text-xs text-on-surface-variant mb-1">Yêu đã nạp</p>
                                                 <p className="font-semibold text-on-surface">
                                                     {purchased.toLocaleString('vi-VN')}
                                                 </p>
@@ -67,7 +67,7 @@ export default function WalletPage() {
                                                 </p>
                                             </div>
                                             <div className="rounded-lg bg-surface-container-high p-3">
-                                                <p className="text-xs text-on-surface-variant mb-1">Xu kiếm được</p>
+                                                <p className="text-xs text-on-surface-variant mb-1">Yêu kiếm được</p>
                                                 <p className="font-semibold text-on-surface">
                                                     {earned.toLocaleString('vi-VN')}
                                                 </p>
@@ -81,7 +81,7 @@ export default function WalletPage() {
                                             className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-primary-container/60 p-3 text-sm hover:bg-primary-container transition-colors"
                                         >
                                             <span>
-                                                <span className="block text-xs text-on-primary-container/80">Xu thưởng</span>
+                                                <span className="block text-xs text-on-primary-container/80">Yêu thưởng</span>
                                                 <span className="block font-semibold text-on-primary-container">{bonus.toLocaleString('vi-VN')}</span>
                                                 <span className="block text-[11px] text-on-primary-container/70 mt-0.5">
                                                     Chỉ dùng mở khoá chương / truyện VIP — không chuyển, không rút
@@ -91,7 +91,7 @@ export default function WalletPage() {
                                         </Link>
                                         {wallet?.isLocked && (
                                             <p className="mt-3 text-sm text-rose-600 dark:text-rose-400 font-medium">
-                                                ⚠️ Ví đang bị khoá — không thể chi tiêu, rút hoặc chuyển xu.
+                                                ⚠️ Ví đang bị khoá — không thể chi tiêu, rút hoặc chuyển yêu.
                                             </p>
                                         )}
                                     </>
@@ -108,8 +108,8 @@ export default function WalletPage() {
                                         <ShoppingCart className="w-5 h-5 text-on-primary-container" />
                                     </span>
                                     <div>
-                                        <p className="font-medium text-on-surface">Nạp xu</p>
-                                        <p className="text-xs text-on-surface-variant">Mua gói xu qua VNPay</p>
+                                        <p className="font-medium text-on-surface">Nạp yêu</p>
+                                        <p className="text-xs text-on-surface-variant">Mua gói yêu qua VNPay</p>
                                     </div>
                                 </Link>
                                 <Link
@@ -120,7 +120,7 @@ export default function WalletPage() {
                                         <ArrowUpCircle className="w-5 h-5 text-orange-600 dark:text-orange-400" />
                                     </span>
                                     <div>
-                                        <p className="font-medium text-on-surface">Rút xu</p>
+                                        <p className="font-medium text-on-surface">Rút yêu</p>
                                         <p className="text-xs text-on-surface-variant">Chuyển sang tiền VND</p>
                                     </div>
                                 </Link>

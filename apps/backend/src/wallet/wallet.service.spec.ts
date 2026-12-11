@@ -348,7 +348,7 @@ describe('WalletService — adminDebitBucket', () => {
     });
 });
 
-describe('WalletService — xu thưởng (bonusBalance)', () => {
+describe('WalletService — yêu thưởng (bonusBalance)', () => {
     it('creditBonus cộng bonusBalance, KHÔNG đụng balance mirror', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
@@ -369,7 +369,7 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         await expect(svc.creditBonus(tx as any, 'u1', 1.5, 'BONUS' as any, 'x')).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it('debitForPaidContent trừ xu thưởng trước, rồi purchased, rồi earned', async () => {
+    it('debitForPaidContent trừ yêu thưởng trước, rồi purchased, rồi earned', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
             u1: makeWallet('u1', { bonusBalance: 3, purchasedBalance: 4, earnedBalance: 10 }),
@@ -380,7 +380,7 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         expect(store.u1).toMatchObject({ bonusBalance: 0, purchasedBalance: 0, earnedBalance: 8, balance: 8 });
     });
 
-    it('debitForPaidContent tính cả xu thưởng khi kiểm tra đủ tiền', async () => {
+    it('debitForPaidContent tính cả yêu thưởng khi kiểm tra đủ tiền', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
             u1: makeWallet('u1', { bonusBalance: 5, purchasedBalance: 5 }),
@@ -397,7 +397,7 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         await expect((svc as any).debitForPaidContent(tx, 'u1', 1)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('debitForContent (donate/vật phẩm) KHÔNG dùng xu thưởng', async () => {
+    it('debitForContent (donate/vật phẩm) KHÔNG dùng yêu thưởng', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
             u1: makeWallet('u1', { bonusBalance: 100, purchasedBalance: 2 }),
@@ -407,13 +407,13 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         expect(store.u1.bonusBalance).toBe(100);
     });
 
-    it('splitPaidPortion chỉ chia phần trả bằng xu thật', () => {
+    it('splitPaidPortion chỉ chia phần trả bằng yêu thật', () => {
         expect(WalletService.splitPaidPortion(100, 100, 10)).toEqual({ paidNet: 0, paidFee: 0 });
         expect(WalletService.splitPaidPortion(100, 40, 10)).toEqual({ paidNet: 54, paidFee: 6 });
         expect(WalletService.splitPaidPortion(100, 0, 10)).toEqual({ paidNet: 90, paidFee: 10 });
     });
 
-    it('payForChapter: tác giả chỉ nhận phần không phải xu thưởng', async () => {
+    it('payForChapter: tác giả chỉ nhận phần không phải yêu thưởng', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
             buyer: makeWallet('buyer', { bonusBalance: 30, purchasedBalance: 100 }),
@@ -430,7 +430,7 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
 
         await svc.payForChapter('buyer', 'author', { id: 'c1', title: 'Chương 1', price: 50 });
 
-        // 30 xu thưởng + 20 xu nạp; tác giả nhận net của 20 (phí 10% → 2) = 18.
+        // 30 yêu thưởng + 20 yêu nạp; tác giả nhận net của 20 (phí 10% → 2) = 18.
         expect(store.buyer).toMatchObject({ bonusBalance: 0, purchasedBalance: 80, balance: 80 });
         expect(store.author.earnedBalance).toBe(18);
         expect(tx.chapterPurchase.create).toHaveBeenCalledWith({
@@ -438,7 +438,7 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         });
     });
 
-    it('payForChapter trả hoàn toàn bằng xu thưởng: tác giả không nhận gì', async () => {
+    it('payForChapter trả hoàn toàn bằng yêu thưởng: tác giả không nhận gì', async () => {
         const svc = makeService();
         const store: Record<string, MockWallet> = {
             buyer: makeWallet('buyer', { bonusBalance: 50 }),
@@ -460,15 +460,15 @@ describe('WalletService — xu thưởng (bonusBalance)', () => {
         expect(tx.chapterPurchase.create).toHaveBeenCalledWith({
             data: expect.objectContaining({ bonusPaid: 50, netAmount: 0, platformFee: 0 }),
         });
-        // Chỉ ghi nhận để thống kê — KHÔNG thông báo "bạn nhận 0 xu" cho tác giả.
+        // Chỉ ghi nhận để thống kê — KHÔNG thông báo "bạn nhận 0 yêu" cho tác giả.
         expect(notify).not.toHaveBeenCalled();
     });
 
-    it('saleNoticeText: không thông báo khi tác giả không nhận xu', () => {
+    it('saleNoticeText: không thông báo khi tác giả không nhận yêu', () => {
         expect(WalletService.saleNoticeText('Chương "A"', 18, 0))
-            .toBe('Chương "A" vừa được mua — bạn nhận 18 xu.');
+            .toBe('Chương "A" vừa được mua — bạn nhận 18 yêu.');
         expect(WalletService.saleNoticeText('Chương "A"', 18, 30))
-            .toBe('Chương "A" vừa được mua — bạn nhận 18 xu (người đọc trả 30 xu bằng xu thưởng, phần đó không tính doanh thu).');
+            .toBe('Chương "A" vừa được mua — bạn nhận 18 yêu (người đọc trả 30 yêu bằng yêu thưởng, phần đó không tính doanh thu).');
         expect(WalletService.saleNoticeText('Chương "A"', 0, 50)).toBeNull();
     });
 });

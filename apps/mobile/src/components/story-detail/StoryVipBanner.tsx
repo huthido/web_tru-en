@@ -63,7 +63,7 @@ export function StoryVipBanner({ slug, onLogin, onTopup }: { slug: string; onLog
                         <View style={styles.row}>
                             <View style={styles.pricePill}>
                                 <CoinIcon size={16} />
-                                <Text style={styles.price}>{price.toLocaleString('vi-VN')} xu</Text>
+                                <Text style={styles.price}>{price.toLocaleString('vi-VN')} yêu</Text>
                             </View>
                             {!isAuthenticated ? (
                                 <Pressable style={styles.buyBtn} onPress={onLogin}>
@@ -84,14 +84,14 @@ export function StoryVipBanner({ slug, onLogin, onTopup }: { slug: string; onLog
                                 </Pressable>
                             )}
                             {isAuthenticated ? (
-                                <Text style={styles.balance}>Số dư: {balance.toLocaleString('vi-VN')} xu</Text>
+                                <Text style={styles.balance}>Số dư: {balance.toLocaleString('vi-VN')} yêu</Text>
                             ) : null}
                         </View>
                         {insufficient ? (
                             <Pressable onPress={onTopup} style={styles.errRow}>
                                 <Ionicons name="alert-circle-outline" size={15} color={colors.danger} />
                                 <Text style={styles.err}>
-                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} xu.
+                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} yêu.
                                 </Text>
                             </Pressable>
                         ) : null}

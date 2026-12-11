@@ -24,7 +24,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
     const price = access.price;
     const owned = access.purchased || access.privileged;
     // SOFT debit (see WalletService.debitForContent) — gate on combined total.
-    // Mua truyện VIP dùng được cả xu thưởng (backend trừ xu thưởng trước).
+    // Mua truyện VIP dùng được cả yêu thưởng (backend trừ yêu thưởng trước).
     const balance = (wallet?.purchasedBalance ?? 0) + (wallet?.earnedBalance ?? 0) + (wallet?.bonusBalance ?? 0);
     const insufficient = isAuthenticated && !owned && balance < price;
     const loginHref = `/dang-nhap?redirect=${encodeURIComponent(`/truyen/${slug}`)}`;
@@ -60,7 +60,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-3 py-1.5 text-sm font-bold text-on-surface shadow-sm">
                                     <CoinIcon className="h-4 w-4" />
-                                    {price.toLocaleString('vi-VN')} xu
+                                    {price.toLocaleString('vi-VN')} yêu
                                 </span>
 
                                 {!isAuthenticated ? (
@@ -90,7 +90,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
 
                                 {isAuthenticated && (
                                     <span className="text-xs text-on-surface-variant">
-                                        Số dư: {balance.toLocaleString('vi-VN')} xu
+                                        Số dư: {balance.toLocaleString('vi-VN')} yêu
                                     </span>
                                 )}
                             </div>
@@ -98,7 +98,7 @@ export function StoryVipBanner({ slug }: { slug: string }) {
                             {insufficient && (
                                 <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-red-600 dark:text-red-400">
                                     <AlertCircle size={15} />
-                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} xu.
+                                    Số dư không đủ, cần thêm {(price - balance).toLocaleString('vi-VN')} yêu.
                                 </p>
                             )}
                             {error && (

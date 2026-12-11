@@ -16,10 +16,10 @@ export const useCreateCoinPackage = () => {
         mutationFn: (data: CreateCoinPackageDto) => CoinPackagesService.create(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['coin-packages'] });
-            toast.success('Tạo gói xu thành công');
+            toast.success('Tạo gói yêu thành công');
         },
         onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi tạo gói xu');
+            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi tạo gói yêu');
         },
     });
 };
@@ -31,10 +31,10 @@ export const useUpdateCoinPackage = () => {
             CoinPackagesService.update(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['coin-packages'] });
-            toast.success('Cập nhật gói xu thành công');
+            toast.success('Cập nhật gói yêu thành công');
         },
         onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật gói xu');
+            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật gói yêu');
         },
     });
 };
@@ -45,10 +45,10 @@ export const useDeleteCoinPackage = () => {
         mutationFn: (id: string) => CoinPackagesService.remove(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['coin-packages'] });
-            toast.success('Xóa gói xu thành công');
+            toast.success('Xóa gói yêu thành công');
         },
         onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi xóa gói xu');
+            toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi xóa gói yêu');
         },
     });
 };

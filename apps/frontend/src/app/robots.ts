@@ -33,7 +33,7 @@ const DISALLOW = [
   '/xem-quang-cao',
   '/bao-tri',
   '/ngoai-tuyen',
-  // Trang nạp xu bọc <ProtectedRoute>: khách chưa đăng nhập chỉ thấy màn chờ.
+  // Trang nạp yêu bọc <ProtectedRoute>: khách chưa đăng nhập chỉ thấy màn chờ.
   '/cua-hang',
   // Form đặt quảng cáo, client-only — không có nội dung để index.
   '/quang-cao',

@@ -40,7 +40,7 @@ export function MonetizationProgressBanner() {
             Mở khoá kiếm tiền từ quảng cáo
           </h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            Cần {hints.length > 0 ? hints.join(', ') : 'đủ 4 điều kiện'} để nhận xu từ quảng cáo trong truyện và gắn tick xanh ✓.
+            Cần {hints.length > 0 ? hints.join(', ') : 'đủ 4 điều kiện'} để nhận yêu từ quảng cáo trong truyện và gắn tick xanh ✓.
           </p>
         </div>
       </div>

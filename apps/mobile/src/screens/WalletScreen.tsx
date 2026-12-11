@@ -77,7 +77,7 @@ function PackageCard({
                         pressed && styles.pkgBtnPressed,
                     ]}
                 >
-                    <Text style={styles.pkgBtnText}>{busy ? 'Đang xử lý…' : 'Mua xu'}</Text>
+                    <Text style={styles.pkgBtnText}>{busy ? 'Đang xử lý…' : 'Mua yêu'}</Text>
                 </Pressable>
             ) : (
                 <View style={styles.pkgBtnDisabled}>
@@ -133,14 +133,14 @@ export const WalletScreen: React.FC = () => {
                     reasons.add(describeError(e) || e?.message || String(e));
                     continue;
                 }
-                // Server đã cộng xu; đóng giao dịch lỗi thì lần khôi phục sau đóng lại.
+                // Server đã cộng yêu; đóng giao dịch lỗi thì lần khôi phục sau đóng lại.
                 // payment === null: đã cộng cho tài khoản khác, chỉ đóng giao dịch.
                 if ((res?.data ?? res)?.payment === null) otherAccount += 1;
                 else credited += 1;
                 try {
                     await finishIap(p);
                 } catch (e) {
-                    console.warn('finishIap lỗi sau khi đã cộng xu', e);
+                    console.warn('finishIap lỗi sau khi đã cộng yêu', e);
                 }
             }
             await Promise.all([
@@ -149,21 +149,21 @@ export const WalletScreen: React.FC = () => {
             ]);
             if (failed > 0) {
                 Alert.alert(
-                    'Chưa cộng được xu',
+                    'Chưa cộng được yêu',
                     `Đã cộng ${credited}, còn ${failed} giao dịch lỗi: ${[...reasons].join('; ')}
 Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 );
             } else if (credited === 0 && otherAccount > 0) {
-                Alert.alert('Đã cộng cho tài khoản khác', 'Giao dịch này đã được cộng xu cho một tài khoản khác.');
+                Alert.alert('Đã cộng cho tài khoản khác', 'Giao dịch này đã được cộng yêu cho một tài khoản khác.');
             } else if (credited > 0) {
                 Alert.alert(
                     'Đã khôi phục',
-                    `${credited} giao dịch đã được cộng xu lại vào ví.`,
+                    `${credited} giao dịch đã được cộng yêu lại vào ví.`,
                 );
             } else {
                 Alert.alert(
                     'Không có giao dịch nào',
-                    'Không tìm thấy giao dịch chưa được cộng xu. Nếu bạn vừa mua mà chưa thấy xu, vui lòng liên hệ hỗ trợ.',
+                    'Không tìm thấy giao dịch chưa được cộng yêu. Nếu bạn vừa mua mà chưa thấy yêu, vui lòng liên hệ hỗ trợ.',
                 );
             }
         } catch (e: any) {
@@ -206,7 +206,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 try {
                     await finishIap(p);
                 } catch (e) {
-                    console.warn('finishIap lỗi sau khi đã cộng xu', e);
+                    console.warn('finishIap lỗi sau khi đã cộng yêu', e);
                 }
                 await Promise.all([
                     qc.invalidateQueries({ queryKey: walletKeys.balance }),
@@ -215,10 +215,10 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 if ((res?.data ?? res)?.payment === null) {
                     Alert.alert('Ví chưa thay đổi', 'Giao dịch cũ này đã được cộng cho tài khoản khác. Hãy bấm mua lại hoặc liên hệ hỗ trợ.');
                 } else {
-                    Alert.alert('Thành công', 'Xu đã được cộng vào ví.');
+                    Alert.alert('Thành công', 'Yêu đã được cộng vào ví.');
                 }
             } catch (e: any) {
-                Alert.alert('Mua xu thất bại', describeError(e) || e?.message || String(e));
+                Alert.alert('Mua yêu thất bại', describeError(e) || e?.message || String(e));
             } finally {
                 setBuyingSku(null);
             }
@@ -258,9 +258,9 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
             <View style={styles.pageHeadCard}>
                 <View style={styles.pageHeadRow}>
                     <Ionicons name="wallet-outline" size={28} color={colors.primary} />
-                    <Text style={styles.pageTitle}>Ví xu</Text>
+                    <Text style={styles.pageTitle}>Ví yêu</Text>
                 </View>
-                <Text style={styles.pageSub}>Quản lý xu, theo dõi nạp/rút và lịch sử giao dịch.</Text>
+                <Text style={styles.pageSub}>Quản lý yêu, theo dõi nạp/rút và lịch sử giao dịch.</Text>
             </View>
 
             {/* Balance card */}
@@ -272,25 +272,25 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                     <View>
                         <Text style={styles.balanceLabel}>Tổng số dư</Text>
                         <Text style={styles.balanceTotal}>
-                            {formatNumber(total)} <Text style={styles.balanceUnit}>xu</Text>
+                            {formatNumber(total)} <Text style={styles.balanceUnit}>yêu</Text>
                         </Text>
                     </View>
                 </View>
                 <View style={styles.bucketRow}>
                     <View style={styles.bucket}>
-                        <Text style={styles.bucketLabel}>Xu đã nạp</Text>
+                        <Text style={styles.bucketLabel}>Yêu đã nạp</Text>
                         <Text style={styles.bucketValue}>{formatNumber(w.purchasedBalance)}</Text>
                         <Text style={styles.bucketHint}>Dùng mua nội dung, không rút được</Text>
                     </View>
                     <View style={styles.bucket}>
-                        <Text style={styles.bucketLabel}>Xu kiếm được</Text>
+                        <Text style={styles.bucketLabel}>Yêu kiếm được</Text>
                         <Text style={styles.bucketValue}>{formatNumber(w.earnedBalance)}</Text>
                         <Text style={styles.bucketHint}>Rút về tiền VND được</Text>
                     </View>
                 </View>
                 <Pressable style={styles.bonusRow} onPress={() => nav.navigate('Rewards')}>
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.bonusLabel}>Xu thưởng</Text>
+                        <Text style={styles.bonusLabel}>Yêu thưởng</Text>
                         <Text style={styles.bonusValue}>{formatNumber(w.bonusBalance ?? 0)}</Text>
                         <Text style={styles.bonusHint}>
                             Chỉ dùng mở khoá chương / truyện VIP — không chuyển, không rút
@@ -300,24 +300,24 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                 </Pressable>
                 {w.isLocked ? (
                     <Text style={styles.lockText}>
-                        ⚠️ Ví đang bị khoá — không thể chi tiêu, rút hoặc chuyển xu.
+                        ⚠️ Ví đang bị khoá — không thể chi tiêu, rút hoặc chuyển yêu.
                     </Text>
                 ) : null}
             </View>
 
-            {/* Lối tắt — giống web: Nạp xu · Rút xu · Lịch sử */}
+            {/* Lối tắt — giống web: Nạp yêu · Rút yêu · Lịch sử */}
             <View style={styles.quickRow}>
                 <View style={styles.quickItem}>
                     <Ionicons name="cart-outline" size={20} color={colors.primary} />
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.quickTitle}>Nạp xu</Text>
-                        <Text style={styles.quickSub}>Mua gói xu bên dưới</Text>
+                        <Text style={styles.quickTitle}>Nạp yêu</Text>
+                        <Text style={styles.quickSub}>Mua gói yêu bên dưới</Text>
                     </View>
                 </View>
                 <Pressable style={styles.quickItem} onPress={() => nav.navigate('Withdrawals')}>
                     <Ionicons name="arrow-up-circle-outline" size={20} color="#ea580c" />
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.quickTitle}>Rút xu</Text>
+                        <Text style={styles.quickTitle}>Rút yêu</Text>
                         <Text style={styles.quickSub}>Chuyển sang tiền VND</Text>
                     </View>
                 </Pressable>
@@ -332,7 +332,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
 
             {/* Coin packages */}
             <View style={styles.section}>
-                <SectionHeader title="Mua xu" />
+                <SectionHeader title="Mua yêu" />
                 {Platform.OS !== 'web' ? (
                     <Pressable
                         onPress={onRestore}
@@ -353,7 +353,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
                     <View style={styles.emptyInline}>
                         <EmptyView
                             icon="pricetags-outline"
-                            message="Chưa có gói xu nào đang bán"
+                            message="Chưa có gói yêu nào đang bán"
                         />
                     </View>
                 ) : (

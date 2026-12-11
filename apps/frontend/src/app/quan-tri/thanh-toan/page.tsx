@@ -12,7 +12,7 @@ import type { AdminManualPayment } from '@/lib/api/payments.service';
 
 const STATUS_TABS: { key: string; label: string }[] = [
     { key: 'PENDING', label: 'Chờ xác nhận' },
-    { key: 'COMPLETED', label: 'Đã cộng xu' },
+    { key: 'COMPLETED', label: 'Đã cộng yêu' },
     { key: 'CANCELLED', label: 'Đã huỷ' },
     { key: 'REFUNDED', label: 'Đã thu hồi' },
     { key: 'ALL', label: 'Tất cả' },
@@ -69,8 +69,8 @@ export default function AdminManualPaymentsPage() {
             <div>
                 <h1 className="text-2xl font-bold text-on-surface">Duyệt nạp thủ công</h1>
                 <p className="text-sm text-on-surface-variant mt-1">
-                    Yêu cầu nạp xu qua chuyển khoản ngân hàng. Đối chiếu số tiền + mã tham chiếu (nội dung CK)
-                    với sao kê ngân hàng rồi bấm <strong>Xác nhận</strong> để cộng xu.
+                    Yêu cầu nạp yêu qua chuyển khoản ngân hàng. Đối chiếu số tiền + mã tham chiếu (nội dung CK)
+                    với sao kê ngân hàng rồi bấm <strong>Xác nhận</strong> để cộng yêu.
                 </p>
             </div>
 
@@ -126,7 +126,7 @@ export default function AdminManualPaymentsPage() {
                     <table className="w-full">
                         <thead className="bg-surface-container-low">
                             <tr>
-                                {['Người dùng', 'Gói / Xu', 'Số tiền', 'Mã CK', 'Trạng thái', 'Ngày', 'Thao tác'].map((h) => (
+                                {['Người dùng', 'Gói / Yêu', 'Số tiền', 'Mã CK', 'Trạng thái', 'Ngày', 'Thao tác'].map((h) => (
                                     <th
                                         key={h}
                                         className="px-4 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider"
@@ -169,7 +169,7 @@ export default function AdminManualPaymentsPage() {
                                                 {p.package?.name || '—'}
                                                 <br />
                                                 <span className="text-xs text-on-surface-variant">
-                                                    {p.coinAmount.toLocaleString('vi-VN')} xu
+                                                    {p.coinAmount.toLocaleString('vi-VN')} yêu
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 font-semibold text-on-surface whitespace-nowrap">

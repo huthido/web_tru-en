@@ -722,7 +722,7 @@ export default function ChapterReadingPage() {
                         <span className="flex items-center justify-between gap-2">
                             <span className="truncate">{ch.title || `Chương ${ch.order || (index + 1)}`}</span>
                             {!hidePaidLabels && ch.price > 0 && (
-                                <span className={`flex-shrink-0 inline-flex items-center gap-0.5 text-[11px] ${isActive ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'}`} title={`${ch.price} xu`}>
+                                <span className={`flex-shrink-0 inline-flex items-center gap-0.5 text-[11px] ${isActive ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'}`} title={`${ch.price} yêu`}>
                                     <Lock size={11} />
                                     {ch.price}
                                 </span>

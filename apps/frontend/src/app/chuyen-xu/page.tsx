@@ -26,7 +26,7 @@ export default function TransferPage() {
         setError(null);
         setDone(null);
         if (!form.recipient.trim() || form.amount <= 0) {
-            setError('Nhập người nhận và số xu hợp lệ.');
+            setError('Nhập người nhận và số yêu hợp lệ.');
             return;
         }
         try {
@@ -36,10 +36,10 @@ export default function TransferPage() {
                 message: form.message.trim() || undefined,
             });
             const name = res?.recipient?.displayName || res?.recipient?.username || 'người nhận';
-            setDone(`Đã chuyển ${Math.floor(form.amount).toLocaleString('vi-VN')} xu cho ${name}.`);
+            setDone(`Đã chuyển ${Math.floor(form.amount).toLocaleString('vi-VN')} yêu cho ${name}.`);
             setForm({ recipient: '', amount: 0, message: '' });
         } catch (e: any) {
-            setError(e?.response?.data?.error || e?.response?.data?.message || 'Không thể chuyển xu.');
+            setError(e?.response?.data?.error || e?.response?.data?.message || 'Không thể chuyển yêu.');
         }
     };
 
@@ -53,17 +53,17 @@ export default function TransferPage() {
                         <div className="max-w-xl mx-auto">
                             <div className="bg-surface-container rounded-lg p-6 md:p-8 mb-6 shadow-sm border border-outline-variant">
                                 <h1 className="text-2xl md:text-3xl font-bold text-on-surface mb-2 flex items-center gap-2">
-                                    <ArrowLeftRight className="w-7 h-7 text-primary" /> Chuyển xu
+                                    <ArrowLeftRight className="w-7 h-7 text-primary" /> Chuyển yêu
                                 </h1>
                                 <p className="text-on-surface-variant">
-                                    Xu có thể chuyển:{' '}
+                                    Yêu có thể chuyển:{' '}
                                     <span className="font-bold text-primary">
-                                        {purchased.toLocaleString('vi-VN')} xu
+                                        {purchased.toLocaleString('vi-VN')} yêu
                                     </span>
                                 </p>
                                 {earned > 0 && (
                                     <p className="text-xs text-on-surface-variant mt-1">
-                                        Xu doanh thu ({earned.toLocaleString('vi-VN')}) không thể chuyển — chỉ rút được.
+                                        Yêu doanh thu ({earned.toLocaleString('vi-VN')}) không thể chuyển — chỉ rút được.
                                     </p>
                                 )}
                             </div>
@@ -75,7 +75,7 @@ export default function TransferPage() {
                                         className="w-full px-4 py-2.5 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-primary" placeholder="vd: nguyenvana hoặc a@email.com" />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-on-surface-variant mb-2">Số xu</label>
+                                    <label className="block text-sm font-medium text-on-surface-variant mb-2">Số yêu</label>
                                     <input type="number" min={0} step={1} value={form.amount}
                                         onChange={(e) => setForm({ ...form, amount: Math.max(0, Math.floor(Number(e.target.value)) || 0) })}
                                         className="w-full md:w-48 px-4 py-2.5 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-primary" placeholder="0" />
@@ -104,10 +104,10 @@ export default function TransferPage() {
 
                                 <button type="submit" disabled={transfer.isPending || insufficient}
                                     className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-lg font-medium transition-colors disabled:opacity-50">
-                                    {transfer.isPending ? (<><Loader2 size={18} className="animate-spin" /> Đang chuyển...</>) : 'Chuyển xu'}
+                                    {transfer.isPending ? (<><Loader2 size={18} className="animate-spin" /> Đang chuyển...</>) : 'Chuyển yêu'}
                                 </button>
                                 <p className="text-xs text-on-surface-variant">
-                                    Chuyển xu không mất phí. Tính năng có thể bị admin tắt.
+                                    Chuyển yêu không mất phí. Tính năng có thể bị admin tắt.
                                 </p>
                             </form>
                         </div>

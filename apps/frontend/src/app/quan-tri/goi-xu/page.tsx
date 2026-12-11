@@ -58,10 +58,10 @@ export default function AdminCoinPackagesPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-bold text-on-surface">
-                            Quản lý Gói Xu
+                            Quản lý Gói Yêu
                         </h1>
                         <p className="text-sm sm:text-base text-on-surface-variant mt-1 sm:mt-2">
-                            Thiết lập các gói xu để người dùng nạp tiền
+                            Thiết lập các gói yêu để người dùng nạp tiền
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:gap-3">
@@ -111,7 +111,7 @@ export default function AdminCoinPackagesPage() {
                                             Tên gói
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">
-                                            Số Xu
+                                            Số Yêu
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">
                                             Giá tiền (VNĐ)
@@ -132,7 +132,7 @@ export default function AdminCoinPackagesPage() {
                                                     {pkg.name}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap font-bold text-yellow-600 dark:text-yellow-400">
-                                                    {pkg.coinAmount.toLocaleString()} Xu
+                                                    {pkg.coinAmount.toLocaleString()} Yêu
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap font-medium text-green-600 dark:text-green-400">
                                                     {formatCurrency(pkg.priceVND)}
@@ -176,7 +176,7 @@ export default function AdminCoinPackagesPage() {
                                     ) : (
                                         <tr>
                                             <td colSpan={5} className="px-6 py-12 text-center text-on-surface-variant">
-                                                Chưa có gói xu nào.
+                                                Chưa có gói yêu nào.
                                             </td>
                                         </tr>
                                     )}
@@ -202,8 +202,8 @@ export default function AdminCoinPackagesPage() {
                 isOpen={!!deletingId}
                 onClose={() => setDeletingId(null)}
                 onConfirm={handleDelete}
-                title="Xóa gói xu"
-                message="Bạn có chắc chắn muốn xóa gói xu này không? Hành động này không thể hoàn tác."
+                title="Xóa gói yêu"
+                message="Bạn có chắc chắn muốn xóa gói yêu này không? Hành động này không thể hoàn tác."
                 confirmText="Xóa"
                 cancelText="Hủy"
                 confirmColor="red"

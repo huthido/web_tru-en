@@ -21,7 +21,7 @@ import {
  *      STORY|CHAPTER trên bất kỳ truyện/chương nào của tác giả trong N ngày.
  *
  * (09/09/2026) Đủ 4 điều kiện CHỈ mở khoá:
- *   - Nhận xu từ quảng cáo trong truyện (`Story.adRevenueEnabled`, chia
+ *   - Nhận yêu từ quảng cáo trong truyện (`Story.adRevenueEnabled`, chia
  *     doanh thu ads — phase B2).
  *   - Verified badge ✓ (live-compute = `eligible`).
  *

@@ -129,7 +129,7 @@ export default function EditStoryPage() {
         }
 
         if (formData.accessType === 'VIP' && (Math.floor(formData.price) || 0) <= 0) {
-            setErrors({ submit: 'Truyện VIP phải có giá mở khóa > 0 xu. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.' });
+            setErrors({ submit: 'Truyện VIP phải có giá mở khóa > 0 yêu. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.' });
             return;
         }
 
@@ -372,7 +372,7 @@ export default function EditStoryPage() {
                                         className="w-full px-4 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-surface-container text-on-surface placeholder:text-on-surface-variant"
                                     >
                                         <option value="FREE">Miễn phí — ai cũng đọc được</option>
-                                        <option value="FREEMIUM">Freemium — đặt giá xu từng chương</option>
+                                        <option value="FREEMIUM">Freemium — đặt giá yêu từng chương</option>
                                         <option value="VIP">VIP — mua một lần mở khóa cả truyện</option>
                                     </select>
                                     <p className="mt-2 text-xs text-on-surface-variant">
@@ -395,7 +395,7 @@ export default function EditStoryPage() {
                                             placeholder="0"
                                         />
                                         <p className="mt-2 text-xs text-on-surface-variant">
-                                            Độc giả trả số xu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
+                                            Độc giả trả số yêu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
                                         </p>
                                     </div>
                                 )}
@@ -444,7 +444,7 @@ export default function EditStoryPage() {
                 onClose={handleKeepFreeAndSave}
                 onConfirm={handleSwitchToFreemiumAndSave}
                 title="Có chương đã đặt giá nhưng truyện đang Miễn phí"
-                message={`Truyện có ${paidChapterCount} chương đã đặt giá xu, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`}
+                message={`Truyện có ${paidChapterCount} chương đã đặt giá yêu, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`}
                 confirmText="Chuyển sang Freemium & lưu"
                 cancelText="Giữ Miễn phí & lưu"
                 isLoading={updateMutation.isPending}

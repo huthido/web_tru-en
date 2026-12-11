@@ -583,9 +583,9 @@ export default function BookDetailPage() {
 
                 {/*
                   Ba nút tiền/hợp tác, nhãn ngắn để vừa một hàng trên điện thoại:
-                    Ủng hộ  — độc giả tặng xu cho tác giả
+                    Ủng hộ  — độc giả tặng yêu cho tác giả
                     Tài trợ — doanh nghiệp/cá nhân liên hệ tài trợ
-                    Quảng bá — trả xu để truyện này hiện ở mục "Được quảng bá"
+                    Quảng bá — trả yêu để truyện này hiện ở mục "Được quảng bá"
                               (ẩn khi admin chưa bật tính năng)
                 */}
                 <button onClick={() => setShowDonateModal(true)} className={BTN_TONAL}>
@@ -640,7 +640,7 @@ export default function BookDetailPage() {
                 </div>
               )}
 
-              {/* Vật phẩm của truyện (bán bằng xu) */}
+              {/* Vật phẩm của truyện (bán bằng yêu) */}
               <StoryItemsSection storyId={story.id} />
             </div>
           </div>
@@ -723,7 +723,7 @@ export default function BookDetailPage() {
                                   </span>
                                 )}
                                 {story.accessType !== 'FREEMIUM' && chapter.price > 0 && (
-                                  <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} xu để mở khóa`}>
+                                  <span className="flex-shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-full px-2 py-0.5" title={`${chapter.price} yêu để mở khóa`}>
                                   <Lock size={11} />
                                   {chapter.price}
                                 </span>

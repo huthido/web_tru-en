@@ -151,7 +151,7 @@ export function ChapterForm({
         if (p > 0 && storyAccessType === 'FREE' && storyId) {
             Alert.alert(
                 'Truyện đang ở chế độ Miễn phí',
-                'Bạn vừa đặt giá xu cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?',
+                'Bạn vừa đặt giá yêu cho chương này, nhưng truyện đang là Miễn phí nên giá sẽ bị bỏ qua — chương vẫn đọc được miễn phí. Chuyển truyện sang Freemium (đặt giá theo từng chương) ngay bây giờ?',
                 [
                     { text: 'Để sau, vẫn lưu chương', onPress: () => void doSubmit() },
                     {
@@ -285,7 +285,7 @@ export function ChapterForm({
                         />
                         <Text style={styles.hint}>
                             Để <Text style={{ fontFamily: 'Inter_500Medium' }}>0</Text> nếu chương miễn phí. Khi {'>'} 0,
-                            độc giả phải trả số xu này để mở khóa; bạn nhận phần xu sau khi trừ phí nền tảng.
+                            độc giả phải trả số yêu này để mở khóa; bạn nhận phần yêu sau khi trừ phí nền tảng.
                         </Text>
                     </View>
 

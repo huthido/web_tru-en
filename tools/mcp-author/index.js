@@ -336,7 +336,7 @@ server.registerTool(
       title: z.string().min(1).max(200).describe('Tiêu đề chương, VD "Chương 12: Tái ngộ"'),
       content: z.string().min(1).describe('Nội dung chương — HTML, mỗi đoạn trong <p>'),
       order: z.number().int().min(1).optional().describe('Số thứ tự chương; bỏ trống = tiếp theo'),
-      price: z.number().int().min(0).optional().describe('Giá xu để mở khoá (0 = miễn phí)'),
+      price: z.number().int().min(0).optional().describe('Giá yêu để mở khoá (0 = miễn phí)'),
     },
   },
   async ({ storySlug, ...body }) =>

@@ -15,11 +15,11 @@ interface AdRevenueToggleProps {
 }
 
 /**
- * Toggle "Nhận xu từ quảng cáo" trên trang sửa truyện. Gọi
+ * Toggle "Nhận yêu từ quảng cáo" trên trang sửa truyện. Gọi
  * `PATCH /stories/:id/ad-revenue` — backend tự assert eligibility
  * (chỉ tác giả đủ 4 điều kiện mới bật được; tắt thì không gate).
  *
- * Phase B2.1 — opt-in & tracking. Logic credit xu chạy ở cron riêng
+ * Phase B2.1 — opt-in & tracking. Logic credit yêu chạy ở cron riêng
  * (B2.2 — đang TODO).
  */
 export function AdRevenueToggle({ storyId, initialEnabled }: AdRevenueToggleProps) {
@@ -41,7 +41,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: AdRevenueToggleProp
       const r = await storiesService.setAdRevenue(storyId, next);
       setEnabled(r.adRevenueEnabled);
       showToast(
-        next ? 'Đã bật nhận xu quảng cáo' : 'Đã tắt nhận xu quảng cáo',
+        next ? 'Đã bật nhận yêu quảng cáo' : 'Đã tắt nhận yêu quảng cáo',
         'success',
       );
     } catch (err: any) {
@@ -63,7 +63,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: AdRevenueToggleProp
   return (
     <div>
       <label className="block text-sm font-medium text-on-surface-variant mb-2">
-        Nhận xu từ quảng cáo
+        Nhận yêu từ quảng cáo
       </label>
       <div className="flex items-center gap-3">
         <button
@@ -92,7 +92,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: AdRevenueToggleProp
       </div>
       <p className="mt-2 text-xs text-on-surface-variant">
         Khi bật, hệ thống ghi nhận impression / click ads trên truyện này và
-        chia xu vào ví đã kiếm. Cron tính xu chạy hằng ngày.
+        chia yêu vào ví đã kiếm. Cron tính yêu chạy hằng ngày.
       </p>
       <MonetizationLockedNotice feature="ad-revenue" />
     </div>

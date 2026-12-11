@@ -24,7 +24,7 @@ interface Props {
 }
 
 /**
- * Toggle "Nhận xu từ quảng cáo" mobile — Phase B2.1. Backend tự
+ * Toggle "Nhận yêu từ quảng cáo" mobile — Phase B2.1. Backend tự
  * assert eligibility khi bật (tắt thì không gate).
  */
 export function AdRevenueToggle({ storyId, initialEnabled }: Props) {
@@ -60,7 +60,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: Props) {
             Alert.alert(
                 code === 'ELIGIBILITY_REQUIRED' ? 'Chưa đủ điều kiện' : 'Không lưu được',
                 code === 'ELIGIBILITY_REQUIRED'
-                    ? 'Bạn cần mở khoá tính năng nâng cao trước khi bật nhận xu quảng cáo.'
+                    ? 'Bạn cần mở khoá tính năng nâng cao trước khi bật nhận yêu quảng cáo.'
                     : msg,
             );
         } finally {
@@ -72,7 +72,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: Props) {
         <View style={styles.wrap}>
             <View style={styles.row}>
                 <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
-                <Text style={styles.label}>Nhận xu từ quảng cáo</Text>
+                <Text style={styles.label}>Nhận yêu từ quảng cáo</Text>
                 <View style={{ flex: 1 }} />
                 {saving ? <ActivityIndicator size="small" color={colors.primary} /> : null}
                 <Switch
@@ -84,7 +84,7 @@ export function AdRevenueToggle({ storyId, initialEnabled }: Props) {
                 />
             </View>
             <Text style={styles.help}>
-                Khi bật, hệ thống ghi nhận impression / click ads trên truyện này và chia xu vào ví đã kiếm hằng ngày.
+                Khi bật, hệ thống ghi nhận impression / click ads trên truyện này và chia yêu vào ví đã kiếm hằng ngày.
             </Text>
             {monetizationLocked && !enabled && (
                 <Pressable style={styles.lockedNotice} onPress={() => nav.navigate('Eligibility')}>

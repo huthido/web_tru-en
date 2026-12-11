@@ -145,7 +145,7 @@ export const ProfileScreen: React.FC = () => {
             <Pressable style={styles.card} onPress={() => rootNav.navigate('Wallet')}>
                 <View style={styles.cardHeader}>
                     <Ionicons name="wallet-outline" size={20} color={colors.primary} />
-                    <Text style={styles.cardTitle}>Ví xu</Text>
+                    <Text style={styles.cardTitle}>Ví yêu</Text>
                     <View style={{ flex: 1 }} />
                     <Ionicons
                         name="chevron-forward"
@@ -154,7 +154,7 @@ export const ProfileScreen: React.FC = () => {
                     />
                 </View>
                 <Text style={styles.placeholder}>
-                    Xem số dư, lịch sử giao dịch và các gói nạp xu.
+                    Xem số dư, lịch sử giao dịch và các gói nạp yêu.
                 </Text>
             </Pressable>
 
@@ -175,7 +175,7 @@ export const ProfileScreen: React.FC = () => {
                     onPress={() => rootNav.navigate('Rewards')}
                 >
                     <Ionicons name="gift-outline" size={20} color={colors.onSurfaceVariant} />
-                    <Text style={styles.legalText}>Xu thưởng · Điểm danh · Nhiệm vụ</Text>
+                    <Text style={styles.legalText}>Yêu thưởng · Điểm danh · Nhiệm vụ</Text>
                     <View style={{ flex: 1 }} />
                     <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
                 </Pressable>
@@ -253,7 +253,7 @@ export const ProfileScreen: React.FC = () => {
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </View>
                 <Text style={styles.placeholder}>
-                    Thu nhập từ donate, bán chương, bán truyện VIP và rút xu.
+                    Thu nhập từ donate, bán chương, bán truyện VIP và rút yêu.
                 </Text>
             </Pressable>
 
@@ -375,7 +375,7 @@ export const ProfileScreen: React.FC = () => {
                         <Text style={styles.modalTitle}>Xoá tài khoản?</Text>
                         <Text style={styles.modalBody}>
                             Hành động này KHÔNG thể hoàn tác. Email và tên hiển thị
-                            sẽ bị xoá, số dư xu chưa rút sẽ bị khoá, và bạn sẽ
+                            sẽ bị xoá, số dư yêu chưa rút sẽ bị khoá, và bạn sẽ
                             không đăng nhập lại được. Truyện / bình luận bạn đã
                             đăng vẫn còn nhưng hiển thị "Người dùng đã xoá".
                         </Text>

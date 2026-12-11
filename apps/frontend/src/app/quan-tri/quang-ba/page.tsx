@@ -64,7 +64,7 @@ export default function AdminStoryPromotionsPage() {
         onSuccess: (res) => {
             showToast(
                 res.coinsPaid > 0
-                    ? `Đã gỡ. Đợt này người mua đã trả ${res.coinsPaid.toLocaleString('vi-VN')} xu — nếu cần hoàn, điều chỉnh ví ở mục Ví.`
+                    ? `Đã gỡ. Đợt này người mua đã trả ${res.coinsPaid.toLocaleString('vi-VN')} yêu — nếu cần hoàn, điều chỉnh ví ở mục Ví.`
                     : 'Đã gỡ đợt quảng bá',
                 'success',
             );
@@ -76,7 +76,7 @@ export default function AdminStoryPromotionsPage() {
     const onCancel = (p: StoryPromotion) => {
         const msg =
             p.coinsPaid > 0
-                ? `Gỡ đợt quảng bá "${p.story?.title ?? ''}"? Xu đã trả (${p.coinsPaid.toLocaleString('vi-VN')}) KHÔNG tự hoàn.`
+                ? `Gỡ đợt quảng bá "${p.story?.title ?? ''}"? Yêu đã trả (${p.coinsPaid.toLocaleString('vi-VN')}) KHÔNG tự hoàn.`
                 : `Gỡ đợt quảng bá "${p.story?.title ?? ''}"?`;
         if (!window.confirm(msg)) return;
         cancel.mutate(p.id);
@@ -112,7 +112,7 @@ export default function AdminStoryPromotionsPage() {
                     <p className="text-2xl font-bold text-on-surface">{running.length}</p>
                 </div>
                 <div className="bg-surface-container rounded-lg p-4 border border-outline-variant">
-                    <p className="text-xs text-on-surface-variant">Xu đã thu ({list.length} đợt gần nhất)</p>
+                    <p className="text-xs text-on-surface-variant">Yêu đã thu ({list.length} đợt gần nhất)</p>
                     <p className="text-2xl font-bold text-on-surface">{paidCoins.toLocaleString('vi-VN')}</p>
                 </div>
             </div>
@@ -179,7 +179,7 @@ export default function AdminStoryPromotionsPage() {
                                     <th className="px-3 py-2 text-left">Truyện</th>
                                     <th className="px-3 py-2 text-left">Người mua</th>
                                     <th className="px-3 py-2 text-right">Ngày</th>
-                                    <th className="px-3 py-2 text-right">Xu</th>
+                                    <th className="px-3 py-2 text-right">Yêu</th>
                                     <th className="px-3 py-2 text-left">Chạy</th>
                                     <th className="px-3 py-2 text-left">Trạng thái</th>
                                     <th className="px-3 py-2" />

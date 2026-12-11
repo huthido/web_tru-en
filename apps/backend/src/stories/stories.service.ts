@@ -174,7 +174,7 @@ export class StoriesService {
     const p = price ?? 0;
     if (p <= 0) {
       throw new BadRequestException(
-        'Truyện VIP phải có giá > 0 xu (hoặc đổi sang FREE/FREEMIUM).',
+        'Truyện VIP phải có giá > 0 yêu (hoặc đổi sang FREE/FREEMIUM).',
       );
     }
     const feePercent = await this.walletService.getChapterSaleFeePercent();
@@ -182,19 +182,19 @@ export class StoriesService {
     if (net <= 0) {
       const minPrice = WalletService.minNetPrice(feePercent);
       throw new BadRequestException(
-        `Giá truyện quá thấp (phí nền tảng ${feePercent}% sẽ ăn hết). Tối thiểu ${minPrice} xu.`,
+        `Giá truyện quá thấp (phí nền tảng ${feePercent}% sẽ ăn hết). Tối thiểu ${minPrice} yêu.`,
       );
     }
   }
 
   /**
-   * Bật / tắt nhận xu từ quảng cáo trên truyện. Yêu cầu:
+   * Bật / tắt nhận yêu từ quảng cáo trên truyện. Yêu cầu:
    *   - Tác giả là chủ truyện.
    *   - Đủ điều kiện monetization (10k view + 100 follower + tài khoản /
    *     nội dung không vi phạm).
    *
    * Tắt thì không yêu cầu eligibility (cho phép tự ý turn-off bất cứ lúc nào).
-   * Phase B2.2 (cron credit revenue) sẽ đọc field này khi tính chia xu.
+   * Phase B2.2 (cron credit revenue) sẽ đọc field này khi tính chia yêu.
    */
   async setAdRevenueEnabled(
     storyId: string,

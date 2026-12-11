@@ -33,7 +33,7 @@ export const EligibilityScreen: React.FC = () => {
             <View>
                 <Text style={styles.title}>Mở khoá kiếm tiền từ quảng cáo</Text>
                 <Text style={styles.subtitle}>
-                    Đăng truyện VIP, đặt giá chương, donate và rút xu đã mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện bên dưới để mở thêm quyền nhận xu từ quảng cáo trong truyện.
+                    Đăng truyện VIP, đặt giá chương, donate và rút yêu đã mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện bên dưới để mở thêm quyền nhận yêu từ quảng cáo trong truyện.
                 </Text>
             </View>
 
@@ -42,14 +42,14 @@ export const EligibilityScreen: React.FC = () => {
                 <Text style={styles.benefitTitle}>Quyền lợi khi đủ điều kiện</Text>
                 <View style={styles.benefitRow}>
                     <Ionicons name="megaphone-outline" size={16} color={colors.primary} />
-                    <Text style={styles.benefitText}>Nhận xu từ quảng cáo trong truyện</Text>
+                    <Text style={styles.benefitText}>Nhận yêu từ quảng cáo trong truyện</Text>
                 </View>
                 <View style={styles.benefitRow}>
                     <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
                     <Text style={styles.benefitText}>Tick xanh ✓ + ưu tiên hiển thị</Text>
                 </View>
                 <Text style={styles.footnote}>
-                    Đăng truyện VIP, đặt giá xu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
+                    Đăng truyện VIP, đặt giá yêu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
                 </Text>
             </View>
 
@@ -58,7 +58,7 @@ export const EligibilityScreen: React.FC = () => {
                     <View style={{ gap: 4 }}>
                         <Text style={styles.successTitle}>Chúc mừng!</Text>
                         <Text style={styles.successSubtitle}>
-                            Bạn đã đủ điều kiện — có thể bật nhận xu từ quảng cáo trong truyện.
+                            Bạn đã đủ điều kiện — có thể bật nhận yêu từ quảng cáo trong truyện.
                         </Text>
                     </View>
                     <Pressable onPress={() => nav.replace('Earnings')} style={styles.cta}>

@@ -123,7 +123,7 @@ export function ForYouRow() {
   );
 }
 
-/** Truyện đang được quảng bá (trả xu) — dùng chung cho trang chủ và bảng tin. */
+/** Truyện đang được quảng bá (trả yêu) — dùng chung cho trang chủ và bảng tin. */
 export function usePromotedStories(limit = 12) {
   return useQuery({
     queryKey: ['story-promotions', 'featured', limit],
@@ -133,7 +133,7 @@ export function usePromotedStories(limit = 12) {
 }
 
 /**
- * "Được quảng bá" — truyện đang chạy quảng bá (tác giả/độc giả trả xu, hoặc
+ * "Được quảng bá" — truyện đang chạy quảng bá (tác giả/độc giả trả yêu, hoặc
  * được tặng khi mới duyệt). Luôn gắn nhãn rõ để người đọc phân biệt với xếp
  * hạng tự nhiên. Không có truyện nào (hoặc tính năng tắt) thì ẩn hẳn.
  */

@@ -15,7 +15,7 @@ import { Eye, Users, ShieldCheck, FileCheck2, ArrowRight, Check, X, Megaphone, B
  *
  * Đăng truyện VIP / chương trả phí / donate: mở tự do cho mọi tác giả
  * (09/09/2026, tách khỏi gate này). Đủ 4 điều kiện dưới đây chỉ còn unlock:
- * nhận xu quảng cáo trong truyện + verified badge ✓.
+ * nhận yêu quảng cáo trong truyện + verified badge ✓.
  */
 export default function AuthorEligibilityPage() {
   const { isAuthenticated } = useAuth();
@@ -38,7 +38,7 @@ export default function AuthorEligibilityPage() {
                   Mở khoá kiếm tiền từ quảng cáo
                 </h1>
                 <p className="text-on-surface-variant mt-1">
-                  Đăng truyện VIP, đặt giá chương, donate và rút xu đã mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện bên dưới để mở thêm quyền nhận xu từ quảng cáo trong truyện.
+                  Đăng truyện VIP, đặt giá chương, donate và rút yêu đã mở tự do cho mọi tác giả. Đạt đủ 4 điều kiện bên dưới để mở thêm quyền nhận yêu từ quảng cáo trong truyện.
                 </p>
               </div>
 
@@ -48,7 +48,7 @@ export default function AuthorEligibilityPage() {
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm text-on-surface-variant">
                   <li className="flex items-center gap-2">
                     <Megaphone className="w-4 h-4 text-primary flex-shrink-0" />
-                    Nhận xu từ quảng cáo trong truyện
+                    Nhận yêu từ quảng cáo trong truyện
                   </li>
                   <li className="flex items-center gap-2">
                     <BadgeCheck className="w-4 h-4 text-primary flex-shrink-0" />
@@ -56,7 +56,7 @@ export default function AuthorEligibilityPage() {
                   </li>
                 </ul>
                 <p className="mt-3 text-xs text-on-surface-variant">
-                  Đăng truyện VIP, đặt giá xu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
+                  Đăng truyện VIP, đặt giá yêu cho chương (FREEMIUM) và nhận donate không cần điều kiện — mọi tác giả dùng được ngay.
                 </p>
               </div>
 
@@ -69,7 +69,7 @@ export default function AuthorEligibilityPage() {
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-on-surface">Chúc mừng!</h3>
                         <p className="text-sm text-on-surface-variant mt-1">
-                          Bạn đã đủ điều kiện — có thể bật nhận xu từ quảng cáo trong truyện.
+                          Bạn đã đủ điều kiện — có thể bật nhận yêu từ quảng cáo trong truyện.
                         </p>
                       </div>
                       <Link

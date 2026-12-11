@@ -137,7 +137,7 @@ export class WalletService implements OnModuleInit {
 
     /**
      * Cộng XU THƯỞNG (điểm danh, nhiệm vụ, mời bạn, giftcode) + ghi giao dịch.
-     * Xu thưởng chỉ dùng mua chương/truyện VIP (xem debitForPaidContent), không
+     * Yêu thưởng chỉ dùng mua chương/truyện VIP (xem debitForPaidContent), không
      * chuyển/donate/rút, và không nằm trong `balance` mirror.
      */
     async creditBonus(
@@ -149,7 +149,7 @@ export class WalletService implements OnModuleInit {
         referenceId?: string,
     ) {
         if (!Number.isInteger(amount) || amount <= 0) {
-            throw new BadRequestException('Số xu thưởng không hợp lệ');
+            throw new BadRequestException('Số yêu thưởng không hợp lệ');
         }
         const wallet = await tx.userWallet.upsert({
             where: { userId },
@@ -163,10 +163,10 @@ export class WalletService implements OnModuleInit {
     }
 
     /**
-     * Trừ tiền khi mua CHƯƠNG / TRUYỆN VIP: dùng xu thưởng trước, rồi xu nạp,
-     * cuối cùng xu kiếm được. Trả về `fromBonus` để người gọi KHÔNG chia phần
-     * đó cho tác giả (xu thưởng là xu miễn phí — chia cho tác giả sẽ thành
-     * đường rút tiền từ xu farm được).
+     * Trừ tiền khi mua CHƯƠNG / TRUYỆN VIP: dùng yêu thưởng trước, rồi yêu nạp,
+     * cuối cùng yêu kiếm được. Trả về `fromBonus` để người gọi KHÔNG chia phần
+     * đó cho tác giả (yêu thưởng là yêu miễn phí — chia cho tác giả sẽ thành
+     * đường rút tiền từ yêu farm được).
      */
     private async debitForPaidContent(tx: WalletTx, userId: string, amount: number) {
         const w = await tx.userWallet.findUnique({ where: { userId } });
@@ -192,8 +192,8 @@ export class WalletService implements OnModuleInit {
     }
 
     /**
-     * Chia phần giá trả bằng xu THẬT (price - fromBonus) cho tác giả/nền tảng.
-     * Phần xu thưởng không ai nhận.
+     * Chia phần giá trả bằng yêu THẬT (price - fromBonus) cho tác giả/nền tảng.
+     * Phần yêu thưởng không ai nhận.
      */
     static splitPaidPortion(price: number, fromBonus: number, feePercent: number) {
         const paid = price - fromBonus;
@@ -205,24 +205,24 @@ export class WalletService implements OnModuleInit {
 
     /**
      * Câu thông báo gửi tác giả khi có lượt mua chương/truyện VIP, hoặc `null`
-     * nếu KHÔNG thông báo. Lượt mở khoá mà tác giả không nhận xu nào (trả hết
-     * bằng xu thưởng) chỉ ghi nhận vào ChapterPurchase/StoryPurchase để thống
-     * kê — không báo, vì "bạn nhận 0 xu" làm tác giả tưởng bị mất tiền.
+     * nếu KHÔNG thông báo. Lượt mở khoá mà tác giả không nhận yêu nào (trả hết
+     * bằng yêu thưởng) chỉ ghi nhận vào ChapterPurchase/StoryPurchase để thống
+     * kê — không báo, vì "bạn nhận 0 yêu" làm tác giả tưởng bị mất tiền.
      * `subject` ví dụ: `Chương "Tên chương"`.
      */
     static saleNoticeText(subject: string, authorNet: number, bonusPaid: number): string | null {
         if (authorNet <= 0) return null;
         if (bonusPaid > 0) {
-            return `${subject} vừa được mua — bạn nhận ${authorNet} xu (người đọc trả ${bonusPaid} xu bằng xu thưởng, phần đó không tính doanh thu).`;
+            return `${subject} vừa được mua — bạn nhận ${authorNet} yêu (người đọc trả ${bonusPaid} yêu bằng yêu thưởng, phần đó không tính doanh thu).`;
         }
-        return `${subject} vừa được mua — bạn nhận ${authorNet} xu.`;
+        return `${subject} vừa được mua — bạn nhận ${authorNet} yêu.`;
     }
 
     /** 1 "tháng" gói giọng đọc AI = 30 ngày; gia hạn cộng dồn vào hạn còn lại. */
     static readonly TTS_SUBSCRIPTION_DAYS_PER_MONTH = 30;
 
     /**
-     * Tác giả mua / gia hạn GÓI giọng đọc AI `months` tháng bằng xu. Trừ mềm
+     * Tác giả mua / gia hạn GÓI giọng đọc AI `months` tháng bằng yêu. Trừ mềm
      * (purchased trước, hết thì earned) như mua nội dung; ghi CoinTransaction
      * TTS_SUBSCRIPTION (referenceId = userId) và dời User.ttsSubscriptionExpiresAt:
      * còn hạn thì cộng thêm vào hạn cũ, hết hạn thì tính từ bây giờ.
@@ -259,8 +259,8 @@ export class WalletService implements OnModuleInit {
                 if (!w) throw new BadRequestException('Ví chưa được khởi tạo');
                 if (w.purchasedBalance + w.earnedBalance < cost) {
                     throw new BadRequestException(
-                        `Số dư không đủ: gói giọng đọc AI ${months} tháng cần ${cost} xu, ` +
-                        `ví hiện có ${w.purchasedBalance + w.earnedBalance} xu`,
+                        `Số dư không đủ: gói giọng đọc AI ${months} tháng cần ${cost} yêu, ` +
+                        `ví hiện có ${w.purchasedBalance + w.earnedBalance} yêu`,
                     );
                 }
                 const wallet = await this.debitForContent(tx, userId, cost);
@@ -290,9 +290,9 @@ export class WalletService implements OnModuleInit {
     }
 
     /**
-     * Trừ xu cho một đợt QUẢNG BÁ TRUYỆN (doanh thu nền tảng — không cộng cho
+     * Trừ yêu cho một đợt QUẢNG BÁ TRUYỆN (doanh thu nền tảng — không cộng cho
      * ai). Trừ mềm như mua nội dung (purchased trước, hết thì earned), KHÔNG
-     * nhận xu thưởng: xu thưởng farm được bằng tài khoản ảo, cho phép dùng thì
+     * nhận yêu thưởng: yêu thưởng farm được bằng tài khoản ảo, cho phép dùng thì
      * mục "Được quảng bá" thành nơi đẩy truyện miễn phí hàng loạt. Gọi TRONG
      * transaction của bên tạo StoryPromotion để tiền và đợt quảng bá cùng
      * thành/cùng huỷ.
@@ -311,8 +311,8 @@ export class WalletService implements OnModuleInit {
         if (!w) throw new BadRequestException('Ví chưa được khởi tạo');
         if (w.purchasedBalance + w.earnedBalance < cost) {
             throw new BadRequestException(
-                `Số dư không đủ: cần ${cost} xu, ví hiện có ${w.purchasedBalance + w.earnedBalance} xu ` +
-                '(xu thưởng không dùng để quảng bá)',
+                `Số dư không đủ: cần ${cost} yêu, ví hiện có ${w.purchasedBalance + w.earnedBalance} yêu ` +
+                '(yêu thưởng không dùng để quảng bá)',
             );
         }
         const wallet = await this.debitForContent(tx, userId, cost);
@@ -340,8 +340,8 @@ export class WalletService implements OnModuleInit {
         if (w.purchasedBalance < amount) {
             throw new BadRequestException(
                 w.earnedBalance > 0
-                    ? 'Chỉ xu đã nạp mới chuyển được. Xu doanh thu không thể chuyển cho người khác.'
-                    : 'Số dư xu đã nạp không đủ',
+                    ? 'Chỉ yêu đã nạp mới chuyển được. Yêu doanh thu không thể chuyển cho người khác.'
+                    : 'Số dư yêu đã nạp không đủ',
             );
         }
         return tx.userWallet.update({
@@ -361,7 +361,7 @@ export class WalletService implements OnModuleInit {
         if (w.earnedBalance < amount) {
             throw new BadRequestException(
                 w.purchasedBalance > 0
-                    ? 'Số dư có thể rút không đủ. Chỉ xu từ doanh thu / donate mới rút được.'
+                    ? 'Số dư có thể rút không đủ. Chỉ yêu từ doanh thu / donate mới rút được.'
                     : 'Số dư có thể rút không đủ',
             );
         }
@@ -673,8 +673,8 @@ export class WalletService implements OnModuleInit {
         // Bell + push: user thấy ngay khi VNPay IPN / IAP redeem hoàn tất.
         this.notifyAuthor(
             userId,
-            'Nạp xu thành công 💰',
-            `Tài khoản của bạn vừa được cộng ${amount.toLocaleString('vi-VN')} xu.`,
+            'Nạp yêu thành công 💰',
+            `Tài khoản của bạn vừa được cộng ${amount.toLocaleString('vi-VN')} yêu.`,
             { type: NotificationType.COIN_DEPOSITED, actionUrl: '/vi-xu/giao-dich' },
         );
 
@@ -687,7 +687,7 @@ export class WalletService implements OnModuleInit {
     // on AuthorDonation for accurate revenue reporting.
     async donateToAuthor(userId: string, authorId: string, amount: number, storyId?: string, message?: string) {
         if (!Number.isInteger(amount) || amount <= 0) {
-            throw new BadRequestException('Số xu phải là số nguyên dương');
+            throw new BadRequestException('Số yêu phải là số nguyên dương');
         }
         if (userId === authorId) throw new BadRequestException('Bạn không thể ủng hộ chính mình');
 
@@ -699,7 +699,7 @@ export class WalletService implements OnModuleInit {
             // as the fee % is tuned.
             const minAmount = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Số xu tối thiểu để ủng hộ là ${minAmount}`,
+                `Số yêu tối thiểu để ủng hộ là ${minAmount}`,
             );
         }
 
@@ -734,7 +734,7 @@ export class WalletService implements OnModuleInit {
 
             // 5. Author transaction: surfaces the fee so the recipient sees the real number.
             const feeNote = fee > 0
-                ? ` (đã trừ ${fee} xu phí nền tảng ${feePercent}%)`
+                ? ` (đã trừ ${fee} yêu phí nền tảng ${feePercent}%)`
                 : '';
             await tx.coinTransaction.create({
                 data: {
@@ -771,7 +771,7 @@ export class WalletService implements OnModuleInit {
         this.notifyAuthor(
             authorId,
             'Bạn nhận được ủng hộ 🎉',
-            `Có người vừa ủng hộ bạn ${amount} xu.`,
+            `Có người vừa ủng hộ bạn ${amount} yêu.`,
             { type: NotificationType.DONATION_RECEIVED, actionUrl: '/tac-gia/thu-nhap' },
         );
         return donationResult;
@@ -807,7 +807,7 @@ export class WalletService implements OnModuleInit {
             // rejected this already, but never let a purchase net the author 0.
             const minPrice = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Giá chương quá thấp; tối thiểu phải là ${minPrice} xu`,
+                `Giá chương quá thấp; tối thiểu phải là ${minPrice} yêu`,
             );
         }
 
@@ -828,19 +828,19 @@ export class WalletService implements OnModuleInit {
                 };
             }
 
-            // 2. Debit buyer: xu thưởng trước, rồi purchased, rồi earned. Lock + funds checked.
+            // 2. Debit buyer: yêu thưởng trước, rồi purchased, rồi earned. Lock + funds checked.
             const { wallet: updatedBuyerWallet, fromBonus } =
                 await this.debitForPaidContent(tx, buyerId, chapter.price);
 
-            // 3. Chỉ phần trả bằng xu thật được chia: tác giả nhận net của phần
+            // 3. Chỉ phần trả bằng yêu thật được chia: tác giả nhận net của phần
             //    đó, nền tảng giữ fee (không ví nền tảng nào được cộng — như
-            //    donate). Phần xu thưởng không ai nhận.
+            //    donate). Phần yêu thưởng không ai nhận.
             const { paidNet, paidFee } = fromBonus > 0
                 ? WalletService.splitPaidPortion(chapter.price, fromBonus, feePercent)
                 : { paidNet: net, paidFee: fee };
 
             // 5. Buyer transaction — fee is internal, buyer just "bought a chapter".
-            const bonusNote = fromBonus > 0 ? ` (dùng ${fromBonus} xu thưởng)` : '';
+            const bonusNote = fromBonus > 0 ? ` (dùng ${fromBonus} yêu thưởng)` : '';
             await tx.coinTransaction.create({
                 data: {
                     walletId: updatedBuyerWallet.id,
@@ -856,7 +856,7 @@ export class WalletService implements OnModuleInit {
             if (paidNet > 0) {
                 const authorWallet = await this.creditEarned(tx, authorId, paidNet);
                 const feeNote = paidFee > 0
-                    ? ` (đã trừ ${paidFee} xu phí nền tảng ${feePercent}%)`
+                    ? ` (đã trừ ${paidFee} yêu phí nền tảng ${feePercent}%)`
                     : '';
                 await tx.coinTransaction.create({
                     data: {
@@ -909,7 +909,7 @@ export class WalletService implements OnModuleInit {
     }
 
     /**
-     * Mua VẬT PHẨM của truyện bằng xu (Transactional). Kinh tế giống payForChapter
+     * Mua VẬT PHẨM của truyện bằng yêu (Transactional). Kinh tế giống payForChapter
      * (người mua trả gross, tác giả nhận net, nền tảng giữ fee) nhưng:
      *  - Mua NHIỀU LẦN được (không idempotent) — mỗi lần tạo 1 StoryItemPurchase.
      *  - Có `quantity` và kiểm/giữ TỒN KHO atomically (UPDATE có điều kiện,
@@ -924,7 +924,7 @@ export class WalletService implements OnModuleInit {
             throw new BadRequestException('Số lượng không hợp lệ');
         }
         if (!Number.isInteger(item.price) || item.price <= 0) {
-            throw new BadRequestException('Vật phẩm này không bán bằng xu');
+            throw new BadRequestException('Vật phẩm này không bán bằng yêu');
         }
         if (buyerId === item.authorId) {
             throw new BadRequestException('Bạn không thể mua vật phẩm của chính mình');
@@ -964,13 +964,13 @@ export class WalletService implements OnModuleInit {
                     referenceId: item.id,
                 },
             });
-            const feeNote = fee > 0 ? ` (đã trừ ${fee} xu phí nền tảng ${feePercent}%)` : '';
+            const feeNote = fee > 0 ? ` (đã trừ ${fee} yêu phí nền tảng ${feePercent}%)` : '';
             await tx.coinTransaction.create({
                 data: {
                     walletId: authorWallet.id,
                     amount: net,
                     type: TransactionType.PURCHASE_ITEM,
-                    description: `Bán vật phẩm "${item.name}"${quantity > 1 ? ` x${quantity}` : ''}: +${net} xu${feeNote}`,
+                    description: `Bán vật phẩm "${item.name}"${quantity > 1 ? ` x${quantity}` : ''}: +${net} yêu${feeNote}`,
                     referenceId: buyerId,
                 },
             });
@@ -993,7 +993,7 @@ export class WalletService implements OnModuleInit {
         this.notifyAuthor(
             item.authorId,
             'Có người mua vật phẩm 🎁',
-            `Vật phẩm "${item.name}"${quantity > 1 ? ` x${quantity}` : ''} vừa được mua (${gross} xu).`,
+            `Vật phẩm "${item.name}"${quantity > 1 ? ` x${quantity}` : ''} vừa được mua (${gross} yêu).`,
             { type: NotificationType.ITEM_PURCHASED, actionUrl: '/tac-gia/thu-nhap' },
         );
         return result;
@@ -1021,7 +1021,7 @@ export class WalletService implements OnModuleInit {
         if (net <= 0) {
             const minPrice = WalletService.minNetPrice(feePercent);
             throw new BadRequestException(
-                `Giá truyện quá thấp; tối thiểu phải là ${minPrice} xu`,
+                `Giá truyện quá thấp; tối thiểu phải là ${minPrice} yêu`,
             );
         }
 
@@ -1042,14 +1042,14 @@ export class WalletService implements OnModuleInit {
                 };
             }
 
-            // Xu thưởng trừ trước; phần đó không chia cho tác giả (xem payForChapter).
+            // Yêu thưởng trừ trước; phần đó không chia cho tác giả (xem payForChapter).
             const { wallet: updatedBuyerWallet, fromBonus } =
                 await this.debitForPaidContent(tx, buyerId, story.price);
             const { paidNet, paidFee } = fromBonus > 0
                 ? WalletService.splitPaidPortion(story.price, fromBonus, feePercent)
                 : { paidNet: net, paidFee: fee };
 
-            const bonusNote = fromBonus > 0 ? ` (dùng ${fromBonus} xu thưởng)` : '';
+            const bonusNote = fromBonus > 0 ? ` (dùng ${fromBonus} yêu thưởng)` : '';
             await tx.coinTransaction.create({
                 data: {
                     walletId: updatedBuyerWallet.id,
@@ -1063,7 +1063,7 @@ export class WalletService implements OnModuleInit {
             if (paidNet > 0) {
                 const authorWallet = await this.creditEarned(tx, authorId, paidNet);
                 const feeNote = paidFee > 0
-                    ? ` (đã trừ ${paidFee} xu phí nền tảng ${feePercent}%)`
+                    ? ` (đã trừ ${paidFee} yêu phí nền tảng ${feePercent}%)`
                     : '';
                 await tx.coinTransaction.create({
                     data: {
@@ -1260,7 +1260,7 @@ export class WalletService implements OnModuleInit {
             this.getChapterSaleFeePercent(),
         ]);
 
-        // Phần người mua trả bằng xu thưởng không chia cho tác giả → không tính
+        // Phần người mua trả bằng yêu thưởng không chia cho tác giả → không tính
         // vào doanh thu gốc (để gốc − phí = thực nhận); báo riêng totalBonusPaid.
         const totalBonusPaid = aggregate._sum.bonusPaid || 0;
         return {
@@ -1272,7 +1272,7 @@ export class WalletService implements OnModuleInit {
             salesCount,
             sales: recent.map(s => ({
                 id: s.id,
-                amount: s.pricePaid - s.bonusPaid, // gross phần xu thật (bỏ phần xu thưởng)
+                amount: s.pricePaid - s.bonusPaid, // gross phần yêu thật (bỏ phần yêu thưởng)
                 bonusPaid: s.bonusPaid,
                 netAmount: s.netAmount,    // what you actually received
                 platformFee: s.platformFee,
@@ -1313,7 +1313,7 @@ export class WalletService implements OnModuleInit {
             this.getChapterSaleFeePercent(),
         ]);
 
-        // Phần người mua trả bằng xu thưởng không chia cho tác giả → không tính
+        // Phần người mua trả bằng yêu thưởng không chia cho tác giả → không tính
         // vào doanh thu gốc (để gốc − phí = thực nhận); báo riêng totalBonusPaid.
         const totalBonusPaid = aggregate._sum.bonusPaid || 0;
         return {
@@ -1408,11 +1408,11 @@ export class WalletService implements OnModuleInit {
         bank: { bankName: string; bankAccountNumber: string; bankAccountName: string },
     ) {
         if (!Number.isInteger(amount) || amount <= 0) {
-            throw new BadRequestException('Số xu rút phải là số nguyên dương');
+            throw new BadRequestException('Số yêu rút phải là số nguyên dương');
         }
         const min = await this.getMinWithdrawalCoins();
         if (amount < min) {
-            throw new BadRequestException(`Số xu rút tối thiểu là ${min}`);
+            throw new BadRequestException(`Số yêu rút tối thiểu là ${min}`);
         }
         const bankName = bank.bankName?.trim();
         const bankAccountNumber = bank.bankAccountNumber?.trim();
@@ -1430,7 +1430,7 @@ export class WalletService implements OnModuleInit {
                     walletId: updated.id,
                     amount: -amount,
                     type: TransactionType.WITHDRAWAL,
-                    description: `Yêu cầu rút ${amount} xu (đang chờ duyệt)`,
+                    description: `Yêu cầu rút ${amount} yêu (đang chờ duyệt)`,
                 },
             });
 
@@ -1496,7 +1496,7 @@ export class WalletService implements OnModuleInit {
                         walletId: wallet.id,
                         amount: req.amount,
                         type: TransactionType.REFUND,
-                        description: `Hoàn ${req.amount} xu — yêu cầu rút bị từ chối`,
+                        description: `Hoàn ${req.amount} yêu — yêu cầu rút bị từ chối`,
                         referenceId: req.id,
                     },
                 });
@@ -1517,8 +1517,8 @@ export class WalletService implements OnModuleInit {
             processed.userId,
             action === 'APPROVE' ? 'Yêu cầu rút đã được duyệt ✅' : 'Yêu cầu rút bị từ chối',
             action === 'APPROVE'
-                ? `Yêu cầu rút ${processed.amount} xu của bạn đã được chuyển khoản.`
-                : `Yêu cầu rút ${processed.amount} xu bị từ chối, xu đã được hoàn lại.${processed.note ? ` Lý do: ${processed.note}` : ''}`,
+                ? `Yêu cầu rút ${processed.amount} yêu của bạn đã được chuyển khoản.`
+                : `Yêu cầu rút ${processed.amount} yêu bị từ chối, yêu đã được hoàn lại.${processed.note ? ` Lý do: ${processed.note}` : ''}`,
             { type: NotificationType.WITHDRAWAL_PROCESSED, actionUrl: '/tac-gia/rut-xu' },
         );
         return processed;
@@ -1550,10 +1550,10 @@ export class WalletService implements OnModuleInit {
         message?: string,
     ) {
         if (!(await this.isTransferEnabled())) {
-            throw new ForbiddenException('Tính năng chuyển xu hiện đang tắt');
+            throw new ForbiddenException('Tính năng chuyển yêu hiện đang tắt');
         }
         if (!Number.isInteger(amount) || amount <= 0) {
-            throw new BadRequestException('Số xu chuyển phải là số nguyên dương');
+            throw new BadRequestException('Số yêu chuyển phải là số nguyên dương');
         }
         const ident = recipientIdentifier?.trim();
         if (!ident) throw new BadRequestException('Vui lòng nhập người nhận');
@@ -1564,7 +1564,7 @@ export class WalletService implements OnModuleInit {
         });
         if (!recipient) throw new NotFoundException('Không tìm thấy người nhận');
         if (recipient.id === senderId) {
-            throw new BadRequestException('Không thể chuyển xu cho chính mình');
+            throw new BadRequestException('Không thể chuyển yêu cho chính mình');
         }
 
         const transferResult = await this.prisma.$transaction(async (tx) => {
@@ -1583,7 +1583,7 @@ export class WalletService implements OnModuleInit {
                     walletId: updatedSender.id,
                     amount: -amount,
                     type: TransactionType.TRANSFER,
-                    description: `Chuyển ${amount} xu cho ${recipient.displayName || recipient.username}${note}`,
+                    description: `Chuyển ${amount} yêu cho ${recipient.displayName || recipient.username}${note}`,
                     referenceId: recipient.id,
                 },
             });
@@ -1592,7 +1592,7 @@ export class WalletService implements OnModuleInit {
                     walletId: recipientWallet.id,
                     amount,
                     type: TransactionType.TRANSFER,
-                    description: `Nhận ${amount} xu từ chuyển khoản${note}`,
+                    description: `Nhận ${amount} yêu từ chuyển khoản${note}`,
                     referenceId: senderId,
                 },
             });
@@ -1606,16 +1606,16 @@ export class WalletService implements OnModuleInit {
 
         this.notifyAuthor(
             recipient.id,
-            'Bạn nhận được xu 💰',
-            `Bạn vừa nhận ${amount} xu từ chuyển khoản.`,
+            'Bạn nhận được yêu 💰',
+            `Bạn vừa nhận ${amount} yêu từ chuyển khoản.`,
             { type: NotificationType.COIN_TRANSFER_RECEIVED, actionUrl: '/vi-xu/giao-dich' },
         );
         // Notify sender — đã tự confirm trên UI nhưng vẫn ghi lại bell để có
         // history tổng quát mọi sự kiện ví.
         this.notifyAuthor(
             senderId,
-            'Chuyển xu thành công',
-            `Bạn đã chuyển ${amount} xu cho ${recipient.displayName || recipient.username}.`,
+            'Chuyển yêu thành công',
+            `Bạn đã chuyển ${amount} yêu cho ${recipient.displayName || recipient.username}.`,
             { type: NotificationType.INFO, actionUrl: '/vi-xu/giao-dich' },
         );
         return transferResult;
@@ -1681,7 +1681,7 @@ export class WalletService implements OnModuleInit {
         const have = bucket === 'PURCHASED' ? w.purchasedBalance : w.earnedBalance;
         if (have < amount) {
             throw new BadRequestException(
-                `${bucket === 'PURCHASED' ? 'Xu đã nạp' : 'Xu doanh thu'} không đủ để trừ (hiện có ${have})`,
+                `${bucket === 'PURCHASED' ? 'Yêu đã nạp' : 'Yêu doanh thu'} không đủ để trừ (hiện có ${have})`,
             );
         }
         return tx.userWallet.update({
@@ -1724,7 +1724,7 @@ export class WalletService implements OnModuleInit {
             select: { username: true, displayName: true },
         });
         const adminLabel = admin?.displayName || admin?.username || 'admin';
-        const bucketLabel = bucket === 'PURCHASED' ? 'xu nạp' : 'xu doanh thu';
+        const bucketLabel = bucket === 'PURCHASED' ? 'yêu nạp' : 'yêu doanh thu';
 
         const updated = await this.prisma.$transaction(async (tx) => {
             let wallet;

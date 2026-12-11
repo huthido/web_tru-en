@@ -18,7 +18,7 @@ interface Props {
  * Modal xử lý một đơn chuyển khoản thủ công.
  *
  * Thay cho window.confirm trước đây — popup cũ không hiện số tiền / mã CK nên
- * admin dễ bấm theo quán tính và cộng xu cho đơn CHƯA thực nhận tiền. Ở đây:
+ * admin dễ bấm theo quán tính và cộng yêu cho đơn CHƯA thực nhận tiền. Ở đây:
  *   - Hiện đủ số tiền + mã CK để đối chiếu trực tiếp với sao kê ngân hàng.
  *   - CONFIRM / REVERT bắt buộc tick ô cam kết đã đối soát thì nút mới mở khoá.
  */
@@ -27,7 +27,7 @@ export function ManualPaymentActionModal({ payment, action, busy, onClose, onSub
     const [checked, setChecked] = useState(false);
 
     const amountText = `${payment.amount.toLocaleString('vi-VN')} ₫`;
-    const coinText = `${payment.coinAmount.toLocaleString('vi-VN')} xu`;
+    const coinText = `${payment.coinAmount.toLocaleString('vi-VN')} yêu`;
     const who = payment.user?.displayName || payment.user?.username || '—';
 
     // CONFIRM và REVERT đều đụng tới ví thật → bắt buộc cam kết.
@@ -41,7 +41,7 @@ export function ManualPaymentActionModal({ payment, action, busy, onClose, onSub
             checkLabel: `Tôi đã kiểm tra sao kê ngân hàng và xác nhận đã nhận đủ ${amountText} với nội dung ${payment.txnRef}.`,
             submitLabel: `Xác nhận & cộng ${coinText}`,
             submitCls: 'bg-green-600 hover:bg-green-700 text-white',
-            warn: `Xu sẽ được cộng NGAY vào ví của người dùng. Chỉ bấm khi tiền đã thực sự vào tài khoản.`,
+            warn: `Yêu sẽ được cộng NGAY vào ví của người dùng. Chỉ bấm khi tiền đã thực sự vào tài khoản.`,
             warnCls: 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300',
             showNote: false,
         },
@@ -51,7 +51,7 @@ export function ManualPaymentActionModal({ payment, action, busy, onClose, onSub
             checkLabel: '',
             submitLabel: 'Từ chối yêu cầu',
             submitCls: 'bg-red-600 hover:bg-red-700 text-white',
-            warn: 'Không cộng xu. Người dùng sẽ nhận thông báo kèm lý do bên dưới.',
+            warn: 'Không cộng yêu. Người dùng sẽ nhận thông báo kèm lý do bên dưới.',
             warnCls: 'bg-surface-container-high border-outline-variant text-on-surface-variant',
             showNote: true,
         },
@@ -61,7 +61,7 @@ export function ManualPaymentActionModal({ payment, action, busy, onClose, onSub
             checkLabel: `Tôi xác nhận giao dịch này KHÔNG có tiền thật và cần thu hồi ${coinText}.`,
             submitLabel: `Thu hồi ${coinText}`,
             submitCls: 'bg-red-600 hover:bg-red-700 text-white',
-            warn: `Sẽ trừ lại xu đã cộng (tối đa phần xu nạp còn lại — nếu người dùng đã tiêu hết thì nền tảng chịu phần chênh). Trạng thái chuyển thành REFUNDED.`,
+            warn: `Sẽ trừ lại yêu đã cộng (tối đa phần yêu nạp còn lại — nếu người dùng đã tiêu hết thì nền tảng chịu phần chênh). Trạng thái chuyển thành REFUNDED.`,
             warnCls: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800/40 text-red-800 dark:text-red-300',
             showNote: true,
         },
@@ -118,7 +118,7 @@ export function ManualPaymentActionModal({ payment, action, busy, onClose, onSub
                             </p>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
-                            <span className="text-xs text-on-surface-variant">Gói · số xu</span>
+                            <span className="text-xs text-on-surface-variant">Gói · số yêu</span>
                             <span className="text-sm font-medium text-on-surface">
                                 {payment.package?.name || '—'} · {coinText}
                             </span>

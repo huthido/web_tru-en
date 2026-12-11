@@ -32,7 +32,7 @@ export interface StoryTtsStatus {
     none: number;
 }
 
-/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` xu. */
+/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` yêu. */
 export interface TtsSubscriptionPlan {
     months: number;
     coins: number;

@@ -48,7 +48,7 @@ function PaymentResultInner() {
     const { data: payments, isLoading } = useMyPayments();
 
     // Sau khi quay về từ cổng thanh toán: làm mới số dư ví + lịch sử giao dịch
-    // (IPN có thể đã cộng xu trước khi người dùng được redirect về).
+    // (IPN có thể đã cộng yêu trước khi người dùng được redirect về).
     useEffect(() => {
         queryClient.invalidateQueries({ queryKey: ['wallet', 'balance'] });
         queryClient.invalidateQueries({ queryKey: ['payments', 'me'] });
@@ -65,14 +65,14 @@ function PaymentResultInner() {
         return (
             <div className="bg-surface-container rounded-lg shadow-sm p-6 md:p-8 border border-outline-variant">
                 <h1 className="text-xl md:text-2xl font-bold text-on-surface mb-4">
-                    Lịch sử nạp xu
+                    Lịch sử nạp yêu
                 </h1>
                 {isLoading ? (
                     <div className="flex items-center text-on-surface-variant py-6">
                         <Loader2 className="w-5 h-5 animate-spin mr-2" /> Đang tải...
                     </div>
                 ) : !payments || payments.length === 0 ? (
-                    <p className="text-on-surface-variant py-6">Bạn chưa có giao dịch nạp xu nào.</p>
+                    <p className="text-on-surface-variant py-6">Bạn chưa có giao dịch nạp yêu nào.</p>
                 ) : (
                     <ul className="divide-y divide-outline-variant/40">
                         {payments.map((p) => {
@@ -81,7 +81,7 @@ function PaymentResultInner() {
                                 <li key={p.id} className="py-3 flex items-center justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="text-sm font-medium text-on-surface truncate">
-                                            {p.package?.name || `${p.coinAmount.toLocaleString('vi-VN')} xu`}
+                                            {p.package?.name || `${p.coinAmount.toLocaleString('vi-VN')} yêu`}
                                         </p>
                                         <p className="text-xs text-on-surface-variant">
                                             {new Date(p.createdAt).toLocaleString('vi-VN')} ·{' '}
@@ -130,13 +130,13 @@ function PaymentResultInner() {
           : 'text-red-600 dark:text-red-400';
 
     const title = isSuccess
-        ? 'Nạp xu thành công!'
+        ? 'Nạp yêu thành công!'
         : isPending
           ? 'Giao dịch đang được xử lý'
           : 'Thanh toán không thành công';
 
     const message = isSuccess
-        ? 'Xu đã được cộng vào tài khoản của bạn.'
+        ? 'Yêu đã được cộng vào tài khoản của bạn.'
         : isPending
           ? 'Giao dịch đang chờ xác nhận từ cổng thanh toán. Số dư sẽ được cập nhật trong giây lát — vui lòng tải lại trang sau ít phút.'
           : 'Giao dịch chưa hoàn tất. Bạn chưa bị trừ tiền (nếu có) và có thể thử lại.';
@@ -152,13 +152,13 @@ function PaymentResultInner() {
                     <div className="flex justify-between">
                         <span className="text-on-surface-variant">Gói</span>
                         <span className="text-on-surface font-medium">
-                            {matched.package?.name || `${matched.coinAmount.toLocaleString('vi-VN')} xu`}
+                            {matched.package?.name || `${matched.coinAmount.toLocaleString('vi-VN')} yêu`}
                         </span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-on-surface-variant">Số xu</span>
+                        <span className="text-on-surface-variant">Số yêu</span>
                         <span className="text-on-surface font-medium">
-                            {matched.coinAmount.toLocaleString('vi-VN')} xu
+                            {matched.coinAmount.toLocaleString('vi-VN')} yêu
                         </span>
                     </div>
                     <div className="flex justify-between">
@@ -181,7 +181,7 @@ function PaymentResultInner() {
 
 /** Nút điều hướng dùng chung cho cả hai trạng thái của trang. */
 function ResultActions() {
-    // Người dùng đi nạp xu từ màn khoá chương → cho quay lại đúng chương.
+    // Người dùng đi nạp yêu từ màn khoá chương → cho quay lại đúng chương.
     const [returnPath, setReturnPath] = useState<string | null>(null);
     useEffect(() => {
         setReturnPath(getTopupReturn());

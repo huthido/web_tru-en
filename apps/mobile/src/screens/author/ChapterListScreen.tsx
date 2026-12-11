@@ -431,7 +431,7 @@ export const ChapterListScreen: React.FC = () => {
             : sub.expiresAt
               ? `Gói giọng đọc AI đã hết hạn ngày ${fmtDate(sub.expiresAt)}`
               : 'Bạn chưa đăng ký gói giọng đọc AI theo tháng';
-        const priceList = sub.plans.map((p) => `${p.months} tháng ${fmtCoins(p.coins)} xu`).join(' · ');
+        const priceList = sub.plans.map((p) => `${p.months} tháng ${fmtCoins(p.coins)} yêu`).join(' · ');
         const cheapest = sub.plans[0];
         return (
             <View style={[styles.subCard, !active && { borderColor: colors.primary }]}>
@@ -451,7 +451,7 @@ export const ChapterListScreen: React.FC = () => {
                     onPress={() => setSubscribeModal({})}
                 >
                     <Text style={active ? styles.outlineText : styles.primaryBtnText}>
-                        {active ? 'Gia hạn gói' : cheapest ? `Mua gói từ ${fmtCoins(cheapest.coins)} xu` : 'Mua gói'}
+                        {active ? 'Gia hạn gói' : cheapest ? `Mua gói từ ${fmtCoins(cheapest.coins)} yêu` : 'Mua gói'}
                     </Text>
                 </Pressable>
             </View>
@@ -692,7 +692,7 @@ export const ChapterListScreen: React.FC = () => {
                                 onPress={() => void doSubscribe(p.months)}
                             >
                                 <Text style={styles.planMonths}>{p.months} tháng</Text>
-                                <Text style={styles.planCoins}>{p.coins === 0 ? 'Miễn phí' : `${fmtCoins(p.coins)} xu`}</Text>
+                                <Text style={styles.planCoins}>{p.coins === 0 ? 'Miễn phí' : `${fmtCoins(p.coins)} yêu`}</Text>
                                 {subscribing === p.months ? <ActivityIndicator color={colors.primary} /> : null}
                             </Pressable>
                         ))}

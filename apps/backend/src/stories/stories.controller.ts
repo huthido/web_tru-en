@@ -247,7 +247,7 @@ export class StoriesController {
         return this.storiesService.update(id, user.id, user.role, updateStoryDto);
     }
 
-    /** Bật / tắt nhận xu quảng cáo (Phase B2.1 — chỉ tác giả đủ eligibility). */
+    /** Bật / tắt nhận yêu quảng cáo (Phase B2.1 — chỉ tác giả đủ eligibility). */
     @Patch(':id/ad-revenue')
     @UseGuards(JwtAuthGuard)
     setAdRevenue(

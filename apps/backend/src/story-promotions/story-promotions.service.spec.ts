@@ -87,7 +87,7 @@ describe('StoryPromotionsService.buy', () => {
     expect(created[0].endsAt.getTime()).toBe(lastEnds.getTime() + 7 * DAY);
   });
 
-  it('hết chỗ thì truyện chưa chạy không mua được và không bị trừ xu', async () => {
+  it('hết chỗ thì truyện chưa chạy không mua được và không bị trừ yêu', async () => {
     const { service, wallet } = setup({ activeStories: 2 });
     await expect(service.buy('reader-1', 'story-1', 3)).rejects.toThrow(BadRequestException);
     expect(wallet.chargeStoryPromotion).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('StoryPromotionsService.buy', () => {
     expect(wallet.chargeStoryPromotion).not.toHaveBeenCalled();
   });
 
-  it('ví không đủ xu → lỗi của ví lan ra ngoài (transaction huỷ luôn đợt vừa tạo)', async () => {
+  it('ví không đủ yêu → lỗi của ví lan ra ngoài (transaction huỷ luôn đợt vừa tạo)', async () => {
     const { service, wallet } = setup();
     wallet.chargeStoryPromotion.mockRejectedValue(new BadRequestException('Số dư không đủ'));
     await expect(service.buy('reader-1', 'story-1', 3)).rejects.toThrow('Số dư không đủ');

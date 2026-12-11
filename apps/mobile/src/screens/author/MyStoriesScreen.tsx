@@ -343,7 +343,7 @@ export const MyStoriesScreen: React.FC = () => {
                 <View style={{ flex: 1 }}>
                     <Text style={styles.bannerTitle}>Mở khoá kiếm tiền từ quảng cáo</Text>
                     <Text style={styles.bannerDesc}>
-                        Cần {hints.length > 0 ? hints.join(', ') : 'đủ 4 điều kiện'} để nhận xu từ quảng cáo trong truyện
+                        Cần {hints.length > 0 ? hints.join(', ') : 'đủ 4 điều kiện'} để nhận yêu từ quảng cáo trong truyện
                         và gắn tick xanh ✓.
                     </Text>
                     <Pressable style={styles.bannerBtn} onPress={() => nav.navigate('Eligibility')}>

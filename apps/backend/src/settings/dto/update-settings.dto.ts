@@ -13,7 +13,7 @@ export class FooterBannerSlideDto {
   link?: string;
 }
 
-/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` xu. */
+/** Một mức giá gói giọng đọc AI: `months` tháng (30 ngày/tháng) giá `coins` yêu. */
 export class TtsSubscriptionPlanDto {
   @IsInt()
   @Min(1)
@@ -25,7 +25,7 @@ export class TtsSubscriptionPlanDto {
   coins: number;
 }
 
-/** Một nhiệm vụ ngày: loại + số lần cần làm + xu thưởng. */
+/** Một nhiệm vụ ngày: loại + số lần cần làm + yêu thưởng. */
 export class DailyMissionDto {
   @IsIn(['read', 'listen', 'comment', 'follow', 'rate', 'favorite', 'art'])
   key: 'read' | 'listen' | 'comment' | 'follow' | 'rate' | 'favorite' | 'art';
@@ -173,7 +173,7 @@ export class UpdateSettingsDto {
   @Max(50)
   itemSaleFeePercent?: number;
 
-  // Spec mục 2 — bật/tắt chuyển xu giữa user.
+  // Spec mục 2 — bật/tắt chuyển yêu giữa user.
   @IsOptional()
   @IsBoolean()
   allowCoinTransfer?: boolean;
@@ -204,7 +204,7 @@ export class UpdateSettingsDto {
   @IsBoolean()
   audioScrollSyncWebSpeech?: boolean;
 
-  // Spec mục 17 — số xu tối thiểu được rút.
+  // Spec mục 17 — số yêu tối thiểu được rút.
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -223,12 +223,12 @@ export class UpdateSettingsDto {
   @Type(() => TtsSubscriptionPlanDto)
   ttsSubscriptionPlans?: TtsSubscriptionPlanDto[];
 
-  // --- Thưởng giữ chân (xu thưởng: chỉ mua chương, không ra tiền) ---
+  // --- Thưởng giữ chân (yêu thưởng: chỉ mua chương, không ra tiền) ---
   @IsOptional()
   @IsBoolean()
   rewardsEnabled?: boolean;
 
-  // Xu thưởng theo ngày trong chuỗi điểm danh (ngày 1..n, lặp lại).
+  // Yêu thưởng theo ngày trong chuỗi điểm danh (ngày 1..n, lặp lại).
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(31)

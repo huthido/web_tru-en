@@ -36,7 +36,7 @@ const BASE_OPTIONS: sanitizeHtmlLib.IOptions = {
   allowedAttributes: {
     // KHÔNG cho `class`/`id` tuỳ ý: site dùng Tailwind, nên tác giả có thể viết
     // <div class="fixed inset-0 z-50 …"> để dựng overlay phủ màn hình giả
-    // banner nạp xu/đăng nhập (UI-redress/phishing) dù không chạy được JS.
+    // banner nạp yêu/đăng nhập (UI-redress/phishing) dù không chạy được JS.
     // `class` được lọc riêng qua allowedClasses (chỉ class Quill ql-*).
     '*': ['style', 'title', 'dir', 'lang'],
     a: ['href', 'target', 'rel'],

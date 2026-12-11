@@ -35,7 +35,7 @@ interface SubscribeModalProps {
 
 /**
  * Modal chọn mức gói (1 / 2 / 3 tháng… theo bảng giá admin) rồi xác nhận
- * trừ xu. Dùng chung cho card trạng thái và luồng "bấm Tạo giọng AI khi
+ * trừ yêu. Dùng chung cho card trạng thái và luồng "bấm Tạo giọng AI khi
  * chưa có gói".
  */
 export function TtsSubscribeModal({ isOpen, onClose, onSubscribed, onError }: SubscribeModalProps) {
@@ -84,7 +84,7 @@ export function TtsSubscribeModal({ isOpen, onClose, onSubscribed, onError }: Su
                         {renewing
                             ? `Thời hạn mới cộng dồn vào hạn hiện tại (${formatDate(sub!.expiresAt!)}). `
                             : 'Trong thời hạn gói bạn tạo (và tạo lại) audio AI cho mọi chương miễn phí của mình không giới hạn. '}
-                        Xu đã trừ không hoàn lại.
+                        Yêu đã trừ không hoàn lại.
                     </p>
                 </div>
 
@@ -126,7 +126,7 @@ export function TtsSubscribeModal({ isOpen, onClose, onSubscribed, onError }: Su
                                             )}
                                         </div>
                                         <span className="text-sm font-bold text-primary whitespace-nowrap">
-                                            {plan.coins === 0 ? 'Miễn phí' : `${formatCoins(plan.coins)} xu`}
+                                            {plan.coins === 0 ? 'Miễn phí' : `${formatCoins(plan.coins)} yêu`}
                                         </span>
                                     </button>
                                 );
@@ -154,7 +154,7 @@ export function TtsSubscribeModal({ isOpen, onClose, onSubscribed, onError }: Su
                         {busy
                             ? 'Đang xử lý…'
                             : selected
-                                ? `Trừ ${formatCoins(selected.coins)} xu & ${renewing ? 'gia hạn' : 'đăng ký'} ${selected.months} tháng`
+                                ? `Trừ ${formatCoins(selected.coins)} yêu & ${renewing ? 'gia hạn' : 'đăng ký'} ${selected.months} tháng`
                                 : 'Chọn gói'}
                     </button>
                 </div>
@@ -191,7 +191,7 @@ export function TtsSubscriptionCard({ compact = false, className = '' }: CardPro
         : sub.expiresAt
             ? `Gói giọng đọc AI đã hết hạn ngày ${formatDate(sub.expiresAt)}`
             : 'Bạn chưa đăng ký gói giọng đọc AI theo tháng';
-    const priceList = sub.plans.map((p) => `${p.months} tháng ${formatCoins(p.coins)} xu`).join(' · ');
+    const priceList = sub.plans.map((p) => `${p.months} tháng ${formatCoins(p.coins)} yêu`).join(' · ');
     const detailText = active
         ? 'Trong thời hạn gói, bạn tạo audio AI cho mọi chương miễn phí không giới hạn.'
         : `Bảng giá: ${priceList}. Mua gói để tự tạo giọng đọc AI cho chương của bạn.`;
@@ -235,7 +235,7 @@ export function TtsSubscriptionCard({ compact = false, className = '' }: CardPro
                     {active
                         ? 'Gia hạn gói'
                         : cheapest
-                            ? `Mua gói từ ${formatCoins(cheapest.coins)} xu`
+                            ? `Mua gói từ ${formatCoins(cheapest.coins)} yêu`
                             : 'Mua gói'}
                 </button>
             </div>

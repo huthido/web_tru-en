@@ -127,7 +127,7 @@ export class TtsVoiceController {
 
 /**
  * Gói tháng giọng đọc AI của tác giả: xem hạn + bảng giá, mua/gia hạn bằng
- * xu theo mức đã chọn (Settings.ttsSubscriptionPlans, gia hạn cộng dồn).
+ * yêu theo mức đã chọn (Settings.ttsSubscriptionPlans, gia hạn cộng dồn).
  */
 @Controller('tts/subscription')
 @UseGuards(JwtAuthGuard)

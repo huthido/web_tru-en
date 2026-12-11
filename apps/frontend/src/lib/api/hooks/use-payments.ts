@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PaymentsService } from '../payments.service';
 
 /**
- * Gói xu đang bán cho trang Cửa hàng (/shop). Khác với useCoinPackages trong
+ * Gói yêu đang bán cho trang Cửa hàng (/shop). Khác với useCoinPackages trong
  * use-coin-packages.ts — hook đó gọi endpoint admin, hook này gọi endpoint
  * công khai cho người dùng thường.
  */
@@ -15,7 +15,7 @@ export function useShopCoinPackages() {
 }
 
 /**
- * Khởi tạo giao dịch nạp xu. Component tự xử lý redirect tới payUrl trong
+ * Khởi tạo giao dịch nạp yêu. Component tự xử lý redirect tới payUrl trong
  * onSuccess (không invalidate gì vì người dùng sẽ rời trang sang VNPay).
  */
 export function useCreateCoinPackagePayment() {
@@ -25,7 +25,7 @@ export function useCreateCoinPackagePayment() {
     });
 }
 
-/** Lịch sử giao dịch nạp xu của người dùng hiện tại. */
+/** Lịch sử giao dịch nạp yêu của người dùng hiện tại. */
 export function useMyPayments(enabled: boolean = true) {
     return useQuery({
         queryKey: ['payments', 'me'],
@@ -36,7 +36,7 @@ export function useMyPayments(enabled: boolean = true) {
 }
 
 /**
- * Tạo yêu cầu nạp xu qua chuyển khoản thủ công. Component tự mở modal hướng dẫn
+ * Tạo yêu cầu nạp yêu qua chuyển khoản thủ công. Component tự mở modal hướng dẫn
  * với dữ liệu trả về (QR + STK + mã tham chiếu).
  */
 export function useCreateManualPayment() {

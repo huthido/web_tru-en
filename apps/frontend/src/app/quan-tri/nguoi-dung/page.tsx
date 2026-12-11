@@ -780,16 +780,16 @@ function ViewUserModal({
                             </div>
                         </div>
 
-                        {/* Ví xu */}
+                        {/* Ví yêu */}
                         <div>
                             <label className="block text-sm font-medium text-on-surface-variant mb-2">
-                                Ví xu {detail?.wallet?.isLocked && <span className="text-xs text-error">(đang khoá)</span>}
+                                Ví yêu {detail?.wallet?.isLocked && <span className="text-xs text-error">(đang khoá)</span>}
                             </label>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <StatCell label="Số dư" value={<span className="text-primary">{fmt(detail?.wallet?.balance)}</span>} />
-                                <StatCell label="Xu đã nạp" value={fmt(detail?.wallet?.purchasedBalance)} />
-                                <StatCell label="Xu kiếm được" value={fmt(detail?.wallet?.earnedBalance)} />
-                                <StatCell label="Xu thưởng" value={fmt(detail?.wallet?.bonusBalance)} />
+                                <StatCell label="Yêu đã nạp" value={fmt(detail?.wallet?.purchasedBalance)} />
+                                <StatCell label="Yêu kiếm được" value={fmt(detail?.wallet?.earnedBalance)} />
+                                <StatCell label="Yêu thưởng" value={fmt(detail?.wallet?.bonusBalance)} />
                             </div>
                         </div>
 
@@ -811,7 +811,7 @@ function ViewUserModal({
                                 <StatCell label="Mua chương" value={fmt(s?.chapterPurchases)} />
                                 <StatCell label="Mua truyện" value={fmt(s?.storyPurchases)} />
                                 <StatCell label="Mua vật phẩm" value={fmt(s?.itemPurchases)} />
-                                <StatCell label="Tổng chi (xu)" value={fmt(s?.totalSpent)} />
+                                <StatCell label="Tổng chi (yêu)" value={fmt(s?.totalSpent)} />
                                 <StatCell label="Nhận donate" value={fmt(s?.donationsReceived)} />
                                 <StatCell label="Yêu cầu rút" value={fmt(s?.withdrawalRequests)} />
                             </div>

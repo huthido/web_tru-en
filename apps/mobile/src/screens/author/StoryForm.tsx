@@ -42,8 +42,8 @@ const ACCESS_OPTIONS: Array<{ value: StoryAccessType; editLabel: string; createL
     },
     {
         value: 'FREEMIUM',
-        editLabel: 'Freemium — đặt giá xu từng chương',
-        createLabel: 'Freemium — đặt giá xu từng chương ở trang chương',
+        editLabel: 'Freemium — đặt giá yêu từng chương',
+        createLabel: 'Freemium — đặt giá yêu từng chương ở trang chương',
     },
     {
         value: 'VIP',
@@ -93,7 +93,7 @@ export interface StoryFormProps {
     initialValues?: Partial<StoryFormValues>;
     submitLabel: string;
     onSubmit: (data: CreateStoryInput & UpdateStoryInput) => Promise<void>;
-    /** Khi có (edit mode) — render thêm toggle "Nhận xu quảng cáo" + ô Trạng thái. */
+    /** Khi có (edit mode) — render thêm toggle "Nhận yêu quảng cáo" + ô Trạng thái. */
     storyId?: string;
     storySlug?: string;
     initialAdRevenueEnabled?: boolean;
@@ -238,7 +238,7 @@ export function StoryForm({
         if (isEdit && accessType === 'VIP' && (Math.floor(Number(price)) || 0) <= 0) {
             setErrors({
                 submit:
-                    'Truyện VIP phải có giá mở khóa > 0 xu. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.',
+                    'Truyện VIP phải có giá mở khóa > 0 yêu. Hãy nhập giá ở ô "Giá mở khóa cả truyện" hoặc đổi sang Freemium/Miễn phí.',
             });
             return;
         }
@@ -251,7 +251,7 @@ export function StoryForm({
                 if (paid > 0) {
                     Alert.alert(
                         'Có chương đã đặt giá nhưng truyện đang Miễn phí',
-                        `Truyện có ${paid} chương đã đặt giá xu, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`,
+                        `Truyện có ${paid} chương đã đặt giá yêu, nhưng ở chế độ Miễn phí thì giá bị bỏ qua và ai cũng đọc được. Chuyển sang Freemium để các chương đó thực sự thu phí? (Muốn bán cả truyện một lần thì chọn VIP.)`,
                         [
                             { text: 'Giữ Miễn phí & lưu', onPress: () => void save('FREE') },
                             {
@@ -480,12 +480,12 @@ export function StoryForm({
                                 style={[styles.input, { width: 192 }]}
                             />
                             <Text style={styles.hint}>
-                                Độc giả trả số xu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
+                                Độc giả trả số yêu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
                             </Text>
                         </View>
                     ) : null}
 
-                    {/* Toggle nhận xu quảng cáo — chỉ ở trang sửa */}
+                    {/* Toggle nhận yêu quảng cáo — chỉ ở trang sửa */}
                     {storyId ? (
                         <AdRevenueToggle storyId={storyId} initialEnabled={!!initialAdRevenueEnabled} />
                     ) : null}

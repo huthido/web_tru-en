@@ -49,7 +49,7 @@ export class VnpayProvider implements OnModuleInit {
     if (!this.isConfigured()) {
       this.logger.warn(
         'VNPay chưa cấu hình — thiếu VNPAY_TMN_CODE/VNPAY_HASH_SECRET/VNPAY_RETURN_URL. ' +
-          'Endpoint nạp xu sẽ trả 503 cho đến khi set đủ env vars.',
+          'Endpoint nạp yêu sẽ trả 503 cho đến khi set đủ env vars.',
       );
     } else {
       this.logger.log(

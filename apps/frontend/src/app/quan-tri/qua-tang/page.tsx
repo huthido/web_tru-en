@@ -214,7 +214,7 @@ export default function AdminGiftCodesPage() {
 
         const r = Number(reward);
         if (!Number.isInteger(r) || r < 1 || r > 10000) {
-            setFormError('Số xu thưởng phải là số nguyên 1–10.000');
+            setFormError('Số yêu thưởng phải là số nguyên 1–10.000');
             return;
         }
         body.reward = r;
@@ -262,7 +262,7 @@ export default function AdminGiftCodesPage() {
                         <Gift className="w-7 h-7 text-primary" /> Quà tặng (giftcode)
                     </h1>
                     <p className="text-sm text-on-surface-variant mt-1">
-                        Mỗi tài khoản nhập một mã một lần, nhận <b>xu thưởng</b> — chỉ dùng mua chương/truyện VIP, không cộng
+                        Mỗi tài khoản nhập một mã một lần, nhận <b>yêu thưởng</b> — chỉ dùng mua chương/truyện VIP, không cộng
                         doanh thu tác giả, không rút/chuyển được. Cần bật &quot;Chương trình thưởng&quot; trong{' '}
                         <a href="/quan-tri/cai-dat#rewards" className="text-primary hover:underline">Cài đặt</a>.
                     </p>
@@ -291,7 +291,7 @@ export default function AdminGiftCodesPage() {
                     </div>
                     <div>
                         <label htmlFor="gc-reward" className="block text-xs text-on-surface-variant mb-1">
-                            Xu thưởng (1–10.000) *
+                            Yêu thưởng (1–10.000) *
                         </label>
                         <input
                             id="gc-reward"
@@ -391,7 +391,7 @@ export default function AdminGiftCodesPage() {
                                             <StatusToggle g={g} busy={togglingId === g.id} onToggle={onToggle} />
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2 text-sm">
-                                            <span className="font-semibold text-primary">+{fmtNum(g.reward)} xu</span>
+                                            <span className="font-semibold text-primary">+{fmtNum(g.reward)} yêu</span>
                                             <span className={`px-2 py-0.5 rounded-full text-xs border ${STATE_CLS[st]}`}>{STATE_LABEL[st]}</span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-on-surface-variant">
@@ -434,7 +434,7 @@ export default function AdminGiftCodesPage() {
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-2 text-right font-semibold text-primary whitespace-nowrap">
-                                                    +{fmtNum(g.reward)} xu
+                                                    +{fmtNum(g.reward)} yêu
                                                 </td>
                                                 <td className="px-4 py-2 text-right text-on-surface whitespace-nowrap">{usage(g)}</td>
                                                 <td className="px-4 py-2 text-on-surface-variant whitespace-nowrap">{fmtDate(g.expiresAt)}</td>

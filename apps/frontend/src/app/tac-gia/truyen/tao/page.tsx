@@ -251,7 +251,7 @@ export default function CreateStoryPage() {
                                         className="w-full px-4 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-primary focus:border-transparent"
                                     >
                                         <option value="FREE">Miễn phí — ai cũng đọc được</option>
-                                        <option value="FREEMIUM">Freemium — đặt giá xu từng chương ở trang chương</option>
+                                        <option value="FREEMIUM">Freemium — đặt giá yêu từng chương ở trang chương</option>
                                         <option value="VIP">VIP — mua một lần để mở khóa cả truyện</option>
                                     </select>
                                     <p className="mt-2 text-xs text-on-surface-variant">
@@ -275,7 +275,7 @@ export default function CreateStoryPage() {
                                             placeholder="0"
                                         />
                                         <p className="mt-2 text-xs text-on-surface-variant">
-                                            Độc giả trả số xu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
+                                            Độc giả trả số yêu này để đọc toàn bộ chương. Bạn nhận phần còn lại sau phí nền tảng.
                                         </p>
                                     </div>
                                 )}

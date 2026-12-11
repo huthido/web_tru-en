@@ -10,7 +10,7 @@ import { Banknote, Loader2, AlertCircle, CheckCircle2, Clock, XCircle } from 'lu
 const STATUS_META: Record<string, { label: string; cls: string; icon: any }> = {
     PENDING: { label: 'Chờ duyệt', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400', icon: Clock },
     APPROVED: { label: 'Đã chuyển', cls: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400', icon: CheckCircle2 },
-    REJECTED: { label: 'Từ chối (đã hoàn xu)', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400', icon: XCircle },
+    REJECTED: { label: 'Từ chối (đã hoàn yêu)', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400', icon: XCircle },
 };
 
 export default function WithdrawalsPage() {
@@ -23,7 +23,7 @@ export default function WithdrawalsPage() {
     const [ok, setOk] = useState(false);
 
     // Withdrawals only debit earnedBalance (see WalletService.debitForWithdrawal).
-    // purchasedBalance (xu nạp) is never withdrawable per Apple §3.1.1.
+    // purchasedBalance (yêu nạp) is never withdrawable per Apple §3.1.1.
     const withdrawable = wallet?.earnedBalance ?? 0;
     const purchased = wallet?.purchasedBalance ?? 0;
 
@@ -32,7 +32,7 @@ export default function WithdrawalsPage() {
         setError(null);
         setOk(false);
         if (form.amount <= 0 || !form.bankName.trim() || !form.bankAccountNumber.trim() || !form.bankAccountName.trim()) {
-            setError('Vui lòng nhập số xu và đầy đủ thông tin ngân hàng.');
+            setError('Vui lòng nhập số yêu và đầy đủ thông tin ngân hàng.');
             return;
         }
         try {
@@ -59,25 +59,25 @@ export default function WithdrawalsPage() {
                         <div className="max-w-3xl mx-auto">
                             <div className="bg-surface-container rounded-lg p-6 md:p-8 mb-6 shadow-sm border border-outline-variant">
                                 <h1 className="text-2xl md:text-3xl font-bold text-on-surface mb-2 flex items-center gap-2">
-                                    <Banknote className="w-7 h-7 text-emerald-600" /> Rút xu
+                                    <Banknote className="w-7 h-7 text-emerald-600" /> Rút yêu
                                 </h1>
                                 <p className="text-on-surface-variant">
                                     Số dư có thể rút:{' '}
                                     <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                                        {withdrawable.toLocaleString('vi-VN')} xu
+                                        {withdrawable.toLocaleString('vi-VN')} yêu
                                     </span>
                                 </p>
                                 <p className="text-xs text-on-surface-variant mt-1">
-                                    Chỉ xu từ doanh thu / ủng hộ mới rút được.
+                                    Chỉ yêu từ doanh thu / ủng hộ mới rút được.
                                     {purchased > 0 && (
-                                        <> Xu nạp ({purchased.toLocaleString('vi-VN')}) chỉ dùng để mua nội dung.</>
+                                        <> Yêu nạp ({purchased.toLocaleString('vi-VN')}) chỉ dùng để mua nội dung.</>
                                     )}
                                 </p>
                             </div>
 
                             <form onSubmit={submit} className="bg-surface-container rounded-lg shadow-sm p-6 md:p-8 space-y-5 border border-outline-variant mb-6">
                                 <div>
-                                    <label className="block text-sm font-medium text-on-surface-variant mb-2">Số xu muốn rút</label>
+                                    <label className="block text-sm font-medium text-on-surface-variant mb-2">Số yêu muốn rút</label>
                                     <input
                                         type="number" min={0} step={1}
                                         value={form.amount}
@@ -85,7 +85,7 @@ export default function WithdrawalsPage() {
                                         className="w-full md:w-60 px-4 py-2.5 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-emerald-500"
                                         placeholder="VD: 1000"
                                     />
-                                    <p className="mt-1 text-xs text-on-surface-variant">Xu sẽ bị tạm giữ ngay khi gửi yêu cầu; nếu admin từ chối sẽ được hoàn lại.</p>
+                                    <p className="mt-1 text-xs text-on-surface-variant">Yêu sẽ bị tạm giữ ngay khi gửi yêu cầu; nếu admin từ chối sẽ được hoàn lại.</p>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
@@ -136,7 +136,7 @@ export default function WithdrawalsPage() {
                                             return (
                                                 <div key={w.id} className="flex items-start justify-between gap-3 border border-outline-variant rounded-lg p-3">
                                                     <div className="min-w-0">
-                                                        <p className="font-semibold text-on-surface">{w.amount.toLocaleString('vi-VN')} xu</p>
+                                                        <p className="font-semibold text-on-surface">{w.amount.toLocaleString('vi-VN')} yêu</p>
                                                         <p className="text-xs text-on-surface-variant truncate">
                                                             {w.bankName} · {w.bankAccountNumber} · {w.bankAccountName}
                                                         </p>

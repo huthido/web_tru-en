@@ -21,14 +21,14 @@ import {
 import type { CoinTransaction, TransactionType } from '@/lib/api/wallet.service';
 
 const TYPE_META: Record<TransactionType, { label: string; icon: LucideIcon; color: string }> = {
-    DEPOSIT: { label: 'Nạp xu', icon: ArrowDownCircle, color: 'text-emerald-600 dark:text-emerald-400' },
-    WITHDRAWAL: { label: 'Rút xu', icon: ArrowUpCircle, color: 'text-orange-600 dark:text-orange-400' },
+    DEPOSIT: { label: 'Nạp yêu', icon: ArrowDownCircle, color: 'text-emerald-600 dark:text-emerald-400' },
+    WITHDRAWAL: { label: 'Rút yêu', icon: ArrowUpCircle, color: 'text-orange-600 dark:text-orange-400' },
     PURCHASE_CHAPTER: { label: 'Mua chương', icon: BookOpen, color: 'text-blue-600 dark:text-blue-400' },
     PURCHASE_STORY: { label: 'Mua truyện', icon: BookText, color: 'text-violet-600 dark:text-violet-400' },
     DONATE_AUTHOR: { label: 'Ủng hộ tác giả', icon: Heart, color: 'text-rose-600 dark:text-rose-400' },
-    TRANSFER: { label: 'Chuyển xu', icon: Send, color: 'text-sky-600 dark:text-sky-400' },
+    TRANSFER: { label: 'Chuyển yêu', icon: Send, color: 'text-sky-600 dark:text-sky-400' },
     BONUS: { label: 'Quà tặng', icon: Gift, color: 'text-amber-600 dark:text-amber-400' },
-    REFUND: { label: 'Hoàn xu', icon: Undo2, color: 'text-teal-600 dark:text-teal-400' },
+    REFUND: { label: 'Hoàn yêu', icon: Undo2, color: 'text-teal-600 dark:text-teal-400' },
     ADMIN_ADJUST: { label: 'Điều chỉnh', icon: Settings, color: 'text-on-surface-variant' },
     TTS_GENERATION: { label: 'Tạo giọng đọc AI', icon: Sparkles, color: 'text-fuchsia-600 dark:text-fuchsia-400' },
     TTS_SUBSCRIPTION: { label: 'Gói giọng đọc AI', icon: Sparkles, color: 'text-fuchsia-600 dark:text-fuchsia-400' },
@@ -83,7 +83,7 @@ export function TransactionRow({ tx }: { tx: CoinTransaction }) {
                 }`}
             >
                 {isCredit ? '+' : ''}
-                {tx.amount.toLocaleString('vi-VN')} xu
+                {tx.amount.toLocaleString('vi-VN')} yêu
             </div>
         </div>
     );

@@ -10,7 +10,7 @@ interface MonetizationLockedNoticeProps {
 }
 
 const FEATURE_LABEL: Record<MonetizationLockedNoticeProps['feature'], string> = {
-  'ad-revenue': 'nhận xu từ quảng cáo',
+  'ad-revenue': 'nhận yêu từ quảng cáo',
 };
 
 /**

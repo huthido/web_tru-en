@@ -45,17 +45,17 @@ export const RewardsScreen: React.FC = () => {
 
     const checkIn = useMutation({
         mutationFn: () => RewardsApi.checkIn(),
-        onSuccess: (r) => { Alert.alert('Điểm danh thành công', `+${r.reward} xu thưởng (chuỗi ${r.streak} ngày)`); refresh(); },
+        onSuccess: (r) => { Alert.alert('Điểm danh thành công', `+${r.reward} yêu thưởng (chuỗi ${r.streak} ngày)`); refresh(); },
         onError: onErr,
     });
     const claim = useMutation({
         mutationFn: (k: MissionKey) => RewardsApi.claimMission(k),
-        onSuccess: (r) => { Alert.alert('Đã nhận', `+${r.reward} xu thưởng`); refresh(); },
+        onSuccess: (r) => { Alert.alert('Đã nhận', `+${r.reward} yêu thưởng`); refresh(); },
         onError: onErr,
     });
     const redeem = useMutation({
         mutationFn: () => RewardsApi.redeemGiftCode(giftCode.trim()),
-        onSuccess: (r) => { setGiftCode(''); Alert.alert('Đổi mã thành công', `+${r.reward} xu thưởng`); refresh(); },
+        onSuccess: (r) => { setGiftCode(''); Alert.alert('Đổi mã thành công', `+${r.reward} yêu thưởng`); refresh(); },
         onError: onErr,
     });
     const attach = useMutation({
@@ -94,11 +94,11 @@ export const RewardsScreen: React.FC = () => {
                 <View style={styles.bannerBalRow}>
                     <Ionicons name="sparkles-outline" size={16} color={colors.onPrimaryContainer} />
                     <Text style={styles.bannerBal}>
-                        Xu thưởng hiện có: <Text style={styles.bannerBalNum}>{s.bonusBalance.toLocaleString('vi-VN')}</Text>
+                        Yêu thưởng hiện có: <Text style={styles.bannerBalNum}>{s.bonusBalance.toLocaleString('vi-VN')}</Text>
                     </Text>
                 </View>
                 <Text style={styles.bannerNote}>
-                    Xu thưởng dùng để mở khoá chương / truyện VIP (tự trừ trước xu nạp). Không chuyển, ủng hộ hay rút được.
+                    Yêu thưởng dùng để mở khoá chương / truyện VIP (tự trừ trước yêu nạp). Không chuyển, ủng hộ hay rút được.
                 </Text>
             </View>
 
@@ -117,7 +117,7 @@ export const RewardsScreen: React.FC = () => {
                 <Text style={styles.note}>
                     {streak > 0
                         ? `Chuỗi hiện tại: ${streak} ngày liên tiếp`
-                        : 'Điểm danh mỗi ngày để nhận xu thưởng tăng dần'}
+                        : 'Điểm danh mỗi ngày để nhận yêu thưởng tăng dần'}
                 </Text>
                 {schedule.length > 0 ? (
                     <View style={styles.scheduleGrid}>
@@ -153,8 +153,8 @@ export const RewardsScreen: React.FC = () => {
                 >
                     <Text style={styles.btnText}>
                         {checkedInToday
-                            ? `Đã điểm danh hôm nay${s.checkIn.todayReward ? ` (+${s.checkIn.todayReward} xu)` : ''} — mai nhận +${nextReward}`
-                            : `Điểm danh nhận +${nextReward} xu thưởng`}
+                            ? `Đã điểm danh hôm nay${s.checkIn.todayReward ? ` (+${s.checkIn.todayReward} yêu)` : ''} — mai nhận +${nextReward}`
+                            : `Điểm danh nhận +${nextReward} yêu thưởng`}
                     </Text>
                 </Pressable>
             </View>
@@ -212,7 +212,7 @@ export const RewardsScreen: React.FC = () => {
                     </View>
                     <Text style={styles.note}>
                         Bạn nhận <Text style={styles.bold}>+{s.referral.rewardReferrer}</Text>, bạn bè nhận{' '}
-                        <Text style={styles.bold}>+{s.referral.rewardReferee}</Text> xu thưởng khi bạn ấy đăng ký qua link của bạn và điểm danh lần đầu.
+                        <Text style={styles.bold}>+{s.referral.rewardReferee}</Text> yêu thưởng khi bạn ấy đăng ký qua link của bạn và điểm danh lần đầu.
                     </Text>
                     {s.referral.code ? (
                         <>

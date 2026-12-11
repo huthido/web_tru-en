@@ -82,19 +82,19 @@ export function ChapterSalesEarningsCard() {
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Bạn nhận (net)</p>
           <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-            {totalNet.toLocaleString()} <span className="text-sm font-normal">xu</span>
+            {totalNet.toLocaleString()} <span className="text-sm font-normal">yêu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Tổng người mua đã trả (gross)</p>
           <p className="text-xl font-bold text-on-surface">
-            {totalGross.toLocaleString()} <span className="text-sm font-normal">xu</span>
+            {totalGross.toLocaleString()} <span className="text-sm font-normal">yêu</span>
           </p>
         </div>
         <div className="bg-surface-container/70/60 rounded p-3">
           <p className="text-xs text-on-surface-variant mb-1">Phí nền tảng</p>
           <p className="text-xl font-bold text-amber-700 dark:text-amber-400">
-            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">xu</span>
+            {totalPlatformFee.toLocaleString()} <span className="text-sm font-normal">yêu</span>
           </p>
         </div>
       </div>
@@ -102,7 +102,7 @@ export function ChapterSalesEarningsCard() {
       <p className="text-xs text-on-surface-variant mt-3 flex items-start gap-1.5">
         <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
         <span>
-          Người đọc trả số xu bạn đặt cho chương; phí nền tảng được trừ tự động trước khi cộng vào ví của bạn.
+          Người đọc trả số yêu bạn đặt cho chương; phí nền tảng được trừ tự động trước khi cộng vào ví của bạn.
           Các lượt mua cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ.
         </span>
       </p>

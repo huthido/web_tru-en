@@ -48,7 +48,7 @@ class ToggleDto {
     isActive!: boolean;
 }
 
-/** Điểm danh, nhiệm vụ ngày, mời bạn, giftcode — thưởng bằng xu thưởng. */
+/** Điểm danh, nhiệm vụ ngày, mời bạn, giftcode — thưởng bằng yêu thưởng. */
 @Controller('rewards')
 @UseGuards(JwtAuthGuard)
 export class RewardsController {

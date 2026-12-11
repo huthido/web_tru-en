@@ -49,7 +49,7 @@ function CheckInCard({ status }: { status: RewardsStatus }) {
 
     const onCheckIn = () =>
         checkIn.mutate(undefined, {
-            onSuccess: (r) => showToast(`Điểm danh ngày ${r.streak}: +${r.reward} xu thưởng`, 'success'),
+            onSuccess: (r) => showToast(`Điểm danh ngày ${r.streak}: +${r.reward} yêu thưởng`, 'success'),
             onError: (e) => showToast(apiErrorMessage(e, 'Không điểm danh được'), 'error'),
         });
 
@@ -61,7 +61,7 @@ function CheckInCard({ status }: { status: RewardsStatus }) {
                         <CalendarCheck size={20} className="text-primary" /> Điểm danh hằng ngày
                     </h2>
                     <p className="text-sm text-on-surface-variant mt-0.5">
-                        {streak > 0 ? `Chuỗi hiện tại: ${streak} ngày liên tiếp` : 'Điểm danh mỗi ngày để nhận xu thưởng tăng dần'}
+                        {streak > 0 ? `Chuỗi hiện tại: ${streak} ngày liên tiếp` : 'Điểm danh mỗi ngày để nhận yêu thưởng tăng dần'}
                     </p>
                 </div>
             </div>
@@ -95,8 +95,8 @@ function CheckInCard({ status }: { status: RewardsStatus }) {
             >
                 {checkIn.isPending && <Loader2 size={16} className="animate-spin" />}
                 {checkedInToday
-                    ? `Đã điểm danh hôm nay${status.checkIn.todayReward ? ` (+${status.checkIn.todayReward} xu)` : ''} — mai nhận +${nextReward}`
-                    : `Điểm danh nhận +${nextReward} xu thưởng`}
+                    ? `Đã điểm danh hôm nay${status.checkIn.todayReward ? ` (+${status.checkIn.todayReward} yêu)` : ''} — mai nhận +${nextReward}`
+                    : `Điểm danh nhận +${nextReward} yêu thưởng`}
             </button>
         </Card>
     );
@@ -137,7 +137,7 @@ function MissionsCard({ status }: { status: RewardsStatus }) {
                                     type="button"
                                     onClick={() =>
                                         claim.mutate(m.key, {
-                                            onSuccess: (r) => showToast(`+${r.reward} xu thưởng`, 'success'),
+                                            onSuccess: (r) => showToast(`+${r.reward} yêu thưởng`, 'success'),
                                             onError: (e) => showToast(apiErrorMessage(e, 'Không nhận được thưởng'), 'error'),
                                         })
                                     }
@@ -195,7 +195,7 @@ function ReferralCard({ status }: { status: RewardsStatus }) {
             </h2>
             <p className="text-sm text-on-surface-variant mb-4">
                 Bạn nhận <b className="text-on-surface">+{referral.rewardReferrer}</b>, bạn bè nhận{' '}
-                <b className="text-on-surface">+{referral.rewardReferee}</b> xu thưởng khi bạn ấy đăng ký qua link của bạn và điểm danh lần đầu.
+                <b className="text-on-surface">+{referral.rewardReferee}</b> yêu thưởng khi bạn ấy đăng ký qua link của bạn và điểm danh lần đầu.
             </p>
             {code ? (
                 <>
@@ -235,7 +235,7 @@ function GiftCodeCard({ enabled }: { enabled: boolean }) {
         if (!code.trim()) return;
         redeem.mutate(code.trim(), {
             onSuccess: (r) => {
-                showToast(`Nhận +${r.reward} xu thưởng`, 'success');
+                showToast(`Nhận +${r.reward} yêu thưởng`, 'success');
                 setCode('');
             },
             onError: (err) => showToast(apiErrorMessage(err, 'Mã không hợp lệ'), 'error'),
@@ -289,17 +289,17 @@ export default function MissionsPage() {
                         </h1>
                         {status && (
                             <p className="mt-2 text-sm flex items-center gap-1.5">
-                                <Sparkles size={16} /> Xu thưởng hiện có: <b className="text-lg">{status.bonusBalance.toLocaleString('vi-VN')}</b>
+                                <Sparkles size={16} /> Yêu thưởng hiện có: <b className="text-lg">{status.bonusBalance.toLocaleString('vi-VN')}</b>
                             </p>
                         )}
                         <p className="mt-1 text-xs opacity-80">
-                            Xu thưởng dùng để mở khoá chương / truyện VIP (tự trừ trước xu nạp). Không chuyển, ủng hộ hay rút được.
+                            Yêu thưởng dùng để mở khoá chương / truyện VIP (tự trừ trước yêu nạp). Không chuyển, ủng hộ hay rút được.
                         </p>
                     </div>
 
                     {mounted && !authLoading && !isAuthenticated ? (
                         <Card className="text-center">
-                            <p className="text-on-surface-variant mb-4">Đăng nhập để điểm danh, làm nhiệm vụ và nhận xu thưởng.</p>
+                            <p className="text-on-surface-variant mb-4">Đăng nhập để điểm danh, làm nhiệm vụ và nhận yêu thưởng.</p>
                             <Link href="/dang-nhap?redirect=/nhiem-vu" className="inline-block px-6 py-2.5 rounded-xl bg-primary text-on-primary font-semibold">
                                 Đăng nhập
                             </Link>

@@ -170,7 +170,7 @@ export class PaymentsController {
   }
 
   /**
-   * Tạo yêu cầu nạp xu qua chuyển khoản thủ công cho một gói. Trả về hướng dẫn
+   * Tạo yêu cầu nạp yêu qua chuyển khoản thủ công cho một gói. Trả về hướng dẫn
    * chuyển khoản (STK, số tiền, mã tham chiếu, ảnh QR VietQR). Giao dịch chờ
    * admin xác nhận (kích hoạt bằng tay).
    *   POST /api/payments/manual/coin-packages/:packageId
@@ -185,7 +185,7 @@ export class PaymentsController {
   }
 
   /**
-   * User bấm "Tôi đã chuyển khoản" — không cộng xu, chỉ đánh dấu + báo admin
+   * User bấm "Tôi đã chuyển khoản" — không cộng yêu, chỉ đánh dấu + báo admin
    * đối soát lại (phòng khi admin sót SMS biến động số dư).
    *   POST /api/payments/manual/:id/claim
    */

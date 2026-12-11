@@ -78,9 +78,9 @@ export default function NotificationsPage() {
             DONATION_RECEIVED: 'Nhận ủng hộ',
             CHAPTER_PURCHASED: 'Bán chương',
             STORY_PURCHASED: 'Bán truyện',
-            WITHDRAWAL_PROCESSED: 'Rút xu',
-            COIN_TRANSFER_RECEIVED: 'Nhận xu',
-            COIN_DEPOSITED: 'Nạp xu',
+            WITHDRAWAL_PROCESSED: 'Rút yêu',
+            COIN_TRANSFER_RECEIVED: 'Nhận yêu',
+            COIN_DEPOSITED: 'Nạp yêu',
             COMMENT_REPLY: 'Trả lời bình luận',
         };
         return labels[type] || type;

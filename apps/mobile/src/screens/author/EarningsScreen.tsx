@@ -97,7 +97,7 @@ export const EarningsScreen: React.FC = () => {
             {/* Tiêu đề trang */}
             <View>
                 <Text style={styles.h1}>Trung tâm Kiếm tiền</Text>
-                <Text style={styles.sub}>Quản lý thu nhập và rút xu từ sáng tác của bạn.</Text>
+                <Text style={styles.sub}>Quản lý thu nhập và rút yêu từ sáng tác của bạn.</Text>
             </View>
 
             {/* Banner mời mở khoá tính năng nâng cao */}
@@ -110,7 +110,7 @@ export const EarningsScreen: React.FC = () => {
                         <View style={{ flex: 1 }}>
                             <Text style={styles.upgradeTitle}>Mở khoá thêm tính năng nâng cao</Text>
                             <Text style={styles.upgradeSubtitle}>
-                                Nhận xu từ quảng cáo, bán chương trả phí, truyện VIP, và gắn tick xanh ✓.
+                                Nhận yêu từ quảng cáo, bán chương trả phí, truyện VIP, và gắn tick xanh ✓.
                             </Text>
                         </View>
                     </View>
@@ -121,24 +121,24 @@ export const EarningsScreen: React.FC = () => {
                 </View>
             )}
 
-            {/* Ví số dư + nút rút xu */}
+            {/* Ví số dư + nút rút yêu */}
             <View style={styles.walletCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                     <Ionicons name="wallet-outline" size={20} color={colors.onSurfaceVariant} />
-                    <Text style={styles.walletLabel}>Xu đã kiếm — có thể rút</Text>
+                    <Text style={styles.walletLabel}>Yêu đã kiếm — có thể rút</Text>
                 </View>
                 {balanceQ.isLoading ? (
                     <ActivityIndicator color={colors.primary} style={{ alignSelf: 'flex-start' }} />
                 ) : (
                     <Text style={styles.walletValue}>
-                        {formatNumber(earned)} <Text style={styles.walletUnit}>xu</Text>
+                        {formatNumber(earned)} <Text style={styles.walletUnit}>yêu</Text>
                     </Text>
                 )}
                 <Text style={styles.walletNote}>
-                    Tổng số dư ví: {formatNumber(total)} xu · {formatNumber(purchased)} xu đã nạp
+                    Tổng số dư ví: {formatNumber(total)} yêu · {formatNumber(purchased)} yêu đã nạp
                 </Text>
                 <Pressable style={styles.withdrawBtn} onPress={() => nav.navigate('Withdrawals')}>
-                    <Text style={styles.withdrawText}>Rút xu</Text>
+                    <Text style={styles.withdrawText}>Rút yêu</Text>
                     <Ionicons name="arrow-up-outline" size={18} color={colors.onPrimary} style={{ transform: [{ rotate: '45deg' }] }} />
                 </Pressable>
             </View>
@@ -155,7 +155,7 @@ export const EarningsScreen: React.FC = () => {
                         <Text style={styles.cardTitle}>Doanh thu hôm nay</Text>
                     </View>
                     <Text style={styles.bigGreen}>
-                        {formatNumber(todayQ.data.total)} <Text style={styles.bigUnit}>xu</Text>
+                        {formatNumber(todayQ.data.total)} <Text style={styles.bigUnit}>yêu</Text>
                     </Text>
                     <View style={styles.todayRow}>
                         <Text style={styles.todayItem}>
@@ -171,7 +171,7 @@ export const EarningsScreen: React.FC = () => {
                             {todayQ.data.counts?.storySales ?? 0})
                         </Text>
                     </View>
-                    <Text style={styles.tiny}>Tính từ 0h hôm nay · số xu thực nhận (đã trừ phí nền tảng).</Text>
+                    <Text style={styles.tiny}>Tính từ 0h hôm nay · số yêu thực nhận (đã trừ phí nền tảng).</Text>
                 </View>
             ) : null}
 
@@ -190,7 +190,7 @@ export const EarningsScreen: React.FC = () => {
                     subtitle={`${formatNumber(donationsQ.data.donationCount ?? 0)} lượt ủng hộ · phí nền tảng hiện tại ${donationsQ.data.platformFeePercent}%`}
                     grossLabel="Tổng donor đã trả (gross)"
                     data={donationsQ.data}
-                    note="Người ủng hộ thấy đầy đủ số xu họ đã donate; phí được trừ tự động trước khi cộng vào ví của bạn. Các donation cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ."
+                    note="Người ủng hộ thấy đầy đủ số yêu họ đã donate; phí được trừ tự động trước khi cộng vào ví của bạn. Các donation cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ."
                 />
             ) : null}
 
@@ -205,7 +205,7 @@ export const EarningsScreen: React.FC = () => {
                     subtitle={`${formatNumber(chapterSalesQ.data.salesCount)} lượt mua · phí nền tảng hiện tại ${chapterSalesQ.data.platformFeePercent}%`}
                     grossLabel="Tổng người mua đã trả (gross)"
                     data={chapterSalesQ.data}
-                    note="Người đọc trả số xu bạn đặt cho chương; phí nền tảng được trừ tự động trước khi cộng vào ví của bạn. Các lượt mua cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ."
+                    note="Người đọc trả số yêu bạn đặt cho chương; phí nền tảng được trừ tự động trước khi cộng vào ví của bạn. Các lượt mua cũ giữ nguyên mức phí ở thời điểm phát sinh, không bị tính lại khi admin thay đổi tỷ lệ."
                 />
             ) : null}
 
@@ -267,19 +267,19 @@ function SalesCard({
                 <View style={styles.trioBox}>
                     <Text style={styles.trioLabel}>Bạn nhận (net)</Text>
                     <Text style={[styles.trioValue, { color: '#059669' }]}>
-                        {formatNumber(data.totalNet)} <Text style={styles.trioUnit}>xu</Text>
+                        {formatNumber(data.totalNet)} <Text style={styles.trioUnit}>yêu</Text>
                     </Text>
                 </View>
                 <View style={styles.trioBox}>
                     <Text style={styles.trioLabel}>{grossLabel}</Text>
                     <Text style={styles.trioValue}>
-                        {formatNumber(data.totalGross)} <Text style={styles.trioUnit}>xu</Text>
+                        {formatNumber(data.totalGross)} <Text style={styles.trioUnit}>yêu</Text>
                     </Text>
                 </View>
                 <View style={styles.trioBox}>
                     <Text style={styles.trioLabel}>Phí nền tảng</Text>
                     <Text style={[styles.trioValue, { color: '#b45309' }]}>
-                        {formatNumber(data.totalPlatformFee)} <Text style={styles.trioUnit}>xu</Text>
+                        {formatNumber(data.totalPlatformFee)} <Text style={styles.trioUnit}>yêu</Text>
                     </Text>
                 </View>
             </View>

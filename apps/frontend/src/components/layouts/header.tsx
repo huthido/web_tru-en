@@ -20,7 +20,7 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const { data: settings } = useSettings();
-  // Số dư xu hiển thị ở badge — chỉ fetch khi đã đăng nhập.
+  // Số dư yêu hiển thị ở badge — chỉ fetch khi đã đăng nhập.
   const { data: wallet } = useWalletBalance(isAuthenticated);
   const coinBalance = (wallet?.purchasedBalance ?? 0) + (wallet?.earnedBalance ?? 0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -254,11 +254,11 @@ export function Header() {
           )}
         </button>
 
-        {/* Badge số dư xu — bấm vào để tới Cửa hàng. Mobile: compact, no border. */}
+        {/* Badge số dư yêu — bấm vào để tới Cửa hàng. Mobile: compact, no border. */}
         {isAuthenticated && user && (
           <Link
             href="/cua-hang"
-            aria-label="Cửa hàng — nạp xu"
+            aria-label="Cửa hàng — nạp yêu"
             className="flex items-center gap-1 md:gap-2 px-2 md:px-3 py-1.5 rounded-full md:border-2 transition-all duration-300 hover:scale-105 active:scale-95 hover:bg-surface-container md:bg-surface-container md:border-primary/60 md:shadow-sm md:hover:shadow-md"
           >
             <CoinIcon size={16} className="md:w-[18px] md:h-[18px] flex-shrink-0" />

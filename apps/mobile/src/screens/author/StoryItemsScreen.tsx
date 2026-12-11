@@ -76,7 +76,7 @@ export const StoryItemsScreen: React.FC = () => {
             </Pressable>
             <Text style={styles.h1}>Vật phẩm: {storyTitle || 'Truyện'}</Text>
             <Text style={styles.sub}>
-                Người đọc mua vật phẩm bằng xu; doanh thu về ví của bạn (đã trừ phí nền tảng).
+                Người đọc mua vật phẩm bằng yêu; doanh thu về ví của bạn (đã trừ phí nền tảng).
             </Text>
             <Pressable style={styles.primaryBtn} onPress={() => setCreating(true)}>
                 <Ionicons name="add" size={20} color={colors.onPrimary} />
@@ -124,7 +124,7 @@ export const StoryItemsScreen: React.FC = () => {
                                     ) : null}
                                 </View>
                                 <Text style={styles.meta}>
-                                    {fmt(item.price)} xu · Đã bán {item.soldQuantity} · Thu {fmt(item.revenue)} xu
+                                    {fmt(item.price)} yêu · Đã bán {item.soldQuantity} · Thu {fmt(item.revenue)} yêu
                                     {item.stock !== null ? ` · Tồn kho ${item.remaining}/${item.stock}` : ''}
                                 </Text>
                                 <View style={styles.rowActions}>
@@ -294,7 +294,7 @@ const ItemFormModal: React.FC<{
                             style={[styles.input, { minHeight: 64, textAlignVertical: 'top' }]}
                         />
 
-                        <Text style={styles.label}>Giá (xu) *</Text>
+                        <Text style={styles.label}>Giá (yêu) *</Text>
                         <TextInput
                             value={price}
                             onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, ''))}

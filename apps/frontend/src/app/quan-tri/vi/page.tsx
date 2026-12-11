@@ -59,7 +59,7 @@ export default function AdminWalletsPage() {
             setError('Vui lòng nhập lý do');
             return;
         }
-        const confirmMsg = `Xác nhận ${adjustDelta > 0 ? 'CỘNG' : 'TRỪ'} ${Math.abs(adjustDelta).toLocaleString('vi-VN')} ${adjustBucket === 'PURCHASED' ? 'xu nạp' : 'xu doanh thu'} cho ${info.user.displayName || info.user.username}?`;
+        const confirmMsg = `Xác nhận ${adjustDelta > 0 ? 'CỘNG' : 'TRỪ'} ${Math.abs(adjustDelta).toLocaleString('vi-VN')} ${adjustBucket === 'PURCHASED' ? 'yêu nạp' : 'yêu doanh thu'} cho ${info.user.displayName || info.user.username}?`;
         if (!window.confirm(confirmMsg)) return;
 
         setAdjustBusy(true);
@@ -70,7 +70,7 @@ export default function AdminWalletsPage() {
                 note: adjustNote.trim(),
             });
             setInfo(res);
-            setAdjustOk(`Đã ${adjustDelta > 0 ? 'cộng' : 'trừ'} ${Math.abs(adjustDelta).toLocaleString('vi-VN')} xu thành công.`);
+            setAdjustOk(`Đã ${adjustDelta > 0 ? 'cộng' : 'trừ'} ${Math.abs(adjustDelta).toLocaleString('vi-VN')} yêu thành công.`);
             setAdjustDelta(0);
             setAdjustNote('');
         } catch (e: any) {
@@ -116,10 +116,10 @@ export default function AdminWalletsPage() {
                                 </p>
                                 <p className="text-sm text-on-surface-variant">@{info.user.username} · {info.user.email}</p>
                                 <div className="mt-3 text-sm text-on-surface-variant space-y-0.5">
-                                    <p>Xu đã nạp (không rút được): <b>{info.purchasedBalance.toLocaleString('vi-VN')} xu</b></p>
-                                    <p>Xu doanh thu (rút được): <b className="text-emerald-600 dark:text-emerald-400">{info.earnedBalance.toLocaleString('vi-VN')} xu</b></p>
-                                    <p className="text-on-surface-variant">Tổng (nạp + doanh thu): <b>{info.balance.toLocaleString('vi-VN')} xu</b></p>
-                                    <p>Xu thưởng (chỉ mua chương/VIP, không rút/chuyển): <b className="text-primary">{(info.bonusBalance ?? 0).toLocaleString('vi-VN')} xu</b></p>
+                                    <p>Yêu đã nạp (không rút được): <b>{info.purchasedBalance.toLocaleString('vi-VN')} yêu</b></p>
+                                    <p>Yêu doanh thu (rút được): <b className="text-emerald-600 dark:text-emerald-400">{info.earnedBalance.toLocaleString('vi-VN')} yêu</b></p>
+                                    <p className="text-on-surface-variant">Tổng (nạp + doanh thu): <b>{info.balance.toLocaleString('vi-VN')} yêu</b></p>
+                                    <p>Yêu thưởng (chỉ mua chương/VIP, không rút/chuyển): <b className="text-primary">{(info.bonusBalance ?? 0).toLocaleString('vi-VN')} yêu</b></p>
                                 </div>
                                 <p className="mt-1 text-sm">
                                     Trạng thái ví:{' '}
@@ -137,7 +137,7 @@ export default function AdminWalletsPage() {
                             </button>
                         </div>
                         <p className="mt-4 text-xs text-on-surface-variant">
-                            Ví bị khóa: người dùng không thể mua chương/truyện, ủng hộ, chuyển xu hoặc rút xu. Số dư vẫn giữ nguyên.
+                            Ví bị khóa: người dùng không thể mua chương/truyện, ủng hộ, chuyển yêu hoặc rút yêu. Số dư vẫn giữ nguyên.
                         </p>
                     </div>
                 )}
@@ -148,15 +148,15 @@ export default function AdminWalletsPage() {
                             <Sliders size={18} /> Điều chỉnh ví thủ công
                         </h2>
                         <p className="text-xs text-on-surface-variant">
-                            Cộng/trừ trực tiếp một bucket. Dùng cho support compensation, fraud cleanup, hoặc fix tác giả có doanh thu cũ đã bị backfill vào xu nạp. Mỗi thao tác ghi audit log.
+                            Cộng/trừ trực tiếp một bucket. Dùng cho support compensation, fraud cleanup, hoặc fix tác giả có doanh thu cũ đã bị backfill vào yêu nạp. Mỗi thao tác ghi audit log.
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-sm font-medium text-on-surface-variant mb-2">Bucket</label>
                                 <select value={adjustBucket} onChange={(e) => setAdjustBucket(e.target.value as 'PURCHASED' | 'EARNED')}
                                     className="w-full px-3 py-2.5 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-primary">
-                                    <option value="EARNED">Xu doanh thu (rút được)</option>
-                                    <option value="PURCHASED">Xu nạp (chi tiêu được)</option>
+                                    <option value="EARNED">Yêu doanh thu (rút được)</option>
+                                    <option value="PURCHASED">Yêu nạp (chi tiêu được)</option>
                                 </select>
                             </div>
                             <div>
@@ -177,7 +177,7 @@ export default function AdminWalletsPage() {
                             <label className="block text-sm font-medium text-on-surface-variant mb-2">Lý do (bắt buộc, audit log)</label>
                             <textarea value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} rows={2} maxLength={500}
                                 className="w-full px-3 py-2.5 border border-outline-variant rounded-lg bg-surface-container text-on-surface focus:ring-2 focus:ring-primary"
-                                placeholder="VD: Hoàn xu doanh thu bị backfill nhầm vào xu nạp khi migrate wallet split (ticket #1234)" />
+                                placeholder="VD: Hoàn yêu doanh thu bị backfill nhầm vào yêu nạp khi migrate wallet split (ticket #1234)" />
                         </div>
                         {adjustOk && (
                             <div className="flex items-center gap-2 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 rounded-lg px-4 py-3 border border-green-200 dark:border-green-800">

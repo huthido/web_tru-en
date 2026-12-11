@@ -23,7 +23,7 @@ export interface Story {
     rating: number;
     ratingCount: number;
     isRecommended?: boolean;
-    /** Tác giả opt-in nhận xu từ ads (Phase B2.1). Mặc định false. */
+    /** Tác giả opt-in nhận yêu từ ads (Phase B2.1). Mặc định false. */
     adRevenueEnabled?: boolean;
     country?: string;
     tags: string[];
@@ -182,7 +182,7 @@ export const storiesService = {
         return response.data;
     },
 
-    /** Bật / tắt nhận xu quảng cáo trên truyện (Phase B2.1). */
+    /** Bật / tắt nhận yêu quảng cáo trên truyện (Phase B2.1). */
     setAdRevenue: async (id: string, enabled: boolean): Promise<{ id: string; adRevenueEnabled: boolean }> => {
         const response = await apiClient.patch<{ id: string; adRevenueEnabled: boolean }>(
             `/stories/${id}/ad-revenue`,

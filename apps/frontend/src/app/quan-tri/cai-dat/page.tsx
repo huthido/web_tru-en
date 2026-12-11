@@ -169,7 +169,7 @@ export default function AdminSettingsPage() {
         // --- Giọng đọc AI ---
         ttsAutoGenerateOnPublish: false,
         ttsSubscriptionPlans: [] as TtsSubscriptionPlan[],
-        // --- Thưởng & giữ chân (xu thưởng) ---
+        // --- Thưởng & giữ chân (yêu thưởng) ---
         rewardsEnabled: false,
         checkinRewards: DEFAULT_CHECKIN_REWARDS as number[],
         dailyMissions: DEFAULT_DAILY_MISSIONS as DailyMission[],
@@ -204,7 +204,7 @@ export default function AdminSettingsPage() {
     });
 
     const [newDomain, setNewDomain] = useState('');
-    // Mức giá gói giọng đọc AI đang nhập (số tháng + xu) — bấm "Thêm mức" để đưa vào bảng giá.
+    // Mức giá gói giọng đọc AI đang nhập (số tháng + yêu) — bấm "Thêm mức" để đưa vào bảng giá.
     const [newPlan, setNewPlan] = useState<{ months: string; coins: string }>({ months: '1', coins: '' });
     const addTtsPlan = () => {
         const months = parseInt(newPlan.months, 10);
@@ -897,11 +897,11 @@ export default function AdminSettingsPage() {
                             <div className="flex items-center justify-between border-t border-outline-variant pt-4">
                                 <div>
                                     <label className="text-sm font-medium text-on-surface-variant">
-                                        Cho phép chuyển xu giữa người dùng
+                                        Cho phép chuyển yêu giữa người dùng
                                     </label>
                                     <p className="text-xs text-on-surface-variant">
-                                        Khi bật: Người dùng có thể chuyển xu cho nhau (không mất phí)<br />
-                                        Khi tắt: Trang chuyển xu sẽ báo tính năng đang tắt
+                                        Khi bật: Người dùng có thể chuyển yêu cho nhau (không mất phí)<br />
+                                        Khi tắt: Trang chuyển yêu sẽ báo tính năng đang tắt
                                     </p>
                                 </div>
                                 <input
@@ -1027,7 +1027,7 @@ export default function AdminSettingsPage() {
                                         Tự tạo giọng đọc AI khi xuất bản chương
                                     </label>
                                     <p className="text-xs text-on-surface-variant">
-                                        Khi bật: Mỗi chương miễn phí vừa xuất bản được tự xếp hàng tạo audio AI (không trừ xu tác giả)<br />
+                                        Khi bật: Mỗi chương miễn phí vừa xuất bản được tự xếp hàng tạo audio AI (không trừ yêu tác giả)<br />
                                         Khi tắt: Chỉ tạo khi tác giả/admin bấm &quot;Tạo giọng AI&quot; ở trang quản lý chương
                                     </p>
                                 </div>
@@ -1042,10 +1042,10 @@ export default function AdminSettingsPage() {
                             {/* Giọng đọc AI: bảng giá gói tháng */}
                             <div className="border-t border-outline-variant pt-4">
                                 <label className="text-sm font-medium text-on-surface-variant block mb-1">
-                                    Bảng giá gói giọng đọc AI (xu theo số tháng)
+                                    Bảng giá gói giọng đọc AI (yêu theo số tháng)
                                 </label>
                                 <p className="text-xs text-on-surface-variant mb-3">
-                                    Tác giả chọn một mức (vd 1 tháng 10.000 xu · 2 tháng 15.000 xu · 3 tháng 20.000 xu)
+                                    Tác giả chọn một mức (vd 1 tháng 10.000 yêu · 2 tháng 15.000 yêu · 3 tháng 20.000 yêu)
                                     rồi tự tạo giọng đọc AI cho mọi chương miễn phí không giới hạn trong thời hạn
                                     (1 tháng = 30 ngày, gia hạn cộng dồn). Không có mức nào = miễn phí cho mọi tác giả.
                                     Admin không cần gói. Đổi giá không ảnh hưởng gói đã mua.
@@ -1063,7 +1063,7 @@ export default function AdminSettingsPage() {
                                             >
                                                 <span className="font-semibold">{plan.months} tháng</span>
                                                 <span className="text-on-surface-variant">·</span>
-                                                <span>{plan.coins.toLocaleString('vi-VN')} xu</span>
+                                                <span>{plan.coins.toLocaleString('vi-VN')} yêu</span>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -1097,7 +1097,7 @@ export default function AdminSettingsPage() {
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs text-on-surface-variant mb-1">Giá (xu)</label>
+                                        <label className="block text-xs text-on-surface-variant mb-1">Giá (yêu)</label>
                                         <input
                                             type="number"
                                             min={0}
@@ -1133,7 +1133,7 @@ export default function AdminSettingsPage() {
                                     Phí nền tảng khi ủng hộ tác giả (%)
                                 </label>
                                 <p className="text-xs text-on-surface-variant mb-3">
-                                    Tỷ lệ xu nền tảng giữ lại khi độc giả ủng hộ tác giả. Áp dụng cho mọi
+                                    Tỷ lệ yêu nền tảng giữ lại khi độc giả ủng hộ tác giả. Áp dụng cho mọi
                                     donation phát sinh kể từ thời điểm lưu — các donation cũ vẫn giữ nguyên mức phí
                                     của chúng. Đặt 0 để tác giả nhận 100%.
                                 </p>
@@ -1155,7 +1155,7 @@ export default function AdminSettingsPage() {
                                     />
                                     <span className="text-sm text-on-surface-variant">%</span>
                                     <span className="text-xs text-on-surface-variant ml-2">
-                                        Ví dụ: donate 100 xu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.donationPlatformFeePercent / 100))} xu · phí {Math.ceil(100 * formData.donationPlatformFeePercent / 100)} xu
+                                        Ví dụ: donate 100 yêu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.donationPlatformFeePercent / 100))} yêu · phí {Math.ceil(100 * formData.donationPlatformFeePercent / 100)} yêu
                                     </span>
                                 </div>
                                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
@@ -1190,7 +1190,7 @@ export default function AdminSettingsPage() {
                                     />
                                     <span className="text-sm text-on-surface-variant">%</span>
                                     <span className="text-xs text-on-surface-variant ml-2">
-                                        Ví dụ: bán chương 100 xu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.chapterSaleFeePercent / 100))} xu · phí {Math.ceil(100 * formData.chapterSaleFeePercent / 100)} xu
+                                        Ví dụ: bán chương 100 yêu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.chapterSaleFeePercent / 100))} yêu · phí {Math.ceil(100 * formData.chapterSaleFeePercent / 100)} yêu
                                     </span>
                                 </div>
                                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
@@ -1204,7 +1204,7 @@ export default function AdminSettingsPage() {
                                     Phí nền tảng khi bán vật phẩm của truyện (%)
                                 </label>
                                 <p className="text-xs text-on-surface-variant mb-3">
-                                    Áp dụng khi người mua giao dịch xu mua vật phẩm với tác giả. Tách riêng để
+                                    Áp dụng khi người mua giao dịch yêu mua vật phẩm với tác giả. Tách riêng để
                                     admin chỉnh độc lập. Các giao dịch trước thời điểm lưu vẫn giữ phí cũ.
                                 </p>
                                 <div className="flex items-center gap-3">
@@ -1225,7 +1225,7 @@ export default function AdminSettingsPage() {
                                     />
                                     <span className="text-sm text-on-surface-variant">%</span>
                                     <span className="text-xs text-on-surface-variant ml-2">
-                                        Ví dụ: bán vật phẩm 100 xu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.itemSaleFeePercent / 100))} xu · phí {Math.ceil(100 * formData.itemSaleFeePercent / 100)} xu
+                                        Ví dụ: bán vật phẩm 100 yêu → tác giả nhận {Math.max(0, 100 - Math.ceil(100 * formData.itemSaleFeePercent / 100))} yêu · phí {Math.ceil(100 * formData.itemSaleFeePercent / 100)} yêu
                                     </span>
                                 </div>
                                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
@@ -1239,17 +1239,17 @@ export default function AdminSettingsPage() {
 
                     {activeTab === 'rewards' && (
                         <>
-                    {/* === Thưởng & giữ chân (xu thưởng) === */}
+                    {/* === Thưởng & giữ chân (yêu thưởng) === */}
                     <div className="bg-surface-container rounded-lg shadow-sm border border-outline-variant p-6 space-y-6">
                         <div>
                             <h2 className="text-xl font-semibold text-on-surface mb-1">Thưởng &amp; giữ chân</h2>
                             <p className="text-sm text-on-surface-variant">
-                                Điểm danh hằng ngày, nhiệm vụ ngày, mời bạn và giftcode đều thưởng bằng <b>xu thưởng</b>.
+                                Điểm danh hằng ngày, nhiệm vụ ngày, mời bạn và giftcode đều thưởng bằng <b>yêu thưởng</b>.
                                 Tạo/khoá giftcode ở{' '}
                                 <a href="/quan-tri/qua-tang" className="text-primary hover:underline">Quà tặng (giftcode)</a>.
                             </p>
                             <p className="mt-2 text-xs rounded-lg px-3 py-2 bg-primary/10 text-on-surface border border-primary/30">
-                                Xu thưởng chỉ dùng mua chương/truyện VIP; phần trả bằng xu thưởng không cộng doanh thu cho tác giả, không rút/chuyển được.
+                                Yêu thưởng chỉ dùng mua chương/truyện VIP; phần trả bằng yêu thưởng không cộng doanh thu cho tác giả, không rút/chuyển được.
                             </p>
                         </div>
 
@@ -1276,16 +1276,16 @@ export default function AdminSettingsPage() {
                         <div className="border-t border-outline-variant pt-4">
                             <div className="flex items-center justify-between gap-2 mb-1">
                                 <label className="text-sm font-medium text-on-surface-variant">
-                                    Điểm danh theo chuỗi ngày liên tiếp (xu thưởng)
+                                    Điểm danh theo chuỗi ngày liên tiếp (yêu thưởng)
                                 </label>
                                 <span className="text-xs text-on-surface-variant shrink-0">{formData.checkinRewards.length}/31 ngày</span>
                             </div>
                             <p className="text-xs text-on-surface-variant mb-3">
                                 Thưởng cho ngày 1..n của chuỗi điểm danh liên tiếp; hết ngày cuối thì lặp lại từ ngày 1.
-                                Mỗi ngày 0–10.000 xu.
+                                Mỗi ngày 0–10.000 yêu.
                             </p>
                             {formData.checkinRewards.length === 0 ? (
-                                <p className="text-sm text-on-surface-variant italic mb-3">Chưa có ngày nào — điểm danh sẽ không thưởng xu.</p>
+                                <p className="text-sm text-on-surface-variant italic mb-3">Chưa có ngày nào — điểm danh sẽ không thưởng yêu.</p>
                             ) : (
                                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-3">
                                     {formData.checkinRewards.map((v, i) => (
@@ -1308,7 +1308,7 @@ export default function AdminSettingsPage() {
                                                 step={1}
                                                 value={v}
                                                 onChange={(e) => setCheckinDay(i, e.target.value)}
-                                                aria-label={`Xu thưởng ngày ${i + 1}`}
+                                                aria-label={`Yêu thưởng ngày ${i + 1}`}
                                                 className="w-full px-2 py-1.5 border border-outline-variant rounded-md bg-surface-container text-on-surface text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
                                             />
                                         </div>
@@ -1334,7 +1334,7 @@ export default function AdminSettingsPage() {
                             </div>
                             <p className="text-xs text-on-surface-variant mt-2">
                                 Tổng một vòng {formData.checkinRewards.length} ngày:{' '}
-                                <b>{formData.checkinRewards.reduce((a, b) => a + b, 0).toLocaleString('vi-VN')} xu thưởng</b>
+                                <b>{formData.checkinRewards.reduce((a, b) => a + b, 0).toLocaleString('vi-VN')} yêu thưởng</b>
                             </p>
                         </div>
 
@@ -1342,7 +1342,7 @@ export default function AdminSettingsPage() {
                         <div className="border-t border-outline-variant pt-4">
                             <label className="text-sm font-medium text-on-surface-variant block mb-1">Nhiệm vụ hằng ngày</label>
                             <p className="text-xs text-on-surface-variant mb-3">
-                                Mỗi nhiệm vụ thưởng tối đa một lần/ngày. Bỏ chọn để tắt nhiệm vụ. Mục tiêu 1–100, thưởng 0–10.000 xu.
+                                Mỗi nhiệm vụ thưởng tối đa một lần/ngày. Bỏ chọn để tắt nhiệm vụ. Mục tiêu 1–100, thưởng 0–10.000 yêu.
                             </p>
                             <div className="space-y-2">
                                 {MISSION_DEFS.map((def) => {
@@ -1378,7 +1378,7 @@ export default function AdminSettingsPage() {
                                                         />
                                                     </label>
                                                     <label className="flex items-center gap-2 text-xs text-on-surface-variant">
-                                                        Thưởng (xu)
+                                                        Thưởng (yêu)
                                                         <input
                                                             type="number"
                                                             min={0}
@@ -1407,7 +1407,7 @@ export default function AdminSettingsPage() {
                                         Thưởng mời bạn
                                     </label>
                                     <p className="text-xs text-on-surface-variant">
-                                        Bạn bè đăng ký bằng mã mời → người mời và người được mời đều nhận xu thưởng
+                                        Bạn bè đăng ký bằng mã mời → người mời và người được mời đều nhận yêu thưởng
                                         (cần bật chương trình thưởng ở trên)
                                     </p>
                                 </div>
@@ -1421,7 +1421,7 @@ export default function AdminSettingsPage() {
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label htmlFor="referralRewardReferrer" className="block text-xs text-on-surface-variant mb-1">Người mời nhận (xu)</label>
+                                    <label htmlFor="referralRewardReferrer" className="block text-xs text-on-surface-variant mb-1">Người mời nhận (yêu)</label>
                                     <input
                                         id="referralRewardReferrer"
                                         type="number"
@@ -1434,7 +1434,7 @@ export default function AdminSettingsPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label htmlFor="referralRewardReferee" className="block text-xs text-on-surface-variant mb-1">Người được mời nhận (xu)</label>
+                                    <label htmlFor="referralRewardReferee" className="block text-xs text-on-surface-variant mb-1">Người được mời nhận (yêu)</label>
                                     <input
                                         id="referralRewardReferee"
                                         type="number"
@@ -1518,8 +1518,8 @@ export default function AdminSettingsPage() {
                         <div>
                             <h2 className="text-xl font-semibold text-on-surface mb-1">Quảng bá truyện</h2>
                             <p className="text-sm text-on-surface-variant">
-                                Tác giả hoặc độc giả trả xu để một truyện hiện ở mục &quot;Được quảng bá&quot; (trang chủ + bảng tin Nghệ thuật).
-                                Chỉ nhận xu nạp / xu doanh thu, không nhận xu thưởng; chỉ truyện công khai, không 18+.
+                                Tác giả hoặc độc giả trả yêu để một truyện hiện ở mục &quot;Được quảng bá&quot; (trang chủ + bảng tin Nghệ thuật).
+                                Chỉ nhận yêu nạp / yêu doanh thu, không nhận yêu thưởng; chỉ truyện công khai, không 18+.
                                 Xem và cấp/gỡ đợt quảng bá ở{' '}
                                 <a href="/quan-tri/quang-ba" className="text-primary hover:underline">Quảng bá truyện</a>.
                             </p>
@@ -1543,7 +1543,7 @@ export default function AdminSettingsPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-outline-variant pt-4">
                             <div>
-                                <label htmlFor="storyPromotionPricePerDay" className="block text-xs text-on-surface-variant mb-1">Giá mỗi ngày (xu)</label>
+                                <label htmlFor="storyPromotionPricePerDay" className="block text-xs text-on-surface-variant mb-1">Giá mỗi ngày (yêu)</label>
                                 <input
                                     id="storyPromotionPricePerDay"
                                     type="number"
@@ -1597,10 +1597,10 @@ export default function AdminSettingsPage() {
                             Thanh toán thủ công (chuyển khoản)
                         </h2>
                         <p className="text-sm text-on-surface-variant mb-4">
-                            Cho phép người dùng nạp xu bằng chuyển khoản ngân hàng. Hệ thống tạo mã QR VietQR +
+                            Cho phép người dùng nạp yêu bằng chuyển khoản ngân hàng. Hệ thống tạo mã QR VietQR +
                             mã tham chiếu; sau khi nhận được tiền, admin vào{' '}
                             <a href="/quan-tri/thanh-toan" className="text-primary hover:underline">Duyệt nạp thủ công</a>{' '}
-                            để xác nhận (kích hoạt bằng tay) — xu sẽ được cộng vào ví người dùng.
+                            để xác nhận (kích hoạt bằng tay) — yêu sẽ được cộng vào ví người dùng.
                         </p>
                         <div className="space-y-4">
                             {/* Hình thức thanh toán: ẩn/hiện cổng VNPay */}
@@ -1612,7 +1612,7 @@ export default function AdminSettingsPage() {
                                     <p className="text-xs text-on-surface-variant">
                                         Tắt khi chưa cấu hình VNPay: Cửa hàng ẩn tuỳ chọn &quot;Cổng VNPay&quot; và chỉ còn
                                         chuyển khoản (nếu bật bên dưới). Bộ chọn &quot;Hình thức thanh toán&quot; chỉ hiện khi
-                                        có từ 2 hình thức trở lên; tắt cả hai thì Cửa hàng báo tạm đóng nạp xu.
+                                        có từ 2 hình thức trở lên; tắt cả hai thì Cửa hàng báo tạm đóng nạp yêu.
                                     </p>
                                 </div>
                                 <input
@@ -1712,7 +1712,7 @@ export default function AdminSettingsPage() {
                                     rows={2}
                                     value={formData.manualPaymentInstructions}
                                     onChange={(e) => setFormData({ ...formData, manualPaymentInstructions: e.target.value })}
-                                    placeholder="Ví dụ: Sau khi chuyển khoản, xu sẽ được cộng trong vòng 5-30 phút giờ hành chính."
+                                    placeholder="Ví dụ: Sau khi chuyển khoản, yêu sẽ được cộng trong vòng 5-30 phút giờ hành chính."
                                     className="w-full px-3 py-2 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-surface-container text-on-surface placeholder:text-on-surface-variant"
                                 />
                             </div>
