@@ -17,6 +17,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { CoinIcon } from '@/components/CoinIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { fontSize, radius, readerThemes, spacing, type ThemeColors } from '@/theme';
@@ -545,7 +546,7 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                                     : 'để đọc toàn bộ nội dung và ủng hộ tác giả.'}
                             </Text>
                             <View style={styles.pricePill}>
-                                <Ionicons name="logo-bitcoin" size={18} color="#f59e0b" />
+                                <CoinIcon size={18} />
                                 <Text style={styles.priceText}>{lockPrice.toLocaleString('vi-VN')} coin</Text>
                             </View>
 

@@ -9,6 +9,7 @@ import { fontSize, radius, spacing, typography } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useWalletBalance } from '@/lib/hooks/wallet';
 import { useUnreadCount } from '@/lib/hooks/notifications';
+import { CoinIcon } from '@/components/CoinIcon';
 import type { MainTabsParamList } from '@/navigation/types';
 
 type TabNav = BottomTabNavigationProp<MainTabsParamList>;
@@ -52,8 +53,9 @@ export function MainHeader() {
                 {/* Logo + wordmark */}
                 <View style={styles.brand}>
                     <Image
-                        source={require('../../assets/icon.png')}
+                        source={require('../../assets/logo-heart.png')}
                         style={styles.logo}
+                        tintColor={colors.onSurface}
                         resizeMode="contain"
                     />
                     <Text style={styles.brandText}>YÊU</Text>
@@ -78,7 +80,7 @@ export function MainHeader() {
                         onPress={() => (nav as any).getParent()?.navigate('Wallet')}
                         hitSlop={6}
                     >
-                        <Ionicons name="logo-bitcoin" size={13} color={colors.coin} />
+                        <CoinIcon size={16} />
                         <Text style={styles.coinText} numberOfLines={1}>
                             {balance}
                         </Text>
@@ -137,9 +139,8 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
             flexShrink: 0,
         },
         logo: {
-            width: 30,
-            height: 30,
-            borderRadius: 8,
+            width: 28,
+            height: 28,
         },
         brandText: {
             fontFamily: 'BeVietnamPro_700Bold',

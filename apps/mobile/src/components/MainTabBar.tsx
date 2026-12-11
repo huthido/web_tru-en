@@ -4,14 +4,14 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { radius, spacing, typography } from '@/theme';
+import { spacing, typography } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { CreateSheet } from '@/components/CreateSheet';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 // Thứ tự giống thanh menu dưới của web: Trang chủ · Truyện · Mày tao · Tranh ·
-// [Thêm → bảng Sáng tác] · Bạn.
+// [Đăng → bảng Sáng tác] · Bạn.
 const TAB_META: Record<
     string,
     { label: string; icon: IoniconName; iconActive: IoniconName }
@@ -20,7 +20,7 @@ const TAB_META: Record<
     Stories: { label: 'Truyện', icon: 'book-outline', iconActive: 'book' },
     Art: { label: 'Mày tao', icon: 'camera-outline', iconActive: 'camera' },
     Paintings: { label: 'Tranh', icon: 'color-palette-outline', iconActive: 'color-palette' },
-    More: { label: 'Thêm', icon: 'add-outline', iconActive: 'add' },
+    More: { label: 'Đăng', icon: 'add-circle-outline', iconActive: 'add-circle' },
     Profile: { label: 'Bạn', icon: 'person-circle-outline', iconActive: 'person-circle' },
 };
 
@@ -68,11 +68,12 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                 {state.routes.map((route, index) => {
                     const meta = TAB_META[route.name];
                     if (!meta) return null;
-                    const isFocused = state.index === index;
-                    const isFab = route.name === 'More';
+                    const isCreate = route.name === 'More';
+                    // "Đăng" không phải màn hình: sáng lên khi bảng Sáng tác đang mở.
+                    const isFocused = isCreate ? createOpen : state.index === index;
 
                     const onPress = () => {
-                        if (isFab) {
+                        if (isCreate) {
                             setCreateOpen(true);
                             return;
                         }
@@ -85,21 +86,6 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
                             navigation.navigate(route.name as never);
                         }
                     };
-
-                    if (isFab) {
-                        return (
-                            <Pressable
-                                key={route.key}
-                                onPress={onPress}
-                                style={styles.fabSlot}
-                                hitSlop={8}
-                            >
-                                <View style={styles.fab}>
-                                    <Ionicons name="add" size={28} color={colors.onPrimary} />
-                                </View>
-                            </Pressable>
-                        );
-                    }
 
                     const pillBg = colors.primaryContainer;
 
@@ -177,25 +163,6 @@ function makeStyles(colors: ReturnType<typeof import('@/contexts/theme-context')
         },
         tabLabelActive: {
             fontFamily: 'Inter_700Bold',
-        },
-        fabSlot: {
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-        },
-        fab: {
-            width: 52,
-            height: 52,
-            borderRadius: radius.pill,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginTop: -20,
-            shadowColor: colors.primary,
-            shadowOpacity: 0.25,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 6,
         },
     });
 }

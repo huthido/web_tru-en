@@ -11,6 +11,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CoinIcon } from '@/components/CoinIcon';
 import { useNavigation } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
@@ -61,7 +62,7 @@ function PackageCard({
     return (
         <View style={styles.pkgCard}>
             <View style={styles.pkgCoinRow}>
-                <Ionicons name="logo-bitcoin" size={22} color={colors.coin} />
+                <CoinIcon size={22} />
                 <Text style={styles.pkgCoinAmount}>{formatNumber(pkg.coinAmount)}</Text>
             </View>
             <Text style={styles.pkgName}>{pkg.name}</Text>
@@ -266,7 +267,7 @@ Nếu cần, vui lòng liên hệ hỗ trợ.`,
             <View style={styles.balanceCard}>
                 <View style={styles.balanceTop}>
                     <View style={styles.coinCircle}>
-                        <Ionicons name="logo-bitcoin" size={26} color={colors.onPrimaryContainer} />
+                        <CoinIcon size={30} />
                     </View>
                     <View>
                         <Text style={styles.balanceLabel}>Tổng số dư</Text>

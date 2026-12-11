@@ -22,7 +22,7 @@ interface Action {
 }
 
 /**
- * Bảng "Sáng tác" của nút "Thêm" ở thanh menu dưới — giống MobileCreateSheet
+ * Bảng "Sáng tác" của nút "Đăng" ở thanh menu dưới — giống MobileCreateSheet
  * trên web: đăng truyện, thêm chương vào truyện gần nhất, quản lý truyện,
  * đăng ảnh Mày tao.
  */

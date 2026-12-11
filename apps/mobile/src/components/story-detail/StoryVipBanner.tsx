@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CoinIcon } from '@/components/CoinIcon';
 import { useQuery } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -61,7 +62,7 @@ export function StoryVipBanner({ slug, onLogin, onTopup }: { slug: string; onLog
                         <Text style={styles.desc}>Mua một lần để đọc toàn bộ chương của truyện này.</Text>
                         <View style={styles.row}>
                             <View style={styles.pricePill}>
-                                <Ionicons name="logo-bitcoin" size={16} color="#f59e0b" />
+                                <CoinIcon size={16} />
                                 <Text style={styles.price}>{price.toLocaleString('vi-VN')} coin</Text>
                             </View>
                             {!isAuthenticated ? (
