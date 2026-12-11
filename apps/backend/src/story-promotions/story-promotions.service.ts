@@ -33,7 +33,7 @@ const PROMOTABLE_STORY_WHERE = {
  *
  * Luật chính:
  *  - Bật/tắt + giá/ngày + số truyện chạy cùng lúc tối đa nằm ở Settings.
- *  - Chỉ nhận yêu nạp/xu doanh thu (WalletService.chargeStoryPromotion) — không
+ *  - Chỉ nhận yêu nạp/yêu doanh thu (WalletService.chargeStoryPromotion) — không
  *    nhận yêu thưởng.
  *  - Truyện đang có đợt chạy/đã xếp lịch thì đợt mới NỐI TIẾP sau đợt cuối.
  *  - Hết chỗ (đủ storyPromotionMaxActive truyện đang chạy) thì chỉ truyện đang

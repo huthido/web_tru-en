@@ -210,7 +210,7 @@ async function offerSubscription(retry: () => void) {
         }
         Alert.alert(
             'Cần gói giọng đọc AI',
-            'Mua gói tháng để tạo giọng AI cho truyện của bạn (trừ yêu nạp/xu doanh thu).',
+            'Mua gói tháng để tạo giọng AI cho truyện của bạn (trừ yêu nạp/yêu doanh thu).',
             [
                 ...info.plans.slice(0, 3).map((p) => ({
                     text: `${p.months} tháng · ${p.coins.toLocaleString('vi-VN')} yêu`,

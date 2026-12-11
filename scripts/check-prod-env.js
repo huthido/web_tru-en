@@ -15,7 +15,7 @@
  * Exit code (không có `--warn`):
  *   0 — tất cả biến BLOCKER đã set (deploy được)
  *   1 — thiếu biến BLOCKER
- *   2 — đủ BLOCKER nhưng thiếu biến WARN (bán xu/OAuth chưa chạy)
+ *   2 — đủ BLOCKER nhưng thiếu biến WARN (bán yêu/OAuth chưa chạy)
  *
  * Script này KHÔNG gửi env đi đâu — chỉ scan local.
  */
@@ -81,14 +81,14 @@ const CATALOG = [
     { name: 'APPLE_OAUTH_KEY_ID', level: 'WARN', note: '' },
     { name: 'APPLE_OAUTH_PRIVATE_KEY', level: 'WARN', note: 'nội dung file .p8 PEM' },
 
-    // ── Apple IAP (warn — nạp xu iOS không work) ─────────────────────
+    // ── Apple IAP (warn — nạp yêu iOS không work) ─────────────────────
     { name: 'APPLE_IAP_BUNDLE_ID', level: 'WARN', note: 'com.hungyeu.webtruyen' },
     { name: 'APPLE_IAP_KEY_ID', level: 'WARN', note: 'App Store Connect → In-App Purchase Keys' },
     { name: 'APPLE_IAP_ISSUER_ID', level: 'WARN', note: 'UUID issuer' },
     { name: 'APPLE_IAP_PRIVATE_KEY', level: 'WARN', note: '.p8 file nội dung PEM' },
     { name: 'APPLE_IAP_SANDBOX_USER_IDS', level: 'WARN', note: 'rỗng = tài khoản demo/tester không mua thử được; KHÔNG đặt APPLE_IAP_SANDBOX=true trên production' },
 
-    // ── Google Play Billing (warn — nạp xu Android không work) ───────
+    // ── Google Play Billing (warn — nạp yêu Android không work) ───────
     { name: 'GOOGLE_PLAY_PACKAGE_NAME', level: 'WARN', note: 'com.hungyeu.webtruyen' },
     { name: 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON', level: 'WARN', note: 'JSON service account (Editor role)' },
 
@@ -107,7 +107,7 @@ const CATALOG = [
     { name: 'CLOUDINARY_API_KEY', level: 'INFO', note: '' },
     { name: 'CLOUDINARY_API_SECRET', level: 'INFO', note: '' },
 
-    // ── VNPay (info — chỉ cần nếu vẫn giữ nạp xu qua web) ────────────
+    // ── VNPay (info — chỉ cần nếu vẫn giữ nạp yêu qua web) ────────────
     { name: 'VNPAY_TMN_CODE', level: 'INFO', note: 'Bỏ qua nếu mobile-only launch' },
     { name: 'VNPAY_HASH_SECRET', level: 'INFO', note: '' },
 ];

@@ -462,14 +462,14 @@ Chương này có khoảng 200 từ để test tính năng đếm từ và thờ
   }
   console.log(`✅ Created/updated ${pages.length} pages`);
 
-  // Coin packages (spec mục 2 — gói xu). Idempotent by name since the model
+  // Coin packages (spec mục 2 — gói yêu). Idempotent by name since the model
   // has no unique constraint other than id.
   console.log('\n🪙 Creating coin packages...');
   const coinPackages = [
-    { name: 'Gói 50 xu', coinAmount: 50, priceVND: 10000, description: '50 xu' },
-    { name: 'Gói 250 xu', coinAmount: 250, priceVND: 50000, description: '250 xu' },
-    { name: 'Gói 500 xu', coinAmount: 500, priceVND: 100000, description: '500 xu' },
-    { name: 'Gói 1500 xu', coinAmount: 1500, priceVND: 200000, description: '1500 xu' },
+    { name: 'Gói 50 yêu', coinAmount: 50, priceVND: 10000, description: '50 yêu' },
+    { name: 'Gói 250 yêu', coinAmount: 250, priceVND: 50000, description: '250 yêu' },
+    { name: 'Gói 500 yêu', coinAmount: 500, priceVND: 100000, description: '500 yêu' },
+    { name: 'Gói 1500 yêu', coinAmount: 1500, priceVND: 200000, description: '1500 yêu' },
   ];
   for (const pkg of coinPackages) {
     const existing = await prisma.coinPackage.findFirst({ where: { name: pkg.name } });

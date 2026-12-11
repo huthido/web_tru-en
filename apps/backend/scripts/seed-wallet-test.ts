@@ -13,7 +13,7 @@ const TX_FIXTURES: Array<{
   type: TransactionType;
   description: string;
 }> = [
-  { amount: 5000, type: 'DEPOSIT', description: 'Nạp gói 250 xu (test)' },
+  { amount: 5000, type: 'DEPOSIT', description: 'Nạp gói 250 yêu (test)' },
   { amount: -50, type: 'PURCHASE_CHAPTER', description: 'Mở chương "Chương 12"' },
   { amount: -300, type: 'PURCHASE_STORY', description: 'Mua trọn bộ "Truyện Demo"' },
   { amount: -100, type: 'DONATE_AUTHOR', description: 'Ủng hộ tác giả Demo' },
@@ -29,10 +29,10 @@ type PackageSpec = {
 };
 
 const PACKAGE_SPECS: PackageSpec[] = [
-  { coinAmount: 50, priceVND: 10000, name: 'Gói 50 xu', apple: 'com.hungyeu.coin50', google: 'com.hungyeu.coin50' },
-  { coinAmount: 250, priceVND: 50000, name: 'Gói 250 xu', apple: 'com.hungyeu.coin250', google: 'com.hungyeu.coin250' },
-  { coinAmount: 500, priceVND: 100000, name: 'Gói 500 xu', apple: 'com.hungyeu.coin500', google: 'com.hungyeu.coin500' },
-  { coinAmount: 1500, priceVND: 200000, name: 'Gói 1500 xu', apple: 'com.hungyeu.coin1500', google: 'com.hungyeu.coin1500' },
+  { coinAmount: 50, priceVND: 10000, name: 'Gói 50 yêu', apple: 'com.hungyeu.coin50', google: 'com.hungyeu.coin50' },
+  { coinAmount: 250, priceVND: 50000, name: 'Gói 250 yêu', apple: 'com.hungyeu.coin250', google: 'com.hungyeu.coin250' },
+  { coinAmount: 500, priceVND: 100000, name: 'Gói 500 yêu', apple: 'com.hungyeu.coin500', google: 'com.hungyeu.coin500' },
+  { coinAmount: 1500, priceVND: 200000, name: 'Gói 1500 yêu', apple: 'com.hungyeu.coin1500', google: 'com.hungyeu.coin1500' },
 ];
 
 async function main() {
