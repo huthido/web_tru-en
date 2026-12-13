@@ -1074,6 +1074,9 @@ export class AuthService {
     // Delete used code (one-time use)
     await (this.prisma as any).oAuthCode.delete({ where: { code } });
 
+    // Google / Facebook / Zalo đều kết thúc ở bước đổi mã này
+    await this.recordLoginAttempt(oauthCode.user.email || oauthCode.user.username, true, meta, 'oauth');
+
     return tokens;
   }
 
@@ -1108,9 +1111,6 @@ export class AuthService {
       email: email,
       username: oauthCode.user.username,
       role: oauthCode.user.role,
-    // Google / Facebook / Zalo đều kết thúc ở bước đổi mã này
-    await this.recordLoginAttempt(oauthCode.user.email || oauthCode.user.username, true, meta, 'oauth');
-
     });
 
     // Delete used code (one-time use)
