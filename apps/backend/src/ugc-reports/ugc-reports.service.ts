@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -23,6 +24,8 @@ const ALLOWED_REASONS = new Set([
 
 @Injectable()
 export class UgcReportsService {
+  private readonly logger = new Logger(UgcReportsService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async create(reporterId: string, dto: CreateReportDto) {
@@ -297,33 +300,41 @@ export class UgcReportsService {
     if (!report) throw new NotFoundException('Báo cáo không tồn tại');
     const { targetType: t, targetId } = report;
     const where = { id: targetId };
-    let removed: number;
-    switch (t) {
-      case UgcReportTargetType.STORY:
-        removed = (await this.prisma.story.updateMany({ where, data: { isPublished: false } })).count;
-        break;
-      case UgcReportTargetType.CHAPTER:
-        removed = (await this.prisma.chapter.updateMany({ where, data: { isPublished: false } })).count;
-        break;
-      case UgcReportTargetType.COMMENT:
-        removed = (await this.prisma.comment.updateMany({ where, data: { isDeleted: true } })).count;
-        break;
-      case UgcReportTargetType.PAINTING:
-        removed = (await this.prisma.painting.deleteMany({ where })).count;
-        break;
-      case UgcReportTargetType.ART_POST:
-        removed = (await this.prisma.artPost.deleteMany({ where })).count;
-        break;
-      case UgcReportTargetType.ART_COMMENT:
-        removed = (await this.prisma.artComment.deleteMany({ where })).count;
-        break;
-      default:
-        throw new BadRequestException('Loại này không gỡ tự động — xử lý ở trang Người dùng');
-    }
-    const closed = await this.prisma.ugcReport.updateMany({
-      where: { targetType: t, targetId, status: UgcReportStatus.PENDING },
-      data: { status: UgcReportStatus.RESOLVED, resolvedAt: new Date(), resolvedById: adminId },
+    // Gỡ nội dung + đóng báo cáo trong MỘT giao dịch: lỗi ở bước nào cũng hoàn tác cả hai,
+    // tránh nội dung đã xoá hẳn mà báo cáo vẫn PENDING.
+    const { removed, closed } = await this.prisma.$transaction(async (tx) => {
+      let count: number;
+      switch (t) {
+        case UgcReportTargetType.STORY:
+          count = (await tx.story.updateMany({ where, data: { isPublished: false } })).count;
+          break;
+        case UgcReportTargetType.CHAPTER:
+          count = (await tx.chapter.updateMany({ where, data: { isPublished: false } })).count;
+          break;
+        case UgcReportTargetType.COMMENT:
+          count = (await tx.comment.updateMany({ where, data: { isDeleted: true } })).count;
+          break;
+        case UgcReportTargetType.PAINTING:
+          count = (await tx.painting.deleteMany({ where })).count;
+          break;
+        case UgcReportTargetType.ART_POST:
+          count = (await tx.artPost.deleteMany({ where })).count;
+          break;
+        case UgcReportTargetType.ART_COMMENT:
+          count = (await tx.artComment.deleteMany({ where })).count;
+          break;
+        default:
+          throw new BadRequestException('Loại này không gỡ tự động — xử lý ở trang Người dùng');
+      }
+      const closed = await tx.ugcReport.updateMany({
+        where: { targetType: t, targetId, status: UgcReportStatus.PENDING },
+        data: { status: UgcReportStatus.RESOLVED, resolvedAt: new Date(), resolvedById: adminId },
+      });
+      return { removed: count, closed };
     });
+    this.logger.log(
+      `Admin ${adminId} gỡ nội dung bị báo cáo ${t}:${targetId} (removed=${removed}, đóng ${closed.count} báo cáo)`,
+    );
     return { removed: removed > 0, closedReports: closed.count };
   }
 }

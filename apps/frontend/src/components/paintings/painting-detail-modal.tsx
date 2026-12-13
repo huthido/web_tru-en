@@ -231,7 +231,10 @@ export function PaintingDetailModal({ painting, currentUserId, onClose }: Props)
                   if (confirm('Xóa tranh này? Không thể khôi phục.')) {
                     deletePainting(painting.id, {
                       onSuccess: () => { showToast('Đã xóa tranh', 'success'); onClose(); },
-                      onError: () => showToast('Không xóa được tranh', 'error'),
+                      onError: (e: any) => {
+                        const raw = e?.response?.data?.error ?? e?.response?.data?.message;
+                        showToast(typeof raw === 'string' ? raw : 'Không xóa được tranh', 'error');
+                      },
                     });
                   }
                 }}
