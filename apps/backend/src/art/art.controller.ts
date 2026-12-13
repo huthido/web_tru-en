@@ -53,7 +53,7 @@ export class ArtController {
   @Delete('posts/:id')
   @UseGuards(JwtAuthGuard)
   async deletePost(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.artService.deletePost(id, user.id);
+    return this.artService.deletePost(id, user.id, user.role === 'ADMIN');
   }
 
   @Public()

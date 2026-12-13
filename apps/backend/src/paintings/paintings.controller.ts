@@ -109,7 +109,7 @@ export class PaintingsController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   async delete(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.paintingsService.delete(id, user.id);
+    return this.paintingsService.delete(id, user.id, user.role === 'ADMIN');
   }
 
   @Patch(':id/sold')

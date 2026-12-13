@@ -51,6 +51,12 @@ export class AdminUgcReportsController {
     });
   }
 
+  /** Gỡ nội dung bị báo cáo + đóng mọi báo cáo chờ của nó. */
+  @Post(':id/remove-content')
+  removeContent(@CurrentUser() admin: any, @Param('id') id: string) {
+    return this.service.removeContent(id, admin.id);
+  }
+
   @Patch(':id')
   resolve(
     @CurrentUser() admin: any,

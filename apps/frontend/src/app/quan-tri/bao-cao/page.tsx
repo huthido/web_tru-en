@@ -6,7 +6,7 @@ import { Loading } from '@/components/ui/loading';
 import { RefreshButton } from '@/components/admin/refresh-button';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useToastContext } from '@/components/providers/toast-provider';
-import { useAdminReports, useResolveReport } from '@/lib/api/hooks/use-admin-reports';
+import { useAdminReports, useRemoveReportedContent, useResolveReport } from '@/lib/api/hooks/use-admin-reports';
 import {
   AdminReport,
   REASON_LABELS,
@@ -46,6 +46,21 @@ export default function AdminReportsPage() {
     targetType,
   });
   const resolveMutation = useResolveReport();
+  const removeMutation = useRemoveReportedContent();
+  const [removing, setRemoving] = useState<AdminReport | null>(null);
+
+  const handleRemove = async () => {
+    if (!removing) return;
+    try {
+      const r = await removeMutation.mutateAsync(removing.id);
+      showToast(r.removed ? `Đã gỡ nội dung, đóng ${r.closedReports} báo cáo` : 'Nội dung không còn tồn tại, đã đóng báo cáo', 'success');
+      setRemoving(null);
+    } catch (e: any) {
+      const raw = e?.response?.data?.error ?? e?.response?.data?.message;
+      showToast(typeof raw === 'string' ? raw : 'Không gỡ được nội dung. Thử lại nhé.', 'error');
+      setRemoving(null);
+    }
+  };
 
   const reports = data?.data ?? [];
   const meta = data?.meta;
@@ -235,6 +250,14 @@ export default function AdminReportsPage() {
                   <td className="px-4 py-3 whitespace-nowrap">
                     {r.status === 'PENDING' ? (
                       <div className="flex gap-2">
+                        {r.targetType !== 'USER' && (
+                          <button
+                            onClick={() => setRemoving(r)}
+                            className="px-3 py-1.5 rounded-lg bg-error text-on-error text-xs font-medium hover:opacity-90"
+                          >
+                            Gỡ nội dung
+                          </button>
+                        )}
                         <button
                           onClick={() => setPending({ report: r, action: 'RESOLVED' })}
                           className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium hover:bg-green-700"
@@ -300,6 +323,25 @@ export default function AdminReportsPage() {
         confirmText={pending?.action === 'RESOLVED' ? 'Đã xử lý' : 'Bỏ qua'}
         confirmColor={pending?.action === 'RESOLVED' ? 'green' : 'blue'}
         isLoading={resolveMutation.isPending}
+      />
+
+      <ConfirmModal
+        isOpen={!!removing}
+        onClose={() => setRemoving(null)}
+        onConfirm={handleRemove}
+        title="Gỡ nội dung bị báo cáo"
+        message={
+          removing
+            ? `${TARGET_TYPE_LABELS[removing.targetType] ?? removing.targetType}: ${removing.target.label.slice(0, 80)}.\n\n${
+                ['STORY', 'CHAPTER', 'COMMENT'].includes(removing.targetType)
+                  ? 'Nội dung sẽ bị ẩn khỏi công khai (khôi phục được).'
+                  : 'Nội dung sẽ bị XOÁ HẲN, không khôi phục được.'
+              } Mọi báo cáo đang chờ của nội dung này sẽ được đóng.`
+            : ''
+        }
+        confirmText="Gỡ nội dung"
+        confirmColor="red"
+        isLoading={removeMutation.isPending}
       />
     </div>
   );

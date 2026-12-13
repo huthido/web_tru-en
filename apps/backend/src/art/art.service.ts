@@ -77,10 +77,10 @@ export class ArtService {
     });
   }
 
-  async deletePost(id: string, userId: string) {
+  async deletePost(id: string, userId: string, isAdmin = false) {
     const post = await this.prisma.artPost.findUnique({ where: { id } });
     if (!post) throw new NotFoundException('Bài đăng không tồn tại');
-    if (post.userId !== userId) throw new ForbiddenException('Không có quyền xóa');
+    if (post.userId !== userId && !isAdmin) throw new ForbiddenException('Không có quyền xóa');
     await this.prisma.artPost.delete({ where: { id } });
     return { success: true };
   }

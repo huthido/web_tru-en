@@ -72,6 +72,11 @@ export const adminReportsService = {
     return r.data as unknown as AdminReportsResponse;
   },
 
+  removeContent: async (id: string) => {
+    const r = await apiClient.post(`/admin/reports/${id}/remove-content`);
+    return r.data as unknown as { removed: boolean; closedReports: number };
+  },
+
   resolve: async (id: string, status: Extract<ReportStatus, 'RESOLVED' | 'DISMISSED'>) => {
     const r = await apiClient.patch(`/admin/reports/${id}`, { status });
     return r.data;

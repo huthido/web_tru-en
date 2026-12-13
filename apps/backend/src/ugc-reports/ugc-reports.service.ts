@@ -286,4 +286,44 @@ export class UgcReportsService {
       },
     });
   }
+
+  /**
+   * Gỡ nội dung bị báo cáo rồi đóng MỌI báo cáo đang chờ của cùng đối tượng.
+   * Truyện/chương → gỡ khỏi công khai (khôi phục được); bình luận → xoá mềm;
+   * tranh/bài ảnh/bình luận ảnh → xoá hẳn. Người dùng: không xử lý ở đây.
+   */
+  async removeContent(id: string, adminId: string) {
+    const report = await this.prisma.ugcReport.findUnique({ where: { id } });
+    if (!report) throw new NotFoundException('Báo cáo không tồn tại');
+    const { targetType: t, targetId } = report;
+    const where = { id: targetId };
+    let removed: number;
+    switch (t) {
+      case UgcReportTargetType.STORY:
+        removed = (await this.prisma.story.updateMany({ where, data: { isPublished: false } })).count;
+        break;
+      case UgcReportTargetType.CHAPTER:
+        removed = (await this.prisma.chapter.updateMany({ where, data: { isPublished: false } })).count;
+        break;
+      case UgcReportTargetType.COMMENT:
+        removed = (await this.prisma.comment.updateMany({ where, data: { isDeleted: true } })).count;
+        break;
+      case UgcReportTargetType.PAINTING:
+        removed = (await this.prisma.painting.deleteMany({ where })).count;
+        break;
+      case UgcReportTargetType.ART_POST:
+        removed = (await this.prisma.artPost.deleteMany({ where })).count;
+        break;
+      case UgcReportTargetType.ART_COMMENT:
+        removed = (await this.prisma.artComment.deleteMany({ where })).count;
+        break;
+      default:
+        throw new BadRequestException('Loại này không gỡ tự động — xử lý ở trang Người dùng');
+    }
+    const closed = await this.prisma.ugcReport.updateMany({
+      where: { targetType: t, targetId, status: UgcReportStatus.PENDING },
+      data: { status: UgcReportStatus.RESOLVED, resolvedAt: new Date(), resolvedById: adminId },
+    });
+    return { removed: removed > 0, closedReports: closed.count };
+  }
 }

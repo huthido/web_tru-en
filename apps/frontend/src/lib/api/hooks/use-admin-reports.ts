@@ -21,6 +21,14 @@ export function useAdminReports(params: {
   });
 }
 
+export function useRemoveReportedContent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminReportsService.removeContent(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'reports'] }),
+  });
+}
+
 export function useResolveReport() {
   const qc = useQueryClient();
   return useMutation({

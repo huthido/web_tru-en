@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, Phone, MessageCircle, Facebook, MessageSquare, CheckCheck, Flag, Heart, Eye } from 'lucide-react';
+import { X, Phone, MessageCircle, Facebook, MessageSquare, CheckCheck, Flag, Heart, Eye, Trash2 } from 'lucide-react';
 import { ReportModal } from '@/components/reports/report-modal';
 import { Painting, paintingsService } from '@/lib/api/paintings.service';
 import { ShareButton } from '@/components/common/share-button';
 import { useToastContext } from '@/components/providers/toast-provider';
-import { useMarkPaintingSold, useTogglePaintingLike } from '@/lib/api/hooks/use-paintings';
+import { useAuth } from '@/contexts/auth-context';
+import { useDeletePainting, useMarkPaintingSold, useTogglePaintingLike } from '@/lib/api/hooks/use-paintings';
 
 const safeUrl = (url: string): string =>
   /^https?:\/\//i.test(url) ? url : '#';
@@ -22,6 +23,9 @@ interface Props {
 
 export function PaintingDetailModal({ painting, currentUserId, onClose }: Props) {
   const isOwner = currentUserId === painting.author.id;
+  const { user: authUser } = useAuth();
+  const isAdmin = authUser?.role === 'ADMIN';
+  const { mutate: deletePainting, isPending: isDeleting } = useDeletePainting();
   const [showReport, setShowReport] = useState(false);
   const { showToast } = useToastContext();
   const [liked, setLiked] = useState(!!painting.likedByMe);
@@ -217,6 +221,25 @@ export function PaintingDetailModal({ painting, currentUserId, onClose }: Props)
               >
                 <CheckCheck className="w-4 h-4" />
                 {isMarking ? 'Đang cập nhật...' : 'Đánh dấu đã bán'}
+              </button>
+            )}
+
+            {/* Admin: xoá tranh vi phạm */}
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  if (confirm('Xóa tranh này? Không thể khôi phục.')) {
+                    deletePainting(painting.id, {
+                      onSuccess: () => { showToast('Đã xóa tranh', 'success'); onClose(); },
+                      onError: () => showToast('Không xóa được tranh', 'error'),
+                    });
+                  }
+                }}
+                disabled={isDeleting}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-error/40 text-error text-sm font-medium hover:bg-error/10 transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {isDeleting ? 'Đang xóa...' : 'Xóa tranh (admin)'}
               </button>
             )}
 

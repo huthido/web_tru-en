@@ -156,8 +156,11 @@ export class PaintingsService {
     });
   }
 
-  async delete(id: string, authorId: string) {
-    await this.assertOwner(id, authorId);
+  async delete(id: string, authorId: string, isAdmin = false) {
+    if (!isAdmin) await this.assertOwner(id, authorId);
+    else if (!(await this.prisma.painting.findUnique({ where: { id }, select: { id: true } }))) {
+      throw new NotFoundException('Không tìm thấy tranh');
+    }
     await this.prisma.painting.delete({ where: { id } });
     return { success: true };
   }

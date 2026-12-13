@@ -6,6 +6,7 @@ import { Heart, MessageCircle, Trash2, MoreHorizontal, Eye } from 'lucide-react'
 import { ShareButton } from '@/components/common/share-button';
 import { ArtPost, artService } from '@/lib/api/art.service';
 import { useToggleArtLike, useDeleteArtPost } from '@/lib/api/hooks/use-art';
+import { useAuth } from '@/contexts/auth-context';
 import { ArtCommentDrawer } from './art-comment-drawer';
 import { getArtStoryPath } from './story-link';
 
@@ -62,6 +63,8 @@ export function ArtCard({ post, currentUserId }: Props) {
   }, [post.id]);
 
   const authorName = post.user.displayName || post.user.username;
+  const { user: authUser } = useAuth();
+  const isAdmin = authUser?.role === 'ADMIN';
   const isOwner = currentUserId === post.user.id;
 
   return (
@@ -84,7 +87,7 @@ export function ArtCard({ post, currentUserId }: Props) {
             </Link>
             <p className="text-xs text-on-surface-variant">{timeAgo(post.createdAt)}</p>
           </div>
-          {isOwner && (
+          {(isOwner || isAdmin) && (
             <div className="relative">
               <button
                 onClick={() => setShowMenu((v) => !v)}
@@ -99,7 +102,7 @@ export function ArtCard({ post, currentUserId }: Props) {
                     className="flex items-center gap-2 w-full px-3 py-2 text-sm text-error hover:bg-error/10"
                   >
                     <Trash2 className="w-4 h-4" />
-                    Xóa bài
+                    Xóa bài{!isOwner && ' (admin)'}
                   </button>
                 </div>
               )}
