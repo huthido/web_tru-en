@@ -5,8 +5,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, UgcReportStatus, UgcReportTargetType } from '@prisma/client';
+import { NotificationType, Prisma, UgcReportStatus, UgcReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateReportDto } from './dto/create-report.dto';
 
 const ALLOWED_REASONS = new Set([
@@ -26,7 +27,96 @@ const ALLOWED_REASONS = new Set([
 export class UgcReportsService {
   private readonly logger = new Logger(UgcReportsService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
+
+  private static readonly TYPE_VI: Record<string, string> = {
+    STORY: 'truyện',
+    CHAPTER: 'chương',
+    COMMENT: 'bình luận',
+    USER: 'trang cá nhân',
+    PAINTING: 'tranh',
+    ART_POST: 'bài đăng',
+    ART_COMMENT: 'bình luận ảnh',
+  };
+
+  private static readonly REASON_VI: Record<string, string> = {
+    CHILD_SAFETY: 'gây nguy hại / xâm hại trẻ em',
+    SPAM: 'spam / lừa đảo',
+    ABUSE: 'lăng mạ / quấy rối',
+    SEXUAL: 'nội dung khiêu dâm',
+    HATE: 'thù ghét / phân biệt',
+    COPYRIGHT: 'vi phạm bản quyền',
+    ILLEGAL: 'vi phạm pháp luật',
+    OTHER: 'vi phạm quy định cộng đồng',
+  };
+
+  /** Id người đăng nội dung (null nếu không xác định được hoặc là trang cá nhân). */
+  private async ownerOf(type: UgcReportTargetType, id: string): Promise<string | null> {
+    switch (type) {
+      case UgcReportTargetType.STORY:
+        return (await this.prisma.story.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
+      case UgcReportTargetType.CHAPTER:
+        return (
+          (await this.prisma.chapter.findUnique({ where: { id }, select: { story: { select: { authorId: true } } } }))
+            ?.story?.authorId ?? null
+        );
+      case UgcReportTargetType.COMMENT:
+        return (await this.prisma.comment.findUnique({ where: { id }, select: { userId: true } }))?.userId ?? null;
+      case UgcReportTargetType.PAINTING:
+        return (await this.prisma.painting.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
+      case UgcReportTargetType.ART_POST:
+        return (await this.prisma.artPost.findUnique({ where: { id }, select: { userId: true } }))?.userId ?? null;
+      case UgcReportTargetType.ART_COMMENT:
+        return (await this.prisma.artComment.findUnique({ where: { id }, select: { userId: true } }))?.userId ?? null;
+      default:
+        return null;
+    }
+  }
+
+  /** Báo cho người đăng rằng nội dung của họ đã bị gỡ. Best-effort. */
+  private async notifyOwner(ownerId: string, type: UgcReportTargetType, label: string, reason: string) {
+    const kind = UgcReportsService.TYPE_VI[type] ?? 'nội dung';
+    const name = label ? ` "${label.slice(0, 60)}"` : '';
+    try {
+      await this.notifications.notifyUser(ownerId, {
+        title: 'Nội dung của bạn đã bị gỡ',
+        content: `${kind[0].toUpperCase()}${kind.slice(1)}${name} của bạn đã bị gỡ do ${
+          UgcReportsService.REASON_VI[reason] ?? 'vi phạm quy định cộng đồng'
+        }. Nếu cho rằng đây là nhầm lẫn, hãy gửi phản hồi qua mục Hỗ trợ & Phản ánh.`,
+        type: NotificationType.WARNING,
+      });
+    } catch (e: any) {
+      this.logger.warn(`Không gửi được thông báo cho người đăng: ${e?.message ?? e}`);
+    }
+  }
+
+  /** Báo kết quả xử lý cho người báo cáo. Best-effort: lỗi thông báo không làm hỏng việc xử lý. */
+  private async notifyReporter(
+    reporterId: string,
+    targetType: UgcReportTargetType,
+    label: string,
+    outcome: 'DISMISSED' | 'RESOLVED' | 'REMOVED',
+  ) {
+    const kind = UgcReportsService.TYPE_VI[targetType] ?? 'nội dung';
+    const name = label ? ` "${label.slice(0, 60)}"` : '';
+    const content =
+      outcome === 'DISMISSED'
+        ? `Chúng tôi đã xem xét báo cáo của bạn về ${kind}${name}. Nội dung này không vi phạm quy định cộng đồng nên được giữ nguyên. Cảm ơn bạn đã góp phần giữ cộng đồng an toàn.`
+        : outcome === 'REMOVED'
+          ? `Cảm ơn bạn đã báo cáo. ${kind[0].toUpperCase()}${kind.slice(1)}${name} vi phạm quy định cộng đồng và đã bị gỡ.`
+          : `Báo cáo của bạn về ${kind}${name} đã được xử lý. Cảm ơn bạn đã góp phần giữ cộng đồng an toàn.`;
+    try {
+      await this.notifications.notifyUser(reporterId, {
+        title: outcome === 'DISMISSED' ? 'Kết quả báo cáo: không vi phạm' : 'Kết quả báo cáo: đã xử lý',
+        content,
+      });
+    } catch (e: any) {
+      this.logger.warn(`Không gửi được thông báo kết quả báo cáo: ${e?.message ?? e}`);
+    }
+  }
 
   async create(reporterId: string, dto: CreateReportDto) {
     const reason = dto.reason.trim().toUpperCase();
@@ -280,7 +370,7 @@ export class UgcReportsService {
     if (report.status !== UgcReportStatus.PENDING) {
       throw new ForbiddenException('Báo cáo đã được xử lý');
     }
-    return this.prisma.ugcReport.update({
+    const updated = await this.prisma.ugcReport.update({
       where: { id },
       data: {
         status,
@@ -288,6 +378,14 @@ export class UgcReportsService {
         resolvedById: resolverId,
       },
     });
+    const label = (await this.resolveTargets([report])).get(`${report.targetType}:${report.targetId}`)?.label ?? '';
+    await this.notifyReporter(
+      report.reporterId,
+      report.targetType,
+      label,
+      status === UgcReportStatus.DISMISSED ? 'DISMISSED' : 'RESOLVED',
+    );
+    return updated;
   }
 
   /**
@@ -300,6 +398,13 @@ export class UgcReportsService {
     if (!report) throw new NotFoundException('Báo cáo không tồn tại');
     const { targetType: t, targetId } = report;
     const where = { id: targetId };
+    // Lấy nhãn + người báo cáo TRƯỚC khi xoá (sau đó nội dung không còn để tra).
+    const label = (await this.resolveTargets([report])).get(`${t}:${targetId}`)?.label ?? '';
+    const ownerId = await this.ownerOf(t, targetId);
+    const pending = await this.prisma.ugcReport.findMany({
+      where: { targetType: t, targetId, status: UgcReportStatus.PENDING },
+      select: { reporterId: true },
+    });
     // Gỡ nội dung + đóng báo cáo trong MỘT giao dịch: lỗi ở bước nào cũng hoàn tác cả hai,
     // tránh nội dung đã xoá hẳn mà báo cáo vẫn PENDING.
     const { removed, closed } = await this.prisma.$transaction(async (tx) => {
@@ -332,6 +437,10 @@ export class UgcReportsService {
       });
       return { removed: count, closed };
     });
+    const reporterIds = [...new Set(pending.map((p) => p.reporterId))];
+    await Promise.all(reporterIds.map((rid) => this.notifyReporter(rid, t, label, 'REMOVED')));
+    // Chỉ báo người đăng khi nội dung thật sự vừa bị gỡ (không báo lặp nếu đã bị xoá trước đó).
+    if (ownerId && removed > 0) await this.notifyOwner(ownerId, t, label, report.reason);
     this.logger.log(
       `Admin ${adminId} gỡ nội dung bị báo cáo ${t}:${targetId} (removed=${removed}, đóng ${closed.count} báo cáo)`,
     );
