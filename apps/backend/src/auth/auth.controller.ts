@@ -113,8 +113,11 @@ export class AuthController {
   @UseInterceptors(CookieInterceptor)
   @UseGuards(LoginThrottleGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 attempts per minute
-  async login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  async login(@Body() loginDto: LoginDto, @Req() req: Request) {
+    return this.authService.login(loginDto, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   /**
@@ -128,8 +131,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CookieInterceptor)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  async appleVerify(@Body() dto: AppleSignInDto) {
-    return this.authService.verifyAppleSignIn(dto);
+  async appleVerify(@Body() dto: AppleSignInDto, @Req() req: Request) {
+    return this.authService.verifyAppleSignIn(dto, { ip: req.ip, userAgent: req.headers['user-agent'] });
   }
 
   @Post('logout')
@@ -410,12 +413,12 @@ export class AuthController {
   @Post('exchange')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CookieInterceptor)
-  async exchange(@Body() body: { code: string }) {
+  async exchange(@Body() body: { code: string }, @Req() req: Request) {
     const { code } = body;
     if (!code) {
       throw new BadRequestException('Code is required');
     }
-    const tokens = await this.authService.exchangeCode(code);
+    const tokens = await this.authService.exchangeCode(code, { ip: req.ip, userAgent: req.headers['user-agent'] });
     // CookieInterceptor handles the web/mobile split via X-Client-Type:
     // - Web: strips accessToken/refreshToken from body, sets HttpOnly cookies.
     // - Mobile: keeps tokens in body, sets no cookies.

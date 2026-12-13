@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AppleSignInStrategy } from './strategies/apple.strategy';
 import { Prisma } from '@prisma/client';
+import { Cron } from '@nestjs/schedule';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -139,10 +140,48 @@ export class AuthService {
     }
   }
 
-  async login(loginDto: LoginDto): Promise<TokenResponseDto> {
+  /** Ghi nhật ký đăng nhập (IP/thiết bị) vào login_attempts. Lỗi ghi KHÔNG được chặn đăng nhập. */
+  private async recordLoginAttempt(
+    identifier: string,
+    successful: boolean,
+    meta?: { ip?: string; userAgent?: string },
+    type?: string,
+  ): Promise<void> {
+    try {
+      await this.prisma.loginAttempt.create({
+        data: {
+          identifier: identifier.trim().slice(0, 200),
+          type: type ?? (identifier.includes('@') ? 'email' : 'username'),
+          successful,
+          ipAddress: meta?.ip?.slice(0, 64),
+          userAgent: meta?.userAgent?.slice(0, 300),
+        },
+      });
+    } catch (e) {
+      this.logger.warn(`Không ghi được login_attempts: ${(e as Error).message}`);
+    }
+  }
+
+  /** Dọn nhật ký đăng nhập cũ hơn 90 ngày (03:30 mỗi ngày). */
+  @Cron('30 3 * * *')
+  async purgeOldLoginAttempts(): Promise<void> {
+    const cutoff = new Date(Date.now() - 90 * 24 * 3600 * 1000);
+    try {
+      const r = await this.prisma.loginAttempt.deleteMany({ where: { createdAt: { lt: cutoff } } });
+      if (r.count > 0) this.logger.log(`Đã dọn ${r.count} bản ghi login_attempts cũ`);
+    } catch (e) {
+      this.logger.warn(`Dọn login_attempts lỗi: ${(e as Error).message}`);
+    }
+  }
+
+  async login(
+    loginDto: LoginDto,
+    meta?: { ip?: string; userAgent?: string },
+  ): Promise<TokenResponseDto> {
     const { emailOrUsername, password, rememberMe } = loginDto;
 
     const user = await this.validateUser(emailOrUsername, password);
+    await this.recordLoginAttempt(emailOrUsername, !!user, meta);
     if (!user) {
       // Log failed attempt
       this.logger.warn(`Failed login attempt: ${emailOrUsername}`);
@@ -452,7 +491,7 @@ export class AuthService {
   async verifyAppleSignIn(input: {
     identityToken: string;
     fullName?: { givenName?: string; familyName?: string };
-  }): Promise<TokenResponseDto> {
+  }, meta?: { ip?: string; userAgent?: string }): Promise<TokenResponseDto> {
     const claims = await this.appleSignIn.verifyIdentityToken(input.identityToken);
 
     // Email may be missing (Apple only sends on first auth; user may have
@@ -471,6 +510,7 @@ export class AuthService {
       displayName,
     });
 
+    await this.recordLoginAttempt(user.email, true, meta, 'apple');
     const tokens = await this.generateTokens(user, false);
     return {
       accessToken: tokens.accessToken,
@@ -1000,7 +1040,7 @@ export class AuthService {
   }
 
   // Exchange one-time code for tokens
-  async exchangeCode(code: string): Promise<{ accessToken: string; refreshToken: string }> {
+  async exchangeCode(code: string, meta?: { ip?: string; userAgent?: string }): Promise<{ accessToken: string; refreshToken: string }> {
     // Find and validate code
     const oauthCode = await (this.prisma as any).oAuthCode.findUnique({
       where: { code },
@@ -1068,6 +1108,9 @@ export class AuthService {
       email: email,
       username: oauthCode.user.username,
       role: oauthCode.user.role,
+    // Google / Facebook / Zalo đều kết thúc ở bước đổi mã này
+    await this.recordLoginAttempt(oauthCode.user.email || oauthCode.user.username, true, meta, 'oauth');
+
     });
 
     // Delete used code (one-time use)
