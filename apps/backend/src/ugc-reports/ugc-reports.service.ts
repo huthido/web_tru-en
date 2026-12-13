@@ -378,7 +378,13 @@ export class UgcReportsService {
         resolvedById: resolverId,
       },
     });
-    const label = (await this.resolveTargets([report])).get(`${report.targetType}:${report.targetId}`)?.label ?? '';
+    // Báo người báo cáo là best-effort: lấy nhãn lỗi thì vẫn báo (không nhãn), không làm hỏng thao tác đã ghi.
+    let label = '';
+    try {
+      label = (await this.resolveTargets([report])).get(`${report.targetType}:${report.targetId}`)?.label ?? '';
+    } catch (e: any) {
+      this.logger.warn(`Không lấy được nhãn nội dung bị báo cáo: ${e?.message ?? e}`);
+    }
     await this.notifyReporter(
       report.reporterId,
       report.targetType,
