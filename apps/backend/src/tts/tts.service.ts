@@ -221,13 +221,69 @@ export class TtsService {
     }
 
     /** Trạng thái audio AI của chương — public, frontend poll trong lúc chờ. */
-    async getStatus(chapterId: string): Promise<TtsStatusResult> {
+    /**
+     * Endpoint public (không cần đăng nhập) nên phải tự khoá như
+     * ChaptersService.findOne/applyLock: chương trả phí chưa mua thì KHÔNG trả
+     * URL audio — trước đây ai biết id chương là nghe được chương VIP miễn phí.
+     */
+    async getStatus(
+        chapterId: string,
+        user?: { id: string; role?: string; allowAdultContent?: boolean },
+    ): Promise<TtsStatusResult> {
         const chapter = await this.prisma.chapter.findUnique({
             where: { id: chapterId },
-            select: { ttsAudioUrl: true, ttsAudioStatus: true, isPublished: true },
+            select: {
+                ttsAudioUrl: true,
+                ttsAudioStatus: true,
+                isPublished: true,
+                price: true,
+                story: { select: { id: true, authorId: true, accessType: true, price: true, maturity: true } },
+            },
         });
         if (!chapter || !chapter.isPublished) {
             throw new NotFoundException('Chương không tồn tại');
+        }
+        const story = chapter.story;
+        const userId = user?.id;
+        // Vai trò đọc từ DB, không tin payload token.
+        let role: string | undefined;
+        let allowAdult = false;
+        if (userId && story.authorId !== userId) {
+            const u = await this.prisma.user.findUnique({
+                where: { id: userId },
+                select: { role: true, allowAdultContent: true },
+            });
+            role = u?.role;
+            allowAdult = u?.allowAdultContent === true;
+        }
+        const privileged = !!userId && (story.authorId === userId || role === 'ADMIN');
+
+        // Truyện 18+ (Families Policy): như findOne — 404 để không lộ sự tồn tại.
+        if (story.maturity === 'MATURE' && !privileged && !allowAdult) {
+            throw new NotFoundException('Chương không tồn tại');
+        }
+
+        let hasAccess = true;
+        if (!privileged) {
+            if (story.accessType === 'VIP' && story.price > 0) {
+                hasAccess =
+                    !!userId &&
+                    !!(await this.prisma.storyPurchase.findUnique({
+                        where: { userId_storyId: { userId, storyId: story.id } },
+                        select: { id: true },
+                    }));
+            } else if (story.accessType === 'FREEMIUM' && chapter.price > 0) {
+                hasAccess =
+                    !!userId &&
+                    !!(await this.prisma.chapterPurchase.findUnique({
+                        where: { userId_chapterId: { userId, chapterId } },
+                        select: { id: true },
+                    }));
+            }
+        }
+        if (!hasAccess) {
+            // Giống applyLock: chương khoá không có audio/ trạng thái.
+            return { enabled: this.enabled, status: null, url: null };
         }
         return {
             enabled: this.enabled,
@@ -321,7 +377,7 @@ export class TtsService {
             }
         }
 
-        return this.getStatus(chapterId);
+        return this.getStatus(chapterId, user);
     }
 
     /**

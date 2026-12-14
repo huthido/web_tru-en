@@ -29,8 +29,8 @@ export class TtsController {
     /** Trạng thái audio AI của chương — public để reader poll trong lúc chờ. */
     @Public()
     @Get(':id/tts')
-    getStatus(@Param('id') id: string) {
-        return this.ttsService.getStatus(id);
+    getStatus(@Param('id') id: string, @CurrentUser() user?: any) {
+        return this.ttsService.getStatus(id, user ? { id: user.id } : undefined);
     }
 
     /**
