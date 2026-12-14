@@ -31,6 +31,7 @@ import { useChapterProgress, useSaveProgress } from '@/lib/hooks/library';
 import { describeError } from '@/lib/error';
 import { ErrorView, Loading } from '@/components/ui';
 import { ChapterAudioBar } from '@/components/ChapterAudioBar';
+import { useListen, type ListenTrack } from '@/contexts/listen-context';
 import { ChapterCommentsSheet } from '@/components/ChapterCommentsSheet';
 import { AdBanner } from '@/components/AdBanner';
 import { useStory } from '@/lib/hooks/stories';
@@ -123,6 +124,16 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
     const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const isLocked = !!chapter.data?.isLocked;
+
+    // Giữ trình phát chung khi màn đọc đang mở (gắn NGAY khi mount, không chờ
+    // tải chương — lúc tự chuyển chương ở nền màn mới có thể tải chậm).
+    const listen = useListen();
+    const { claim, stop: stopListen, lastAdvance } = listen;
+    useEffect(() => claim(), [claim]);
+    // Chương khoá không có thanh audio → dừng audio chương trước nếu còn phát.
+    useEffect(() => {
+        if (isLocked && chapterId && listen.track && listen.track.chapterId !== chapterId) stopListen();
+    }, [isLocked, chapterId, listen.track, stopListen]);
 
     // Ghi lượt đọc thật sau 3 giây (bỏ chương khoá + chính tác giả/admin).
     const storyAuthorId = chapter.data?.story?.authorId;
@@ -248,6 +259,37 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
 
     const goToChapter = (slug: string, play?: boolean) =>
         navigation.replace('Reader', { storySlug, chapterSlug: slug, autoPlay: play });
+
+    // Chương sau phát được ngay (không khoá, đã có audio) → trình phát chung tự
+    // chuyển sang nó khi hết chương, kể cả khi app ở nền / tắt màn hình.
+    const storyTitleForAudio = chapter.data?.story?.title || storyInfo.data?.title || '';
+    const coverForAudio = chapter.data?.story?.coverImage || storyInfo.data?.coverImage || null;
+    const nextTrack = useMemo<ListenTrack | null>(() => {
+        if (!prefs.autoNext || !nextChapter || nextChapter.isLocked) return null;
+        const url =
+            nextChapter.audioUrl ||
+            (nextChapter.ttsAudioStatus === 'READY' ? nextChapter.ttsAudioUrl : null);
+        if (!url) return null;
+        return {
+            chapterId: nextChapter.id,
+            storySlug,
+            chapterSlug: nextChapter.slug,
+            url,
+            kind: nextChapter.audioUrl ? 'author' : 'ai',
+            title: nextChapter.title,
+            artist: storyTitleForAudio,
+            artwork: coverForAudio ? resolveImageUrl(coverForAudio) : null,
+        };
+    }, [prefs.autoNext, nextChapter, storySlug, storyTitleForAudio, coverForAudio]);
+
+    // Trình phát đã tự sang chương sau → màn đọc đi theo (không phát lại).
+    const handledAdvance = useRef(0);
+    useEffect(() => {
+        if (!lastAdvance || !chapterId || handledAdvance.current === lastAdvance.at) return;
+        if (lastAdvance.from.chapterId !== chapterId || lastAdvance.to.storySlug !== storySlug) return;
+        handledAdvance.current = lastAdvance.at;
+        navigation.replace('Reader', { storySlug, chapterSlug: lastAdvance.to.chapterSlug });
+    }, [lastAdvance, chapterId, storySlug, navigation]);
 
     const onUnlock = async () => {
         if (!chapter.data) return;
@@ -463,6 +505,12 @@ export const ReaderScreen: React.FC<Props> = ({ route, navigation }) => {
                 {!isLocked ? (
                     <ChapterAudioBar
                         chapterId={c.id}
+                        storySlug={storySlug}
+                        chapterSlug={chapterSlug}
+                        title={c.title}
+                        artist={storyTitle}
+                        artwork={coverForAudio ? resolveImageUrl(coverForAudio) : null}
+                        next={nextTrack}
                         authorAudioUrl={c.audioUrl}
                         canGenerate={isOwner}
                         autoPlay={!!autoPlay}

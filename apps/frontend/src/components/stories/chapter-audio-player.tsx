@@ -1,10 +1,11 @@
 'use client';
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Headphones, Loader2, Pause, Play, Sparkles, Square } from 'lucide-react';
 import { chaptersService, type TtsAudioStatus } from '@/lib/api/chapters.service';
 import { statisticsService } from '@/lib/api/statistics.service';
 import { stripTtsEmotionTags } from '@/utils/tts-emotion';
+import { disposeAudio, handOffAudio, isHandedOff, takeHandedOffAudio } from '@/lib/audio-handoff';
 
 interface ChapterAudioPlayerProps {
     /** URL file audio tác giả tải lên; null/undefined = dùng text-to-speech. */
@@ -42,6 +43,13 @@ interface ChapterAudioPlayerProps {
     onRequestPrev?: () => void;
     /** Thông tin hiện trên màn hình khoá (Media Session). */
     mediaMeta?: { title: string; artist?: string; artwork?: string | null };
+    /**
+     * Audio của chương sau (đã biết từ danh sách chương, không khoá). Có thì
+     * khi nghe hết chương, CHÍNH thẻ <audio> đang phát đổi sang audio này và
+     * được chuyển giao cho trang chương sau — phát tiếp được cả khi tắt màn
+     * hình (iOS chặn play() của thẻ mới không có thao tác người dùng).
+     */
+    nextAudio?: { chapterId: string; url: string };
 }
 
 // --- Tiện ích nghe: tốc độ file audio, hẹn giờ tắt, tự chuyển chương ---
@@ -224,6 +232,113 @@ function voiceLabel(v: SpeechSynthesisVoice): string {
     return `${name} (${v.lang})`;
 }
 
+interface HostedAudioProps {
+    src: string;
+    chapterId?: string;
+    audioRef: React.MutableRefObject<HTMLAudioElement | null>;
+    allowDownload?: boolean;
+    onPlay: () => void;
+    onEnded: () => void;
+    onLoadedMetadata: () => void;
+    /** Nhận thẻ đang phát từ chương trước (không có sự kiện play). */
+    onAdopted: () => void;
+}
+
+/**
+ * Thẻ <audio controls> do JS tạo (không qua JSX) để có thể nhận lại thẻ đang
+ * phát được chuyển giao từ trang chương trước — xem lib/audio-handoff.ts.
+ */
+function HostedAudio({ src, chapterId, audioRef, allowDownload, onPlay, onEnded, onLoadedMetadata, onAdopted }: HostedAudioProps) {
+    const hostRef = useRef<HTMLDivElement | null>(null);
+    const elRef = useRef<HTMLAudioElement | null>(null);
+    const adoptedRef = useRef(false);
+    const disposeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const handlers = useRef({ onPlay, onEnded, onLoadedMetadata, onAdopted });
+    handlers.current = { onPlay, onEnded, onLoadedMetadata, onAdopted };
+
+    useLayoutEffect(() => {
+        const host = hostRef.current;
+        if (!host) return;
+        // StrictMode chạy cleanup rồi mount lại: huỷ lệnh dọn đã hẹn, giữ thẻ cũ.
+        if (disposeTimer.current) {
+            clearTimeout(disposeTimer.current);
+            disposeTimer.current = null;
+        }
+        let el = elRef.current;
+        let adopted = false;
+        if (!el) {
+            el = takeHandedOffAudio(chapterId);
+            adopted = !!el;
+            if (!el) {
+                el = document.createElement('audio');
+                el.preload = 'metadata';
+                el.src = src;
+            }
+            el.controls = true;
+            el.className = 'w-full';
+            elRef.current = el;
+            adoptedRef.current = adopted;
+        }
+        host.appendChild(el);
+        audioRef.current = el;
+
+        const play = () => handlers.current.onPlay();
+        const ended = () => handlers.current.onEnded();
+        const meta = () => handlers.current.onLoadedMetadata();
+        el.addEventListener('play', play);
+        el.addEventListener('ended', ended);
+        el.addEventListener('loadedmetadata', meta);
+        if (adopted) handlers.current.onAdopted();
+
+        const thisEl = el;
+        return () => {
+            thisEl.removeEventListener('play', play);
+            thisEl.removeEventListener('ended', ended);
+            thisEl.removeEventListener('loadedmetadata', meta);
+            if (audioRef.current === thisEl) audioRef.current = null;
+            // Đã chuyển giao cho chương sau → để nguyên cho trang mới nhận.
+            if (isHandedOff(thisEl)) {
+                elRef.current = null;
+                return;
+            }
+            disposeTimer.current = setTimeout(() => {
+                disposeTimer.current = null;
+                if (elRef.current === thisEl) elRef.current = null;
+                disposeAudio(thisEl);
+            }, 0);
+        };
+        // Chỉ chạy khi mount: đổi src xử lý ở effect dưới.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        const el = elRef.current;
+        if (!el) return;
+        // Thẻ nhận từ chương trước đang phát đúng audio chương này — không nạp lại.
+        if (adoptedRef.current) {
+            adoptedRef.current = false;
+            return;
+        }
+        if (el.getAttribute('src') !== src) el.src = src;
+    }, [src]);
+
+    // Chặn mềm tải xuống khi admin chưa bật.
+    useEffect(() => {
+        const el = elRef.current;
+        if (!el) return;
+        if (allowDownload) {
+            el.removeAttribute('controlslist');
+            return;
+        }
+        el.setAttribute('controlslist', 'nodownload');
+        const block = (e: Event) => e.preventDefault();
+        el.addEventListener('contextmenu', block);
+        return () => el.removeEventListener('contextmenu', block);
+    }, [allowDownload]);
+
+    return <div ref={hostRef} />;
+}
+
 /**
  * Khối "Nghe chương này" trên trang đọc:
  * - Tác giả có tải audio → phát file đó bằng <audio>.
@@ -262,14 +377,8 @@ function ChapterAudioPlayerInner(props, ref) {
         onRequestNext,
         onRequestPrev,
         mediaMeta,
+        nextAudio,
     } = props;
-    // Chặn mềm tải xuống khi admin chưa bật (ẩn nút download + menu chuột phải).
-    const audioGuardProps = allowDownload
-        ? {}
-        : {
-            controlsList: 'nodownload' as const,
-            onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-        };
     const [ttsSupported, setTtsSupported] = useState(false);
     // Giọng đọc AI (VieNeu-TTS) — sinh trên server, cache theo chương.
     const [aiUrl, setAiUrl] = useState<string | null>(ttsAudioUrl ?? null);
@@ -424,6 +533,9 @@ function ChapterAudioPlayerInner(props, ref) {
     onRequestNextRef.current = onRequestNext;
     const onRequestPrevRef = useRef(onRequestPrev);
     onRequestPrevRef.current = onRequestPrev;
+    const nextAudioRef = useRef(nextAudio);
+    nextAudioRef.current = nextAudio;
+    const fileRateRef = useRef(1);
 
     /** Nghe hết chương: dừng nếu hẹn "hết chương", không thì tự sang chương sau. */
     const handleNaturalEnd = useCallback(() => {
@@ -431,7 +543,22 @@ function ChapterAudioPlayerInner(props, ref) {
             setSleep(null);
             return;
         }
-        if (autoNextRef.current && hasNextRef.current) onRequestNextRef.current?.();
+        if (!autoNextRef.current || !hasNextRef.current) return;
+        // Đang phát file audio và chương sau đã có audio: phát tiếp NGAY trên
+        // chính thẻ này (vẫn trong sự kiện ended → iOS cho phép kể cả khi tắt
+        // màn hình), rồi chuyển giao thẻ cho trang chương sau.
+        const el = aiAudioRef.current || authorAudioRef.current;
+        const na = nextAudioRef.current;
+        if (el && na) {
+            try {
+                el.src = na.url;
+                el.playbackRate = fileRateRef.current;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => { /* trang sau hiện nút ▶ */ });
+                handOffAudio(el, na.chapterId);
+            } catch { /* trình duyệt cũ: trang sau tự phát như trước */ }
+        }
+        onRequestNextRef.current?.();
     }, [setSleep]);
     const onNaturalEndRef = useRef(handleNaturalEnd);
     onNaturalEndRef.current = handleNaturalEnd;
@@ -813,10 +940,23 @@ function ChapterAudioPlayerInner(props, ref) {
     const blockedHint = autoplayBlocked ? (
         <p className="mt-2 text-xs text-primary">Bấm ▶ để nghe tiếp chương này.</p>
     ) : null;
-    const fileAudioEvents = {
-        onLoadedMetadata: applyFileRate,
-        onEnded: handleNaturalEnd,
-    };
+    fileRateRef.current = fileRate;
+    const hostedAudio = (src: string, audioRef: React.MutableRefObject<HTMLAudioElement | null>, source: 'author' | 'ai') => (
+        <HostedAudio
+            src={src}
+            chapterId={chapterId}
+            audioRef={audioRef}
+            allowDownload={allowDownload}
+            onPlay={() => { setAutoplayBlocked(false); trackListen(source); }}
+            onEnded={handleNaturalEnd}
+            onLoadedMetadata={applyFileRate}
+            onAdopted={() => {
+                setAutoplayBlocked(false);
+                const el = audioRef.current;
+                if (el && !el.paused) trackListen(source);
+            }}
+        />
+    );
 
     // --- Trường hợp 1: có file audio của tác giả ---
     if (audioUrl) {
@@ -828,9 +968,7 @@ function ChapterAudioPlayerInner(props, ref) {
                     <span className={`text-xs font-normal text-on-surface-variant hidden ${collapsed ? '' : 'sm:inline'}`}>(audio do tác giả tải lên)</span>
                     {collapseBtn}
                 </div>
-                <audio ref={authorAudioRef} controls preload="metadata" src={audioUrl} className="w-full" onPlay={() => { setAutoplayBlocked(false); trackListen('author'); }} {...fileAudioEvents} {...audioGuardProps}>
-                    Trình duyệt không hỗ trợ phát audio.
-                </audio>
+                {hostedAudio(audioUrl, authorAudioRef, 'author')}
                 {blockedHint}
                 {extras(true)}
             </div>
@@ -864,9 +1002,7 @@ function ChapterAudioPlayerInner(props, ref) {
                     )}
                     {collapseBtn}
                 </div>
-                <audio ref={aiAudioRef} controls preload="metadata" src={aiUrl} className="w-full" onPlay={() => { setAutoplayBlocked(false); trackListen('ai'); }} {...fileAudioEvents} {...audioGuardProps}>
-                    Trình duyệt không hỗ trợ phát audio.
-                </audio>
+                {hostedAudio(aiUrl, aiAudioRef, 'ai')}
                 {blockedHint}
                 {extras(true)}
                 {aiError && <p className="mt-2 text-xs text-error">{aiError}</p>}
@@ -974,7 +1110,7 @@ function ChapterAudioPlayerInner(props, ref) {
                 <p className="mt-2 text-xs text-on-surface-variant">
                     {hasHiddenVoices && !showAllVoices
                         ? 'Giọng đọc được lọc theo ngôn ngữ của truyện.'
-                        : 'Đọc bằng giọng đọc của thiết bị (danh sách giọng phụ thuộc thiết bị/trình duyệt).'}
+                        : 'Đọc bằng giọng đọc của thiết bị (danh sách giọng phụ thuộc thiết bị/trình duyệt). Trên điện thoại, giọng này dừng khi tắt màn hình hoặc mở ứng dụng khác — audio/giọng AI thì nghe nền được.'}
                     {hasHiddenVoices && (
                         <button
                             type="button"

@@ -274,6 +274,15 @@ export default function ChapterReadingPage() {
         return { prevChapter: prev, nextChapter: next };
     }, [currentChapterIndex, sortedChapters]);
 
+    // Audio chương sau (danh sách chương đã ẩn audio của chương khoá) — để
+    // trình phát nối tiếp ngay trên thẻ đang phát khi nghe nền.
+    const nextAudio = useMemo(() => {
+        const n = nextChapter as any;
+        if (!n?.id || n.isLocked) return undefined;
+        const url = n.audioUrl || (n.ttsAudioStatus === 'READY' ? n.ttsAudioUrl : null);
+        return url ? { chapterId: n.id as string, url: url as string } : undefined;
+    }, [nextChapter]);
+
     // Filter chapters based on search term
     const filteredChapters = useMemo(() => {
         if (!chapterSearchTerm.trim()) {
@@ -922,6 +931,7 @@ export default function ChapterReadingPage() {
                                             }
                                             autoPlay={autoPlayAudio}
                                             hasNext={!!nextChapter}
+                                            nextAudio={nextAudio}
                                             onRequestNext={nextChapter?.slug
                                                 ? () => router.push(`/truyen/${storySlug}/chuong/${nextChapter.slug}?nghe=1`)
                                                 : undefined}

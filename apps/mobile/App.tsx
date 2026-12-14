@@ -22,6 +22,7 @@ import {
 import { AuthProvider } from '@/contexts/auth-context';
 import { ThemeProvider, useAppTheme } from '@/contexts/theme-context';
 import { SafetyProvider } from '@/contexts/safety-context';
+import { ListenProvider } from '@/contexts/listen-context';
 import { RootNavigator } from '@/navigation';
 import { PushBootstrap } from '@/lib/push/PushBootstrap';
 import { AgeGateModal } from '@/components/safety/AgeGateModal';
@@ -114,11 +115,13 @@ export default function App() {
                     <ThemeProvider>
                         <SafetyProvider>
                             <AuthProvider>
-                                <PushBootstrap />
-                                <RootNavigator />
-                                <AgeGateModal />
-                                <UpdatePrompt />
-                                <ThemedStatusBar />
+                                <ListenProvider>
+                                    <PushBootstrap />
+                                    <RootNavigator />
+                                    <AgeGateModal />
+                                    <UpdatePrompt />
+                                    <ThemedStatusBar />
+                                </ListenProvider>
                             </AuthProvider>
                         </SafetyProvider>
                     </ThemeProvider>

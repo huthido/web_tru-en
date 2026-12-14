@@ -52,7 +52,8 @@ const config = {
       policy: 'appVersion',
     },
     infoPlist: {
-      // Nghe truyện nền (tuỳ chọn trong cài đặt đọc) cần background mode audio.
+      // Nghe truyện nền (mặc định bật trong cài đặt đọc) cần background mode audio.
+      // Android: expo-audio ≥ 1.1 tự khai foreground service mediaPlayback.
       UIBackgroundModes: ['audio'],
       // App chỉ dùng HTTPS/TLS chuẩn → khỏi hỏi export compliance mỗi lần upload.
       ITSAppUsesNonExemptEncryption: false,
@@ -66,6 +67,9 @@ const config = {
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      // expo-audio tự khai quyền ghi âm; app chỉ PHÁT audio (nghe truyện) —
+      // giữ quyền thừa này là thêm một mục phải giải trình với Play (app gia đình).
+      'android.permission.RECORD_AUDIO',
     ],
     runtimeVersion: '1.0.0',
     // Vẽ tràn viền (Android 15+ bật mặc định cho app target SDK 35). Khai báo

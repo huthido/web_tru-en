@@ -1,20 +1,31 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useAudioPlayerStatus } from 'expo-audio';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
+import { useListen, type ListenTrack } from '@/contexts/listen-context';
 import { TtsApi } from '@/lib/api/tts.service';
-import { StatisticsApi } from '@/lib/api/statistics.service';
 import { describeError } from '@/lib/error';
 
 interface Props {
     chapterId: string;
+    storySlug: string;
+    chapterSlug: string;
+    /** Tên chương / tên truyện / ảnh bìa — hiện trên màn hình khoá. */
+    title: string;
+    artist?: string;
+    artwork?: string | null;
     /** Audio tác giả tải lên — ưu tiên hơn giọng AI. */
     authorAudioUrl?: string | null;
     /** Tác giả của truyện hoặc admin: được bấm "Tạo giọng AI". */
     canGenerate: boolean;
+    /**
+     * Chương phát tiếp khi nghe hết (đã biết URL audio). Có giá trị thì trình
+     * phát chung tự chuyển ngay — kể cả khi app đang ở nền; không có thì gọi onEnded.
+     */
+    next?: ListenTrack | null;
     onEnded?: () => void;
     autoPlay?: boolean;
     /** Cho phép tiếp tục phát khi app xuống nền. */
@@ -32,12 +43,27 @@ function fmt(sec: number): string {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnded, autoPlay, background, onProgress }: Props) {
+export function ChapterAudioBar({
+    chapterId,
+    storySlug,
+    chapterSlug,
+    title,
+    artist,
+    artwork,
+    authorAudioUrl,
+    canGenerate,
+    next,
+    onEnded,
+    autoPlay,
+    background,
+    onProgress,
+}: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const qc = useQueryClient();
     const [requesting, setRequesting] = useState(false);
-    const [rateIdx, setRateIdx] = useState(0);
+    const listen = useListen();
+    const { player, load, stop, setNext, setBackground, rate, setRate } = listen;
 
     // Chỉ hỏi trạng thái AI khi tác giả không có audio riêng. Poll 15s khi còn đang xử lý.
     const tts = useQuery({
@@ -54,62 +80,71 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
     const source = authorAudioUrl || aiUrl || null;
     const kind: 'author' | 'ai' = authorAudioUrl ? 'author' : 'ai';
 
-    const player = useAudioPlayer(source ? { uri: source } : null, { updateInterval: 500 });
-    const status = useAudioPlayerStatus(player);
-    const counted = useRef<string | null>(null);
-    const endedFor = useRef<string | null>(null);
+    const track = useMemo<ListenTrack | null>(
+        () => (source ? { chapterId, storySlug, chapterSlug, url: source, kind, title, artist, artwork } : null),
+        [source, chapterId, storySlug, chapterSlug, kind, title, artist, artwork],
+    );
 
     useEffect(() => {
-        setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: !!background }).catch(() => {});
-    }, [background]);
+        setBackground(!!background);
+    }, [background, setBackground]);
 
-    // Đổi chương → reset cờ đếm lượt nghe / kết thúc.
-    useEffect(() => {
-        counted.current = null;
-        endedFor.current = null;
-    }, [chapterId, source]);
+    const isCurrent = listen.track?.chapterId === chapterId;
+    const otherPlaying = !!listen.track && !isCurrent;
 
+    // Nạp audio chương này vào trình phát chung. Đã tự chuyển sang chương này
+    // (đang phát) thì load() bỏ qua, không phát lại từ đầu.
     useEffect(() => {
-        if (autoPlay && source) {
-            try { player.play(); } catch { /* chưa nạp xong */ }
-        }
+        if (track) load(track, !!autoPlay);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [autoPlay, source]);
+    }, [track, autoPlay, load]);
 
-    // Đếm lượt nghe đúng 1 lần mỗi lần bắt đầu phát một chương.
+    // Mở chương khác không có audio (hoặc đang chờ AI) → dừng audio chương cũ.
     useEffect(() => {
-        if (status.playing && counted.current !== chapterId) {
-            counted.current = chapterId;
-            StatisticsApi.recordListen(chapterId, kind);
-        }
-    }, [status.playing, chapterId, kind]);
+        if (!source && otherPlaying && !tts.isLoading) stop();
+    }, [source, otherPlaying, tts.isLoading, stop]);
 
     useEffect(() => {
-        if (status.didJustFinish && endedFor.current !== chapterId) {
-            endedFor.current = chapterId;
-            onEnded?.();
-        }
-    }, [status.didJustFinish, chapterId, onEnded]);
+        setNext(chapterId, next ?? null);
+    }, [chapterId, next, setNext]);
+
+    // Hết chương mà không có chương sau phát được → để màn đọc xử lý.
+    const onEndedRef = React.useRef(onEnded);
+    onEndedRef.current = onEnded;
+    useEffect(
+        () => listen.onEnded((t) => {
+            if (t.chapterId === chapterId) onEndedRef.current?.();
+        }),
+        [listen.onEnded, chapterId],
+    );
+
+    const status = useAudioPlayerStatus(player);
+    const playing = isCurrent && !!status.playing;
+    const currentTime = isCurrent ? status.currentTime : 0;
+    const duration = isCurrent ? status.duration : 0;
 
     useEffect(() => {
         if (!onProgress) return;
-        const dur = status.duration || 0;
-        onProgress(dur > 0 ? Math.min(1, Math.max(0, status.currentTime / dur)) : 0, !!status.playing);
-    }, [status.currentTime, status.duration, status.playing, onProgress]);
+        const dur = duration || 0;
+        onProgress(dur > 0 ? Math.min(1, Math.max(0, currentTime / dur)) : 0, playing);
+    }, [currentTime, duration, playing, onProgress]);
 
     const toggle = () => {
+        if (!track) return;
+        if (!isCurrent) {
+            load(track, true);
+            return;
+        }
         if (status.playing) player.pause();
-        else player.play();
+        else load(track, true);
     };
     const skip = (delta: number) => {
-        const t = Math.max(0, Math.min(status.duration || 0, status.currentTime + delta));
+        if (!isCurrent) return;
+        const t = Math.max(0, Math.min(duration || 0, currentTime + delta));
         player.seekTo(t);
     };
-    const cycleRate = () => {
-        const next = (rateIdx + 1) % RATES.length;
-        setRateIdx(next);
-        try { player.setPlaybackRate(RATES[next]); } catch { /* bỏ qua */ }
-    };
+    const rateIdx = Math.max(0, RATES.indexOf(rate));
+    const cycleRate = () => setRate(RATES[(rateIdx + 1) % RATES.length]);
 
     const generate = useCallback(async () => {
         setRequesting(true);
@@ -167,16 +202,16 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
         );
     }
 
-    const dur = status.duration || 0;
-    const pct = dur > 0 ? Math.min(100, (status.currentTime / dur) * 100) : 0;
+    const dur = duration || 0;
+    const pct = dur > 0 ? Math.min(100, (currentTime / dur) * 100) : 0;
 
     return (
         <View style={styles.bar}>
             <Pressable hitSlop={6} onPress={toggle} style={styles.playBtn}>
-                {!status.isLoaded && !status.playing ? (
+                {isCurrent && !status.isLoaded && !status.playing ? (
                     <ActivityIndicator size="small" color={colors.onPrimary} />
                 ) : (
-                    <Ionicons name={status.playing ? 'pause' : 'play'} size={20} color={colors.onPrimary} />
+                    <Ionicons name={playing ? 'pause' : 'play'} size={20} color={colors.onPrimary} />
                 )}
             </Pressable>
             <Pressable hitSlop={6} onPress={() => skip(-15)}>
@@ -187,7 +222,7 @@ export function ChapterAudioBar({ chapterId, authorAudioUrl, canGenerate, onEnde
                     <View style={[styles.fill, { width: `${pct}%` }]} />
                 </View>
                 <Text style={styles.time}>
-                    {fmt(status.currentTime)} / {fmt(dur)} · {kind === 'ai' ? 'Giọng AI' : 'Tác giả đọc'}
+                    {fmt(currentTime)} / {fmt(dur)} · {kind === 'ai' ? 'Giọng AI' : 'Tác giả đọc'}
                 </Text>
             </View>
             <Pressable hitSlop={6} onPress={() => skip(15)}>
