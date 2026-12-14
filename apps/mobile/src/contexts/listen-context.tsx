@@ -79,7 +79,11 @@ export function ListenProvider({ children }: { children: React.ReactNode }) {
     const setBackground = useCallback((on: boolean) => {
         if (background.current === on) return;
         background.current = on;
-        setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: on, interruptionMode: 'doNotMix' }).catch(() => {});
+        setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: on, interruptionMode: 'doNotMix' }).catch((err) => {
+            // Không ghi nhận cờ → lần gọi sau (đổi chương / mở lại màn đọc) thử lại.
+            if (background.current === on) background.current = null;
+            console.warn('[listen] setAudioModeAsync thất bại', err);
+        });
         const t = trackRef.current;
         if (!on) {
             try { player.clearLockScreenControls(); } catch { /* bỏ qua */ }
@@ -126,6 +130,8 @@ export function ListenProvider({ children }: { children: React.ReactNode }) {
             try { player.setPlaybackRate(rateRef.current); } catch { /* chưa nạp */ }
             // Chỉ giữ màn hình khoá khi thật sự phát (tránh thông báo "đang phát" lúc chỉ mở chương).
             if (autoPlay) {
+                // Nghe lại chương đã hết → lần kết thúc sau vẫn phải xử lý (tự sang chương / onEnded).
+                endedFor.current = null;
                 showOnLockScreen(t);
                 try { player.play(); } catch { /* chưa nạp xong */ }
             }
@@ -198,8 +204,8 @@ export function ListenProvider({ children }: { children: React.ReactNode }) {
             if (!st.didJustFinish || endedFor.current === cur.chapterId) return;
             endedFor.current = cur.chapterId;
             const next = nextRef.current?.forChapterId === cur.chapterId ? nextRef.current.track : null;
-            nextRef.current = null;
             if (next && next.chapterId !== cur.chapterId) {
+                nextRef.current = null;
                 load(next, true);
                 setLastAdvance({ from: cur, to: next, at: Date.now() });
                 return;

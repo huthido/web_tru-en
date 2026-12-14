@@ -554,7 +554,12 @@ function ChapterAudioPlayerInner(props, ref) {
                 el.src = na.url;
                 el.playbackRate = fileRateRef.current;
                 const p = el.play();
-                if (p && typeof p.catch === 'function') p.catch(() => { /* trang sau hiện nút ▶ */ });
+                if (p && typeof p.catch === 'function') {
+                    p.catch((err) => {
+                        // Trang sau nhận thẻ đang dừng → onAdopted hiện "Bấm ▶".
+                        console.warn('[audio] không tự phát được chương sau', err);
+                    });
+                }
                 handOffAudio(el, na.chapterId);
             } catch { /* trình duyệt cũ: trang sau tự phát như trước */ }
         }
@@ -951,9 +956,12 @@ function ChapterAudioPlayerInner(props, ref) {
             onEnded={handleNaturalEnd}
             onLoadedMetadata={applyFileRate}
             onAdopted={() => {
-                setAutoplayBlocked(false);
                 const el = audioRef.current;
-                if (el && !el.paused) trackListen(source);
+                const playing = !!el && !el.paused;
+                // Thẻ nhận lại đang dừng = play() ở chương trước bị chặn → nhắc bấm ▶.
+                setAutoplayBlocked(!playing);
+                // Phát được sau đó (người dùng bấm ▶) thì sự kiện play tự xoá lời nhắc.
+                if (playing) trackListen(source);
             }}
         />
     );
