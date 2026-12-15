@@ -336,7 +336,7 @@ function HostedAudio({ src, chapterId, audioRef, allowDownload, onPlay, onEnded,
         return () => el.removeEventListener('contextmenu', block);
     }, [allowDownload]);
 
-    return <div ref={hostRef} />;
+    return <div ref={hostRef} className="flex-1 min-w-0" />;
 }
 
 /**
@@ -487,7 +487,7 @@ function ChapterAudioPlayerInner(props, ref) {
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Hiện tuỳ chọn nghe' : 'Ẩn tuỳ chọn nghe'}
-            className="ml-auto p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
+            className="ml-auto shrink-0 p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
         >
             <ChevronDown size={18} className={`transition-transform ${collapsed ? '' : 'rotate-180'}`} />
         </button>
@@ -928,7 +928,7 @@ function ChapterAudioPlayerInner(props, ref) {
 
     // Thu gọn: bỏ nền/viền/đổ bóng, chỉ còn nút Nghe (hoặc thanh audio) + nút mở rộng.
     const containerCls = collapsed
-        ? 'mb-3 sticky top-[72px] md:top-[80px] z-30'
+        ? 'mb-2 sticky top-[72px] md:top-[80px] z-30'
         : 'mb-4 p-3 md:p-4 bg-surface-container rounded-lg shadow-md sticky top-[72px] md:top-[80px] z-30';
     const extras = (fileMode: boolean) => collapsed ? null : (
         <ListenExtras
@@ -941,6 +941,13 @@ function ChapterAudioPlayerInner(props, ref) {
             autoNext={autoNext}
             onAutoNext={changeAutoNext}
         />
+    );
+    // Thanh audio + nút thu gọn/mở rộng chung một dòng (không tốn dòng riêng cho nút).
+    const audioRow = (audio: React.ReactNode) => (
+        <div className="flex items-center gap-1">
+            {audio}
+            {collapseBtn}
+        </div>
     );
     const blockedHint = autoplayBlocked ? (
         <p className="mt-2 text-xs text-primary">Bấm ▶ để nghe tiếp chương này.</p>
@@ -970,13 +977,14 @@ function ChapterAudioPlayerInner(props, ref) {
     if (audioUrl) {
         return (
             <div className={containerCls}>
-                <div className="flex items-center gap-2 mb-2 text-sm font-medium text-on-surface">
-                    {!collapsed && <Headphones size={18} className="text-primary" />}
-                    {!collapsed && <span>Nghe chương này</span>}
-                    <span className={`text-xs font-normal text-on-surface-variant hidden ${collapsed ? '' : 'sm:inline'}`}>(audio do tác giả tải lên)</span>
-                    {collapseBtn}
-                </div>
-                {hostedAudio(audioUrl, authorAudioRef, 'author')}
+                {!collapsed && (
+                    <div className="flex items-center gap-2 mb-2 text-sm font-medium text-on-surface">
+                        <Headphones size={18} className="text-primary" />
+                        <span>Nghe chương này</span>
+                        <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(audio do tác giả tải lên)</span>
+                    </div>
+                )}
+                {audioRow(hostedAudio(audioUrl, authorAudioRef, 'author'))}
                 {blockedHint}
                 {extras(true)}
             </div>
@@ -987,12 +995,13 @@ function ChapterAudioPlayerInner(props, ref) {
     if (aiUrl) {
         return (
             <div className={containerCls}>
+                {!collapsed && (
                 <div className="flex flex-wrap items-center gap-2 mb-2 text-sm font-medium text-on-surface">
-                    {!collapsed && <Headphones size={18} className="text-primary" />}
-                    {!collapsed && <span>Nghe chương này</span>}
-                    <span className={`text-xs font-normal text-on-surface-variant hidden ${collapsed ? '' : 'sm:inline'}`}>(giọng đọc AI)</span>
+                    <Headphones size={18} className="text-primary" />
+                    <span>Nghe chương này</span>
+                    <span className="text-xs font-normal text-on-surface-variant hidden sm:inline">(giọng đọc AI)</span>
                     {/* Tác giả/admin: sinh lại audio sau khi đổi giọng đọc AI. */}
-                    {!collapsed && canRegenerateTts && chapterId && (
+                    {canRegenerateTts && chapterId && (
                         <button
                             type="button"
                             onClick={requestAi}
@@ -1008,9 +1017,9 @@ function ChapterAudioPlayerInner(props, ref) {
                             Tạo lại với giọng mới
                         </button>
                     )}
-                    {collapseBtn}
                 </div>
-                {hostedAudio(aiUrl, aiAudioRef, 'ai')}
+                )}
+                {audioRow(hostedAudio(aiUrl, aiAudioRef, 'ai'))}
                 {blockedHint}
                 {extras(true)}
                 {aiError && <p className="mt-2 text-xs text-error">{aiError}</p>}
