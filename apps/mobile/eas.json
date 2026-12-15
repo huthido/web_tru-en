@@ -36,8 +36,15 @@
   },
   "submit": {
     "production": {
+      "android": {
+        "serviceAccountKeyPath": "C:/Users/huthi/keys/yeuyeu-0f16fd296985.json",
+        "track": "internal"
+      },
       "ios": {
-        "ascAppId": "6844554514"
+        "ascAppId": "6844554514",
+        "ascApiKeyPath": "C:/Users/huthi/keys/AuthKey_MYCWXVJ932.p8",
+        "ascApiKeyId": "MYCWXVJ932",
+        "ascApiKeyIssuerId": "10cf74a3-9f9d-440b-a606-a8ed31827463"
       }
     }
   }
