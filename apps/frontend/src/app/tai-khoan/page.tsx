@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { UserStats } from '@/components/users/user-stats';
 import { EmailUpdatesToggle } from '@/components/users/email-updates-toggle';
 import { MobileExtraMenu } from '@/components/layouts/mobile-extra-menu';
+import { ZaloLinkCard } from '@/components/users/zalo-link-card';
 import { ExternalLink } from 'lucide-react';
 
 interface ProfileFormData {
@@ -657,6 +658,10 @@ function ProfileContent() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-6 md:mt-8">
+              <ZaloLinkCard linked={!!user?.zaloLinked} />
             </div>
 
             {/* Tuỳ chọn nhận email cập nhật */}

@@ -76,6 +76,7 @@ export interface AuthResponse {
     role: string;
     /** false = tài khoản OAuth chưa tạo mật khẩu (chỉ có trong /auth/me). */
     hasPassword?: boolean;
+    zaloLinked?: boolean;
   };
   message?: string;
 }

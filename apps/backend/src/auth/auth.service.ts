@@ -771,6 +771,40 @@ export class AuthService {
   }
 
   /** Tài khoản đã có mật khẩu chưa — cho UI quyết định hiện Tạo/Đổi mật khẩu. */
+  async isZaloLinked(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { zaloId: true, provider: true },
+    });
+    return !!user?.zaloId || user?.provider === 'zalo';
+  }
+
+  /**
+   * Gắn id Zalo vào tài khoản. Từ chối nếu id đó đã thuộc tài khoản khác
+   * (không tự gộp dữ liệu hai tài khoản).
+   */
+  async linkZalo(userId: string, zaloId: string): Promise<'linked' | 'conflict'> {
+    const owner = await this.prisma.user.findFirst({
+      where: { OR: [{ zaloId }, { provider: 'zalo', providerId: zaloId }] },
+      select: { id: true },
+    });
+    if (owner && owner.id !== userId) return 'conflict';
+    await this.prisma.user.update({ where: { id: userId }, data: { zaloId } });
+    return 'linked';
+  }
+
+  /** Tìm tài khoản đã liên kết Zalo (null nếu chưa có). */
+  async findByZaloId(zaloId: string) {
+    return this.prisma.user.findFirst({
+      // provider='zalo': tài khoản tạo bằng Zalo trước khi bỏ đăng ký qua Zalo — vẫn cho vào
+      where: {
+        isActive: true,
+        OR: [{ zaloId }, { provider: 'zalo', providerId: zaloId }],
+      },
+      select: { id: true },
+    });
+  }
+
   async hasPassword(userId: string): Promise<boolean> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

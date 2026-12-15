@@ -24,6 +24,18 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
+  // Lỗi trả về từ luồng OAuth (?error=...)
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    const msgs: Record<string, string> = {
+      zalo_not_linked:
+        'Tài khoản Zalo này chưa được liên kết. Hãy đăng ký/đăng nhập bằng Google, Facebook hoặc email trước, rồi vào Tài khoản → "Liên kết Zalo".',
+      oauth_conflict: 'Email này đã có tài khoản đăng ký bằng mật khẩu. Hãy đăng nhập bằng email và mật khẩu.',
+      oauth_failed: 'Đăng nhập thất bại, vui lòng thử lại.',
+    };
+    if (code && msgs[code]) setError(msgs[code]);
+  }, []);
+
   // 🔥 CRITICAL: Block redirect khi auth đang resolving
   // Redirect to home if already authenticated (but only after auth check complete)
   // CHỈ redirect khi:
@@ -237,6 +249,23 @@ export default function LoginPage() {
             </div>
             <span className="text-sm md:text-base font-medium text-on-surface transition-colors duration-300">
               Đăng nhập bằng Facebook
+            </span>
+          </button>
+
+          {/* Zalo Button */}
+          <button
+            type="button"
+            onClick={() => {
+              const apiUrl = process.env.NODE_ENV === 'development' ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') : '';
+              window.location.href = `${apiUrl}/api/auth/zalo`;
+            }}
+            className="w-full h-12 flex items-center justify-center gap-2.5 rounded-[10px] border-2 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] bg-transparent border-outline hover:bg-surface-container-high hover:shadow-md group"
+          >
+            <span className="w-5 h-5 rounded bg-[#0068FF] text-white text-[11px] font-bold flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+              Z
+            </span>
+            <span className="text-sm md:text-base font-medium text-on-surface transition-colors duration-300">
+              Đăng nhập bằng Zalo
             </span>
           </button>
 

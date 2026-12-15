@@ -15,6 +15,8 @@ interface User {
   role: string;
   /** false = tài khoản OAuth (Google) chưa tạo mật khẩu. */
   hasPassword?: boolean;
+  /** Đã liên kết Zalo (đăng nhập Zalo vào đúng tài khoản này). */
+  zaloLinked?: boolean;
 }
 
 interface AuthContextType {

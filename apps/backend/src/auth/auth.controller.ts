@@ -19,6 +19,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { ZaloAuthService } from './zalo-auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -41,7 +42,8 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private jwtService: JwtService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private zaloAuth: ZaloAuthService
   ) { }
 
   // 🍎 Helper: Create iOS-compatible cookie options
@@ -178,6 +180,7 @@ export class AuthController {
     // hasPassword: false = tài khoản OAuth chưa tạo mật khẩu → UI hiện
     // "Tạo mật khẩu" thay vì "Đổi mật khẩu".
     const hasPassword = await this.authService.hasPassword(user.id);
+    const zaloLinked = await this.authService.isZaloLinked(user.id);
     return {
       success: true,
       data: {
@@ -191,6 +194,7 @@ export class AuthController {
           bio: user.bio,
           role: user.role,
           hasPassword,
+          zaloLinked,
         },
       },
       timestamp: new Date().toISOString(),
@@ -423,6 +427,107 @@ export class AuthController {
     // - Web: strips accessToken/refreshToken from body, sets HttpOnly cookies.
     // - Mobile: keeps tokens in body, sets no cookies.
     return { ...tokens, message: 'Authentication successful' };
+  }
+
+  // ── Zalo (Social API v4, OAuth2 + PKCE) ──
+  @Public()
+  @Get('zalo/mobile')
+  async zaloMobileInit(@Res() res: Response) {
+    this.setOauthPlatformCookie(res, 'mobile');
+    return res.redirect('/api/auth/zalo');
+  }
+
+  /** Người đã đăng nhập bấm "Liên kết Zalo": ghi ý định (JWT ký, 10 phút) rồi vào luồng Zalo. */
+  @Get('zalo/link')
+  async zaloLinkInit(@CurrentUser() user: any, @Res() res: Response) {
+    const token = this.jwtService.sign(
+      { sub: user.id, purpose: 'zalo-link' },
+      { expiresIn: '10m' },
+    );
+    res.cookie('zalo_link', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
+      maxAge: 10 * 60 * 1000,
+    });
+    return res.redirect('/api/auth/zalo');
+  }
+
+  @Public()
+  @Get('zalo')
+  async zaloAuth_(@Req() req: Request, @Res() res: Response) {
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    if (!this.zaloAuth.isConfigured()) {
+      return res.redirect(`${frontendUrl}/dang-nhap?error=oauth_failed`);
+    }
+    const { url, state, verifier } = this.zaloAuth.buildAuthorize();
+    const opts = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: (process.env.NODE_ENV === 'production' ? 'none' : 'lax') as 'none' | 'lax',
+      path: '/',
+      maxAge: 10 * 60 * 1000,
+    };
+    res.cookie('zalo_state', state, opts);
+    res.cookie('zalo_verifier', verifier, opts);
+    return res.redirect(url);
+  }
+
+  @Public()
+  @Get('zalo/callback')
+  async zaloCallback(@Req() req: Request, @Res() res: Response) {
+    const isMobile = req.cookies?.oauth_platform === 'mobile';
+    if (isMobile) res.clearCookie('oauth_platform', { path: '/' });
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const fail = (error: string) =>
+      isMobile
+        ? res.redirect(this.mobileAppRedirect({ error }))
+        : res.redirect(`${frontendUrl}/dang-nhap?error=${error}`);
+
+    const { code, state } = req.query as Record<string, string | undefined>;
+    const savedState = req.cookies?.zalo_state;
+    const verifier = req.cookies?.zalo_verifier;
+    const linkToken = req.cookies?.zalo_link;
+    res.clearCookie('zalo_state', { path: '/' });
+    res.clearCookie('zalo_verifier', { path: '/' });
+    res.clearCookie('zalo_link', { path: '/' });
+
+    if (!code || !state || !savedState || state !== savedState || !verifier) {
+      return fail('oauth_failed');
+    }
+
+    try {
+      const profile = await this.zaloAuth.fetchProfile(code, verifier);
+
+      // Chế độ liên kết: gắn Zalo vào tài khoản đang đăng nhập
+      if (linkToken) {
+        let linkUserId: string | null = null;
+        try {
+          const payload: any = this.jwtService.verify(linkToken);
+          if (payload?.purpose === 'zalo-link') linkUserId = payload.sub;
+        } catch {
+          /* token hết hạn/sai → bỏ qua, coi như lỗi bên dưới */
+        }
+        if (!linkUserId) return res.redirect(`${frontendUrl}/tai-khoan?zalo=error`);
+        const r = await this.authService.linkZalo(linkUserId, profile.providerId);
+        return res.redirect(`${frontendUrl}/tai-khoan?zalo=${r}`);
+      }
+
+      // Đăng nhập: ưu tiên tài khoản đã liên kết Zalo (vd tạo bằng Google)
+      const linked = await this.authService.findByZaloId(profile.providerId);
+      if (linked) {
+        const oneTime = await this.authService.createOneTimeCode(linked.id);
+        if (isMobile) return res.redirect(this.mobileAppRedirect({ code: oneTime }));
+        return res.redirect(`${frontendUrl}/auth/callback?code=${oneTime}`);
+      }
+
+      // Zalo KHÔNG tạo tài khoản mới: phải đăng ký bằng Google/Facebook/email rồi liên kết Zalo ở /tai-khoan
+      return fail('zalo_not_linked');
+    } catch (error) {
+      this.logger.error('Zalo OAuth callback error:', error);
+      return fail('oauth_failed');
+    }
   }
 
   @Public()
