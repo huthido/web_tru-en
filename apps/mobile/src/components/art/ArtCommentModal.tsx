@@ -13,7 +13,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SheetBottomSpacer } from '@/components/SheetBottomSpacer';
 import { useQueryClient } from '@tanstack/react-query';
 import { radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -42,7 +42,6 @@ function formatTime(iso: string) {
 export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Props) {
     const qc = useQueryClient();
     const { colors } = useAppTheme();
-    const insets = useSafeAreaInsets();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const { controls } = useSafety();
     const [text, setText] = useState('');
@@ -195,9 +194,8 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
                 ) : (
                     <Text style={styles.loginHint}>Đăng nhập để bình luận</Text>
                 )}
-                {/* Edge-to-edge: chừa chỗ cho thanh điều hướng / home indicator. View đệm chứ
-                    không paddingBottom vì KeyboardAvoidingView (iOS "padding") ghi đè paddingBottom. */}
-                <View style={{ height: insets.bottom }} />
+                {/* Chừa chỗ cho thanh điều hướng / home indicator (xem SheetBottomSpacer). */}
+                <SheetBottomSpacer />
             </KeyboardAvoidingView>
 
             <SafetyReminderModal
@@ -227,7 +225,7 @@ const makeStyles = (colors: ThemeColors) =>
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             maxHeight: '70%',
-            paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+            // Đáy do SheetBottomSpacer lo (inset thanh điều hướng / home indicator).
         },
         handle: {
             width: 36,

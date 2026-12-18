@@ -12,7 +12,6 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -21,6 +20,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { CommentsApi, type Comment } from '@/lib/api/comments.service';
 import { describeError } from '@/lib/error';
 import { ReportModal } from '@/components/ReportModal';
+import { SheetBottomSpacer } from '@/components/SheetBottomSpacer';
 
 interface Props {
     visible: boolean;
@@ -31,8 +31,6 @@ interface Props {
 export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
-    // Edge-to-edge: sheet tràn xuống dưới thanh điều hướng — chừa đáy bằng inset (View đệm cuối sheet).
-    const insets = useSafeAreaInsets();
     const { controls } = useSafety();
     const { isAuthenticated, user: authUser } = useAuth();
     const qc = useQueryClient();
@@ -168,9 +166,8 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
                         <Text style={styles.empty}>Đăng nhập để bình luận.</Text>
                     )
                 ) : null}
-                {/* Chừa chỗ cho thanh điều hướng / home indicator. Dùng View đệm chứ không
-                    paddingBottom vì KeyboardAvoidingView (iOS "padding") ghi đè paddingBottom. */}
-                <View style={{ height: insets.bottom }} />
+                {/* Chừa chỗ cho thanh điều hướng / home indicator (xem SheetBottomSpacer). */}
+                <SheetBottomSpacer />
             </KeyboardAvoidingView>
 
             <ReportModal
@@ -195,6 +192,8 @@ const makeStyles = (colors: ThemeColors) =>
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             padding: spacing.lg,
+            // Đáy do SheetBottomSpacer lo (inset thanh điều hướng) — tránh cộng đôi.
+            paddingBottom: 0,
         },
         header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
         title: { fontSize: fontSize.lg, fontFamily: 'BeVietnamPro_700Bold', color: colors.onSurface },
