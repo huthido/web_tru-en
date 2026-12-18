@@ -74,7 +74,7 @@ function BugReportContent() {
     if (scrolledRef.current || !linkedId || openId !== linkedId || myReports.length === 0) return;
     scrolledRef.current = true;
     document.getElementById(`report-${openId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [linkedId, openId, myReports.length]);
+  }, [linkedId, linkedMsg, openId, myReports.length]);
 
   const sendReply = async (id: string, content: string) => {
     const msg = await bugReportsService.reply(id, content);
