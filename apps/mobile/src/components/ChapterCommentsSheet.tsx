@@ -12,6 +12,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -30,6 +31,8 @@ interface Props {
 export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
+    // Edge-to-edge: sheet tràn xuống dưới thanh điều hướng — chừa đáy bằng inset.
+    const insets = useSafeAreaInsets();
     const { controls } = useSafety();
     const { isAuthenticated, user: authUser } = useAuth();
     const qc = useQueryClient();
@@ -101,7 +104,10 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     return (
         <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
             <Pressable style={styles.backdrop} onPress={onClose} />
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheet}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+            >
                 <View style={styles.header}>
                     <Text style={styles.title}>Bình luận chương</Text>
                     <Pressable onPress={onClose} hitSlop={10}>

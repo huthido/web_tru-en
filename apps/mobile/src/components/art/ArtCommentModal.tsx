@@ -13,6 +13,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -41,6 +42,7 @@ function formatTime(iso: string) {
 export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Props) {
     const qc = useQueryClient();
     const { colors } = useAppTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const { controls } = useSafety();
     const [text, setText] = useState('');
@@ -89,7 +91,8 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
             <Pressable style={styles.backdrop} onPress={onClose} />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.sheet}
+                // Edge-to-edge: chừa đáy bằng inset để thanh điều hướng không che ô nhập.
+                style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
             >
                 <View style={styles.handle} />
                 <View style={styles.header}>
