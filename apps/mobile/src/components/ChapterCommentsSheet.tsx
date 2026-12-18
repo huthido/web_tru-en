@@ -31,7 +31,7 @@ interface Props {
 export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
-    // Edge-to-edge: sheet tràn xuống dưới thanh điều hướng — chừa đáy bằng inset.
+    // Edge-to-edge: sheet tràn xuống dưới thanh điều hướng — chừa đáy bằng inset (View đệm cuối sheet).
     const insets = useSafeAreaInsets();
     const { controls } = useSafety();
     const { isAuthenticated, user: authUser } = useAuth();
@@ -106,7 +106,7 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
             <Pressable style={styles.backdrop} onPress={onClose} />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+                style={styles.sheet}
             >
                 <View style={styles.header}>
                     <Text style={styles.title}>Bình luận chương</Text>
@@ -168,6 +168,9 @@ export function ChapterCommentsSheet({ visible, chapterId, onClose }: Props) {
                         <Text style={styles.empty}>Đăng nhập để bình luận.</Text>
                     )
                 ) : null}
+                {/* Chừa chỗ cho thanh điều hướng / home indicator. Dùng View đệm chứ không
+                    paddingBottom vì KeyboardAvoidingView (iOS "padding") ghi đè paddingBottom. */}
+                <View style={{ height: insets.bottom }} />
             </KeyboardAvoidingView>
 
             <ReportModal

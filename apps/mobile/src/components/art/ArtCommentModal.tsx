@@ -91,8 +91,7 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
             <Pressable style={styles.backdrop} onPress={onClose} />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                // Edge-to-edge: chừa đáy bằng inset để thanh điều hướng không che ô nhập.
-                style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
+                style={styles.sheet}
             >
                 <View style={styles.handle} />
                 <View style={styles.header}>
@@ -196,6 +195,9 @@ export function ArtCommentModal({ post, onClose, isLoggedIn, currentUserId }: Pr
                 ) : (
                     <Text style={styles.loginHint}>Đăng nhập để bình luận</Text>
                 )}
+                {/* Edge-to-edge: chừa chỗ cho thanh điều hướng / home indicator. View đệm chứ
+                    không paddingBottom vì KeyboardAvoidingView (iOS "padding") ghi đè paddingBottom. */}
+                <View style={{ height: insets.bottom }} />
             </KeyboardAvoidingView>
 
             <SafetyReminderModal
