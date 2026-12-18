@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { flushPendingNavigation, navigationRef } from './navigation-ref';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/contexts/auth-context';
@@ -91,7 +92,7 @@ export const RootNavigator: React.FC = () => {
     }
 
     return (
-        <NavigationContainer theme={navTheme}>
+        <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} theme={navTheme}>
             <Stack.Navigator
                 screenOptions={{
                     headerStyle: { backgroundColor: colors.primaryContainer },

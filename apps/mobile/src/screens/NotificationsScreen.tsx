@@ -8,8 +8,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { RootNavigation } from '@/navigation/types';
+import { navigateToActionUrl } from '@/navigation/navigation-ref';
 import { fontSize, radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { describeError } from '@/lib/error';
@@ -125,7 +124,6 @@ function NotificationRow({
 export const NotificationsScreen: React.FC = () => {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
-    const nav = useNavigation<RootNavigation>();
     const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
     const query = useNotifications(filter);
     const markAsRead = useMarkAsRead();
@@ -135,17 +133,8 @@ export const NotificationsScreen: React.FC = () => {
 
     const handlePress = (item: Notification) => {
         if (!item.isRead) markAsRead.mutate(item.recipientId);
-        // Admin trả lời góp ý → mở màn Góp ý, bung sẵn cuộc trao đổi.
-        const fb = item.actionUrl?.match(/^\/bao-loi(?:\?id=([^&#]+))?/);
-        if (fb) {
-            nav.navigate('Feedback', fb[1] ? { openId: decodeURIComponent(fb[1]) } : undefined);
-            return;
-        }
-        const m = item.actionUrl?.match(/\/truyen\/([^/?#]+)(?:\/chuong\/([^/?#]+))?/);
-        if (m) {
-            if (m[2]) nav.navigate('Reader', { storySlug: m[1], chapterSlug: m[2] });
-            else nav.navigate('StoryDetail', { slug: m[1] });
-        }
+        // Dùng chung bộ đọc actionUrl với push (góp ý, truyện, chương).
+        navigateToActionUrl(item.actionUrl);
     };
 
     const hasUnread = items.some((n) => !n.isRead);

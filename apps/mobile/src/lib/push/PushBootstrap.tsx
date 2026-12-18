@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import * as Linking from 'expo-linking';
+import { navigateToActionUrl } from '@/navigation/navigation-ref';
 import { useAuth } from '@/contexts/auth-context';
 import { registerForPush } from './registerPush';
 
@@ -9,8 +10,9 @@ import { registerForPush } from './registerPush';
  *
  * 1. Khi user login → gọi `registerForPush()` để xin permission + lưu
  *    Expo push token vào backend.
- * 2. Cắm `addNotificationResponseReceivedListener` để khi user tap push
- *    (app background/quit), điều hướng tới `actionUrl` (Linking.openURL).
+ * 2. Bấm push (app nền hoặc đang tắt hẳn) → mở đúng màn theo `actionUrl`
+ *    qua `navigateToActionUrl` (góp ý, truyện, chương). URL ngoài app thì
+ *    mở bằng trình duyệt.
  * 3. Foreground notification handler đã được setup ở App.tsx (alert +
  *    sound + badge bật).
  *
@@ -29,18 +31,29 @@ export function PushBootstrap() {
     }, [user?.id]);
 
     useEffect(() => {
-        const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+        // Mỗi lần bấm chỉ xử lý một lần — lần mở lạnh có thể tới cả qua listener lẫn
+        // getLastNotificationResponseAsync.
+        const handled = new Set<string>();
+        const handle = (response: Notifications.NotificationResponse | null) => {
+            if (!response) return;
+            const id = response.notification.request.identifier;
+            if (handled.has(id)) return;
+            handled.add(id);
             const data: any = response.notification.request.content.data ?? {};
             const actionUrl: string | undefined = data?.actionUrl;
             if (!actionUrl) return;
-            // Cho phép cả deep-link (yeuyeu://...) lẫn web URL relative
-            // (/story/abc). Nếu là relative path → ghép base; tự `Linking.openURL`
-            // sẽ điều hướng theo schema config của Expo Router/Linking.
-            const target = actionUrl.startsWith('http') || actionUrl.includes('://')
-                ? actionUrl
-                : Linking.createURL(actionUrl);
-            Linking.openURL(target).catch(() => undefined);
-        });
+            if (navigateToActionUrl(actionUrl)) return;
+            // Không có màn trong app: chỉ mở ra ngoài khi là URL đầy đủ.
+            if (/^https?:\/\//.test(actionUrl)) {
+                Linking.openURL(actionUrl).catch(() => undefined);
+            }
+        };
+
+        const sub = Notifications.addNotificationResponseReceivedListener(handle);
+        // App đang tắt hẳn, mở lên do bấm push.
+        Notifications.getLastNotificationResponseAsync()
+            .then(handle)
+            .catch(() => undefined);
         return () => sub.remove();
     }, []);
 
