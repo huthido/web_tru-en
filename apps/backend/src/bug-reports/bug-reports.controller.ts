@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { BugPlatform, BugReportStatus, BugSeverity, UserRole } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -38,6 +39,7 @@ export class BugReportsController {
 
   /** Người gửi nhắn thêm / trả lời lại admin trong góp ý của chính mình. */
   @Post(':id/messages')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   reply(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: ReplyBugReportDto) {
     return this.service.reporterReply(id, user.id, dto.content);
   }

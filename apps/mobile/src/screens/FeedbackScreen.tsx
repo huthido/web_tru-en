@@ -74,10 +74,18 @@ export const FeedbackScreen: React.FC = () => {
 
     const option = FEEDBACK_CATEGORIES.find((c) => c.value === category) ?? FEEDBACK_CATEGORIES[0];
 
+    const [loadError, setLoadError] = useState(false);
+    // Lỗi tải thì GIỮ danh sách cũ + báo lỗi kèm nút thử lại (nơi duy nhất đọc trả lời).
     const loadMine = useCallback(() => {
         FeedbackApi.listMine()
-            .then(setMine)
-            .catch(() => setMine([]));
+            .then((list) => {
+                setMine(list);
+                setLoadError(false);
+            })
+            .catch((e) => {
+                console.warn('Không tải được phản hồi đã gửi', e);
+                setLoadError(true);
+            });
     }, []);
 
     useEffect(loadMine, [loadMine]);
@@ -190,6 +198,15 @@ export const FeedbackScreen: React.FC = () => {
                     <Ionicons name="document-text-outline" size={16} color={colors.primary} />
                     <Text style={styles.linkText}>Xem Tiêu chuẩn an toàn cho trẻ em của YÊU</Text>
                 </Pressable>
+
+                {loadError ? (
+                    <Pressable style={styles.loadError} onPress={loadMine}>
+                        <Ionicons name="alert-circle" size={18} color={colors.error} />
+                        <Text style={styles.loadErrorText}>
+                            Không tải được phản hồi đã gửi. Chạm để thử lại.
+                        </Text>
+                    </Pressable>
+                ) : null}
 
                 {mine.length > 0 ? (
                     <>
@@ -373,6 +390,16 @@ const makeStyles = (colors: ThemeColors) =>
             marginBottom: spacing.sm,
             letterSpacing: 1,
         },
+        loadError: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            marginTop: spacing.lg,
+            padding: spacing.md,
+            borderRadius: radius.md,
+            backgroundColor: colors.errorContainer,
+        },
+        loadErrorText: { ...typography.bodySm, color: colors.onErrorContainer, flex: 1 },
         reportCard: {
             backgroundColor: colors.surfaceContainer,
             borderRadius: radius.md,

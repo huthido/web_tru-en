@@ -88,10 +88,16 @@ export const adminBugReportsService = {
     return r.data;
   },
 
-  /** Trả lời người gửi — họ nhận thông báo. `notified=false` khi tài khoản đã xoá / gửi lỗi. */
-  reply: async (id: string, content: string): Promise<{ notified: boolean }> => {
+  /**
+   * Trả lời người gửi — họ nhận thông báo. `notifyError`: NO_REPORTER = tài khoản
+   * đã xoá; SEND_FAILED = trả lời đã lưu nhưng tạo thông báo lỗi.
+   */
+  reply: async (
+    id: string,
+    content: string,
+  ): Promise<{ notified: boolean; notifyError: 'NO_REPORTER' | 'SEND_FAILED' | null }> => {
     const r = await apiClient.post(`/admin/bug-reports/${id}/reply`, { content });
-    return r.data as unknown as { notified: boolean };
+    return r.data as unknown as { notified: boolean; notifyError: 'NO_REPORTER' | 'SEND_FAILED' | null };
   },
 };
 

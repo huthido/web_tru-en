@@ -20,11 +20,21 @@ const REPORTER_SELECT = {
   select: { id: true, username: true, displayName: true },
 } as const;
 
-/** Cuộc trao đổi admin ↔ người gửi, cũ trước mới sau. */
+/** Số tin tối đa trả về mỗi góp ý (lấy các tin MỚI NHẤT). */
+const MESSAGES_LIMIT = 50;
+/** Người gửi nhắn liên tiếp tối đa bấy nhiêu tin khi admin chưa trả lời. */
+const MAX_CONSECUTIVE_REPORTER_MESSAGES = 5;
+
+/** Lấy N tin mới nhất (desc) — gọi `withChronologicalMessages` để đảo lại cũ → mới. */
 const MESSAGES_INCLUDE = {
-  orderBy: { createdAt: 'asc' },
+  orderBy: { createdAt: 'desc' },
+  take: MESSAGES_LIMIT,
   select: { id: true, fromAdmin: true, content: true, createdAt: true },
 } as const;
+
+function withChronologicalMessages<T extends { messages: unknown[] }>(r: T): T {
+  return { ...r, messages: [...r.messages].reverse() };
+}
 
 @Injectable()
 export class BugReportsService {
@@ -59,7 +69,7 @@ export class BugReportsService {
   }
 
   async listMine(reporterId: string) {
-    return this.prisma.bugReport.findMany({
+    const rows = await this.prisma.bugReport.findMany({
       where: { reporterId },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -75,6 +85,7 @@ export class BugReportsService {
         messages: MESSAGES_INCLUDE,
       },
     });
+    return rows.map(withChronologicalMessages);
   }
 
   /**
@@ -104,7 +115,9 @@ export class BugReportsService {
         : []),
     ]);
 
+    // notifyError: NO_REPORTER = tài khoản người gửi đã xoá; SEND_FAILED = lỗi khi tạo thông báo.
     let notified = false;
+    let notifyError: 'NO_REPORTER' | 'SEND_FAILED' | null = report.reporterId ? null : 'NO_REPORTER';
     if (report.reporterId) {
       const snippet = text.length > 140 ? `${text.slice(0, 140)}…` : text;
       try {
@@ -116,11 +129,15 @@ export class BugReportsService {
         });
         notified = true;
       } catch (e: any) {
-        // Tin trả lời đã lưu — người gửi vẫn thấy ở mục "đã gửi"; chỉ báo admin.
-        this.logger.warn(`Không gửi được thông báo trả lời góp ý ${id}: ${e?.message ?? e}`);
+        // Tin trả lời đã lưu — người gửi vẫn thấy ở mục "đã gửi"; báo admin + log.
+        notifyError = 'SEND_FAILED';
+        this.logger.error(
+          `Không gửi được thông báo trả lời góp ý ${id}: ${e?.message ?? e}`,
+          e?.stack,
+        );
       }
     }
-    return { report: await this.getOne(id), notified };
+    return { report: await this.getOne(id), notified, notifyError };
   }
 
   /**
@@ -137,6 +154,21 @@ export class BugReportsService {
     // Không lộ góp ý của người khác: coi như không tồn tại.
     if (!report || report.reporterId !== reporterId) {
       throw new NotFoundException('Không tìm thấy phản hồi');
+    }
+    // Chặn spam: admin chưa trả lời thì chỉ nhắn liên tiếp được vài tin.
+    const recent = await this.prisma.bugReportMessage.findMany({
+      where: { bugReportId: id },
+      orderBy: { createdAt: 'desc' },
+      take: MAX_CONSECUTIVE_REPORTER_MESSAGES,
+      select: { fromAdmin: true },
+    });
+    if (
+      recent.length >= MAX_CONSECUTIVE_REPORTER_MESSAGES &&
+      recent.every((m) => !m.fromAdmin)
+    ) {
+      throw new BadRequestException(
+        'Bạn đã nhắn nhiều tin liên tiếp — vui lòng chờ đội ngũ YÊU trả lời nhé.',
+      );
     }
     const [message] = await this.prisma.$transaction([
       this.prisma.bugReportMessage.create({
@@ -176,7 +208,7 @@ export class BugReportsService {
       }),
     ]);
     return {
-      data,
+      data: data.map(withChronologicalMessages),
       meta: {
         page,
         limit,
@@ -192,7 +224,7 @@ export class BugReportsService {
       include: { reporter: REPORTER_SELECT, messages: MESSAGES_INCLUDE },
     });
     if (!report) throw new NotFoundException('Bug report không tồn tại');
-    return report;
+    return withChronologicalMessages(report);
   }
 
   async update(id: string, dto: UpdateBugReportDto) {

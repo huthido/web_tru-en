@@ -67,10 +67,14 @@ export default function AdminFeedbackPage() {
 
   const sendReply = async (id: string, content: string) => {
     const res = await adminBugReportsService.reply(id, content);
-    showToast(
-      res?.notified ? 'Đã trả lời — người gửi đã nhận thông báo' : 'Đã lưu trả lời (không gửi được thông báo — tài khoản đã xoá?)',
-      res?.notified ? 'success' : 'warning',
-    );
+    if (res?.notifyError === 'NO_REPORTER') {
+      showToast('Đã lưu trả lời — tài khoản người gửi đã xoá nên không có ai nhận thông báo', 'warning');
+    } else if (res?.notifyError === 'SEND_FAILED') {
+      // Đừng gửi lại — sẽ ra tin trùng; xem log backend.
+      showToast('Đã lưu trả lời nhưng gửi thông báo bị lỗi — xem log backend, đừng gửi lại', 'warning');
+    } else {
+      showToast('Đã trả lời — người gửi đã nhận thông báo', 'success');
+    }
     await qc.invalidateQueries({ queryKey: ['admin', 'bug-reports'] });
   };
 

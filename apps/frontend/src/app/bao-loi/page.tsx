@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/layouts/protected-route';
 import { Header } from '@/components/layouts/header';
 import { Sidebar } from '@/components/layouts/sidebar';
@@ -37,27 +38,40 @@ function BugReportContent() {
   const [myReports, setMyReports] = useState<BugReport[]>([]);
   // Góp ý đang mở xem cuộc trao đổi. Bấm thông báo "YÊU đã trả lời" → /bao-loi?id=…
   const [openId, setOpenId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const linkedId = useSearchParams().get('id');
 
-  const loadMine = () => {
+  // Lỗi tải thì GIỮ danh sách cũ + báo lỗi kèm nút thử lại (đây là nơi duy nhất đọc trả lời).
+  const loadMine = useCallback(() => {
     bugReportsService
       .listMine()
-      .then(setMyReports)
-      .catch(() => setMyReports([]));
-  };
-
-  useEffect(() => {
-    loadMine();
-    const id = new URLSearchParams(window.location.search).get('id');
-    if (id) setOpenId(id);
+      .then((list) => {
+        setMyReports(list);
+        setLoadError(false);
+      })
+      .catch((e) => {
+        console.error('Không tải được góp ý đã gửi', e);
+        setLoadError(true);
+      });
   }, []);
 
-  // Cuộn tới góp ý được mở từ thông báo — một lần, khi danh sách vừa tải.
+  // Chạy lại mỗi khi bấm thông báo dẫn tới ?id= khác — kể cả khi đang đứng ở /bao-loi
+  // (cùng route nên trang không mount lại).
   const scrolledRef = useRef(false);
   useEffect(() => {
-    if (scrolledRef.current || !openId || myReports.length === 0) return;
+    loadMine();
+    if (linkedId) {
+      setOpenId(linkedId);
+      scrolledRef.current = false;
+    }
+  }, [linkedId, loadMine]);
+
+  // Cuộn tới góp ý được mở từ thông báo — một lần, khi danh sách đã có.
+  useEffect(() => {
+    if (scrolledRef.current || !linkedId || openId !== linkedId || myReports.length === 0) return;
     scrolledRef.current = true;
     document.getElementById(`report-${openId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [openId, myReports.length]);
+  }, [linkedId, openId, myReports.length]);
 
   const sendReply = async (id: string, content: string) => {
     const msg = await bugReportsService.reply(id, content);
@@ -208,6 +222,19 @@ function BugReportContent() {
               </button>
             </form>
 
+            {loadError && (
+              <div className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3">
+                <p className="text-sm text-on-surface">Không tải được góp ý & báo lỗi đã gửi.</p>
+                <button
+                  type="button"
+                  onClick={loadMine}
+                  className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-sm font-semibold"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+
             {/* Góp ý / báo lỗi đã gửi + trao đổi với đội ngũ */}
             {myReports.length > 0 && (
               <section className="mt-8">
@@ -276,7 +303,10 @@ function BugReportContent() {
 export default function BugReportPage() {
   return (
     <ProtectedRoute>
-      <BugReportContent />
+      {/* useSearchParams cần Suspense trong App Router */}
+      <Suspense fallback={null}>
+        <BugReportContent />
+      </Suspense>
     </ProtectedRoute>
   );
 }
