@@ -18,6 +18,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { BugReportsService } from './bug-reports.service';
 import { CreateBugReportDto } from './dto/create-bug-report.dto';
 import { UpdateBugReportDto } from './dto/update-bug-report.dto';
+import { ReplyBugReportDto } from './dto/reply-bug-report.dto';
 
 /** Người dùng báo bug từ web/mobile. */
 @Controller('bug-reports')
@@ -33,6 +34,12 @@ export class BugReportsController {
   @Get('mine')
   listMine(@CurrentUser() user: any) {
     return this.service.listMine(user.id);
+  }
+
+  /** Người gửi nhắn thêm / trả lời lại admin trong góp ý của chính mình. */
+  @Post(':id/messages')
+  reply(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: ReplyBugReportDto) {
+    return this.service.reporterReply(id, user.id, dto.content);
   }
 }
 
@@ -68,6 +75,12 @@ export class AdminBugReportsController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateBugReportDto) {
     return this.service.update(id, dto);
+  }
+
+  /** Admin trả lời người gửi — người gửi nhận thông báo. */
+  @Post(':id/reply')
+  reply(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: ReplyBugReportDto) {
+    return this.service.adminReply(id, user.id, dto.content);
   }
 }
 

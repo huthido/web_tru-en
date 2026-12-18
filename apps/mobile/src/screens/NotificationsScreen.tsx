@@ -36,6 +36,7 @@ const makeTypeMeta = (
     COIN_TRANSFER_RECEIVED: { icon: 'swap-horizontal', tint: colors.coin },
     COIN_DEPOSITED: { icon: 'arrow-down-circle', tint: colors.success },
     COMMENT_REPLY: { icon: 'chatbubble', tint: colors.tertiary },
+    FEEDBACK_REPLY: { icon: 'mail-open', tint: colors.primary },
     SYSTEM: { icon: 'megaphone', tint: colors.onSurfaceVariant },
 });
 
@@ -50,6 +51,7 @@ const TYPE_LABEL: Record<string, string> = {
     COIN_TRANSFER_RECEIVED: 'Nhận yêu',
     COIN_DEPOSITED: 'Nạp yêu',
     COMMENT_REPLY: 'Trả lời bình luận',
+    FEEDBACK_REPLY: 'Trả lời góp ý',
     SYSTEM: 'Thông báo',
 };
 const PRIORITY_LABEL: Record<string, string> = {
@@ -133,6 +135,12 @@ export const NotificationsScreen: React.FC = () => {
 
     const handlePress = (item: Notification) => {
         if (!item.isRead) markAsRead.mutate(item.recipientId);
+        // Admin trả lời góp ý → mở màn Góp ý, bung sẵn cuộc trao đổi.
+        const fb = item.actionUrl?.match(/^\/bao-loi(?:\?id=([^&#]+))?/);
+        if (fb) {
+            nav.navigate('Feedback', fb[1] ? { openId: decodeURIComponent(fb[1]) } : undefined);
+            return;
+        }
         const m = item.actionUrl?.match(/\/truyen\/([^/?#]+)(?:\/chuong\/([^/?#]+))?/);
         if (m) {
             if (m[2]) nav.navigate('Reader', { storySlug: m[1], chapterSlug: m[2] });

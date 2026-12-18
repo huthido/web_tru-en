@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProtectedRoute } from '@/components/layouts/protected-route';
 import { Header } from '@/components/layouts/header';
 import { Sidebar } from '@/components/layouts/sidebar';
-import { Bug, CheckCircle2, Loader2 } from 'lucide-react';
+import { Bug, CheckCircle2, ChevronDown, Loader2, MessageCircle } from 'lucide-react';
+import { FeedbackThread } from '@/components/feedback/feedback-thread';
 import {
   bugReportsService,
   type BugReport,
@@ -34,6 +35,8 @@ function BugReportContent() {
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [myReports, setMyReports] = useState<BugReport[]>([]);
+  // Góp ý đang mở xem cuộc trao đổi. Bấm thông báo "YÊU đã trả lời" → /bao-loi?id=…
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const loadMine = () => {
     bugReportsService
@@ -42,7 +45,28 @@ function BugReportContent() {
       .catch(() => setMyReports([]));
   };
 
-  useEffect(loadMine, []);
+  useEffect(() => {
+    loadMine();
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (id) setOpenId(id);
+  }, []);
+
+  // Cuộn tới góp ý được mở từ thông báo — một lần, khi danh sách vừa tải.
+  const scrolledRef = useRef(false);
+  useEffect(() => {
+    if (scrolledRef.current || !openId || myReports.length === 0) return;
+    scrolledRef.current = true;
+    document.getElementById(`report-${openId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [openId, myReports.length]);
+
+  const sendReply = async (id: string, content: string) => {
+    const msg = await bugReportsService.reply(id, content);
+    setMyReports((list) =>
+      list.map((r) =>
+        r.id === id ? { ...r, status: 'OPEN', messages: [...(r.messages ?? []), msg] } : r,
+      ),
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,27 +208,58 @@ function BugReportContent() {
               </button>
             </form>
 
-            {/* Báo lỗi đã gửi */}
+            {/* Góp ý / báo lỗi đã gửi + trao đổi với đội ngũ */}
             {myReports.length > 0 && (
               <section className="mt-8">
-                <h2 className="text-lg font-bold text-on-surface mb-3">Báo lỗi đã gửi</h2>
+                <h2 className="text-lg font-bold text-on-surface mb-3">Góp ý & báo lỗi đã gửi</h2>
                 <ul className="space-y-2">
                   {myReports.map((r) => {
                     const badge = STATUS_LABEL[r.status] ?? STATUS_LABEL.OPEN;
+                    const msgs = r.messages ?? [];
+                    const adminReplies = msgs.filter((m) => m.fromAdmin).length;
+                    const open = openId === r.id;
                     return (
                       <li
                         key={r.id}
-                        className="flex items-center gap-3 rounded-xl bg-surface-container border border-outline-variant/40 px-4 py-3"
+                        id={`report-${r.id}`}
+                        className="rounded-xl bg-surface-container border border-outline-variant/40 scroll-mt-20"
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-on-surface truncate">{r.title}</p>
-                          <p className="text-xs text-on-surface-variant">
-                            {new Date(r.createdAt).toLocaleDateString('vi-VN')}
-                          </p>
-                        </div>
-                        <span className={`flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${badge.cls}`}>
-                          {badge.text}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(open ? null : r.id)}
+                          className="w-full flex items-center gap-3 px-4 py-3 text-left"
+                          aria-expanded={open}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-on-surface truncate">{r.title}</p>
+                            <p className="text-xs text-on-surface-variant flex items-center gap-2">
+                              {new Date(r.createdAt).toLocaleDateString('vi-VN')}
+                              {adminReplies > 0 && (
+                                <span className="inline-flex items-center gap-1 text-primary font-medium">
+                                  <MessageCircle size={12} /> {adminReplies} trả lời
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <span className={`flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${badge.cls}`}>
+                            {badge.text}
+                          </span>
+                          <ChevronDown
+                            size={16}
+                            className={`flex-shrink-0 text-on-surface-variant transition-transform ${open ? 'rotate-180' : ''}`}
+                          />
+                        </button>
+                        {open && (
+                          <div className="px-4 pb-4">
+                            <FeedbackThread
+                              description={r.description}
+                              messages={msgs}
+                              viewerIsAdmin={false}
+                              placeholder="Nhắn thêm cho đội ngũ YÊU…"
+                              onSend={(content) => sendReply(r.id, content)}
+                            />
+                          </div>
+                        )}
                       </li>
                     );
                   })}

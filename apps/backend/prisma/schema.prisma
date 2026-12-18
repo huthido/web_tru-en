@@ -123,6 +123,7 @@ model User {
   artStoryViews            ArtStoryView[]
   // Báo bug từ người dùng (web + mobile).
   bugReports               BugReport[]              @relation("BugReporter")
+  bugReportMessages        BugReportMessage[]       @relation("BugReportMessageAuthor")
   // Theo dõi tác giả (khác với Follow theo truyện). Phục vụ điều kiện
   // bật kiếm tiền (≥100 followers) + nút "Theo dõi tác giả" ở profile MXH.
   authorFollowsFollowing   AuthorFollow[]           @relation("AuthorFollowFollower")
@@ -659,6 +660,7 @@ enum NotificationType {
   ITEM_PURCHASED // Có người mua vật phẩm của truyện
   COMMENT_MENTION // Được nhắc đến (@username) trong bình luận
   AUTHOR_NEW_STORY // Tác giả đang theo dõi ra truyện mới
+  FEEDBACK_REPLY // Admin trả lời góp ý / phản hồi / báo lỗi
 }
 
 enum NotificationPriority {
@@ -1818,11 +1820,29 @@ model BugReport {
   resolvedAt  DateTime?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+  /// Trao đổi qua lại giữa admin và người gửi (admin trả lời → người gửi nhận thông báo).
+  messages    BugReportMessage[]
 
   @@index([status])
   @@index([platform])
   @@index([createdAt])
   @@map("bug_reports")
+}
+
+/// Một tin trong cuộc trao đổi của một góp ý/báo lỗi.
+model BugReportMessage {
+  id          String    @id @default(cuid())
+  bugReportId String
+  bugReport   BugReport @relation(fields: [bugReportId], references: [id], onDelete: Cascade)
+  /// true = admin trả lời; false = người gửi nhắn thêm.
+  fromAdmin   Boolean   @default(false)
+  authorId    String?
+  author      User?     @relation("BugReportMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  content     String    @db.Text
+  createdAt   DateTime  @default(now())
+
+  @@index([bugReportId, createdAt])
+  @@map("bug_report_messages")
 }
 
 // ─── Tranh — Gian hàng tranh nghệ thuật ─────────────────────────────────────

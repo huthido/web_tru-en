@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loading } from '@/components/ui/loading';
 import { RefreshButton } from '@/components/admin/refresh-button';
+import { FeedbackThread } from '@/components/feedback/feedback-thread';
 import { useToastContext } from '@/components/providers/toast-provider';
 import {
   AdminBugReport,
@@ -60,6 +61,18 @@ export default function AdminFeedbackPage() {
       showToast(typeof raw === 'string' ? raw : 'Không cập nhật được. Thử lại nhé.', 'error');
     },
   });
+
+  // Phản hồi đang mở khung trả lời.
+  const [replyOpen, setReplyOpen] = useState<string | null>(null);
+
+  const sendReply = async (id: string, content: string) => {
+    const res = await adminBugReportsService.reply(id, content);
+    showToast(
+      res?.notified ? 'Đã trả lời — người gửi đã nhận thông báo' : 'Đã lưu trả lời (không gửi được thông báo — tài khoản đã xoá?)',
+      res?.notified ? 'success' : 'warning',
+    );
+    await qc.invalidateQueries({ queryKey: ['admin', 'bug-reports'] });
+  };
 
   const reports: AdminBugReport[] = data?.data ?? [];
   const meta = data?.meta;
@@ -152,7 +165,9 @@ export default function AdminFeedbackPage() {
                 )}
               </div>
               <p className="font-semibold break-words">{r.title}</p>
-              <p className="text-sm whitespace-pre-wrap break-words">{r.description}</p>
+              {replyOpen !== r.id && (
+                <p className="text-sm whitespace-pre-wrap break-words">{r.description}</p>
+              )}
               {(r.pageUrl || r.deviceInfo) && (
                 <p className="text-xs text-on-surface-variant break-words">
                   {[r.pageUrl, r.deviceInfo].filter(Boolean).join(' · ')}
@@ -163,7 +178,42 @@ export default function AdminFeedbackPage() {
                   Ghi chú xử lý: {r.adminNote}
                 </p>
               )}
-              <div className="flex items-center gap-2 pt-1">
+              {replyOpen === r.id && (
+                <div className="border-t border-outline-variant/40 pt-3">
+                  <FeedbackThread
+                    description={r.description}
+                    messages={r.messages ?? []}
+                    viewerIsAdmin
+                    placeholder={
+                      r.reporter
+                        ? 'Trả lời người gửi — họ sẽ nhận thông báo…'
+                        : 'Tài khoản người gửi đã xoá — trả lời chỉ được lưu lại'
+                    }
+                    sendLabel="Trả lời"
+                    onSend={(content) => sendReply(r.id, content)}
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setReplyOpen(replyOpen === r.id ? null : r.id)}
+                  className="px-3 py-1 rounded-lg border border-outline-variant text-sm hover:bg-surface-variant"
+                >
+                  {replyOpen === r.id
+                    ? 'Thu gọn'
+                    : (r.messages?.length ?? 0) > 0
+                      ? `Trao đổi (${r.messages!.length})`
+                      : 'Trả lời'}
+                </button>
+                {(() => {
+                  const last = r.messages?.[r.messages.length - 1];
+                  return last && !last.fromAdmin ? (
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                      Người gửi vừa nhắn thêm
+                    </span>
+                  ) : null;
+                })()}
                 <label className="text-xs text-on-surface-variant" htmlFor={`status-${r.id}`}>
                   Trạng thái
                 </label>

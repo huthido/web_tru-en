@@ -5,6 +5,14 @@ import { apiClient, unwrap } from './client';
 export type BugSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type BugReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 
+/** Một tin trong cuộc trao đổi admin ↔ người gửi. */
+export interface BugReportMessage {
+    id: string;
+    fromAdmin: boolean;
+    content: string;
+    createdAt: string;
+}
+
 export interface BugReport {
     id: string;
     title: string;
@@ -13,6 +21,8 @@ export interface BugReport {
     status: BugReportStatus;
     createdAt: string;
     resolvedAt?: string | null;
+    description?: string;
+    messages?: BugReportMessage[];
 }
 
 export interface CreateBugReportInput {
@@ -48,6 +58,12 @@ export const BugReportsApi = {
                 (Constants?.expoConfig?.version as string | undefined) ?? undefined,
         });
         return unwrap<BugReport>(res);
+    },
+
+    /** Người gửi nhắn thêm / trả lời lại admin. */
+    async reply(id: string, content: string): Promise<BugReportMessage> {
+        const res = await apiClient.post(`/bug-reports/${id}/messages`, { content });
+        return unwrap<BugReportMessage>(res);
     },
 
     async listMine(): Promise<BugReport[]> {

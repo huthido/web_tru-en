@@ -33,7 +33,7 @@ export type RootStackParamList = {
     // Thư viện rời tab bar (PDF fix nav) — truy cập từ Tài khoản.
     Library: undefined;
     // Góp ý & Báo cáo trong ứng dụng (thay màn Báo lỗi cũ) + Tiêu chuẩn an toàn trẻ em.
-    Feedback: { category?: FeedbackCategory } | undefined;
+    Feedback: { category?: FeedbackCategory; /** Mở sẵn cuộc trao đổi (bấm thông báo trả lời). */ openId?: string } | undefined;
     ChildSafety: undefined;
     ChangePassword: undefined;
 };

@@ -91,6 +91,7 @@ export const FeedbackApi = {
     },
 
     listMine: () => BugReportsApi.listMine(),
+    reply: (id: string, content: string) => BugReportsApi.reply(id, content),
 };
 
 export interface StaticPageContent {

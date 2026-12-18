@@ -3,6 +3,14 @@ import { apiClient } from './client';
 export type BugSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type BugReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 
+/** Một tin trong cuộc trao đổi admin ↔ người gửi. */
+export interface BugReportMessage {
+  id: string;
+  fromAdmin: boolean;
+  content: string;
+  createdAt: string;
+}
+
 export interface BugReport {
   id: string;
   title: string;
@@ -11,6 +19,9 @@ export interface BugReport {
   status: BugReportStatus;
   createdAt: string;
   resolvedAt?: string | null;
+  /** Có ở /bug-reports/mine và hộp thư admin. */
+  description?: string;
+  messages?: BugReportMessage[];
 }
 
 export interface CreateBugReportInput {
@@ -76,6 +87,12 @@ export const adminBugReportsService = {
     const r = await apiClient.patch(`/admin/bug-reports/${id}`, input);
     return r.data;
   },
+
+  /** Trả lời người gửi — họ nhận thông báo. `notified=false` khi tài khoản đã xoá / gửi lỗi. */
+  reply: async (id: string, content: string): Promise<{ notified: boolean }> => {
+    const r = await apiClient.post(`/admin/bug-reports/${id}/reply`, { content });
+    return r.data as unknown as { notified: boolean };
+  },
 };
 
 export const bugReportsService = {
@@ -86,6 +103,12 @@ export const bugReportsService = {
     });
     // Interceptor đã bóc envelope ở runtime — type của client chưa phản ánh.
     return response.data as unknown as BugReport;
+  },
+
+  /** Người gửi nhắn thêm / trả lời lại admin. */
+  reply: async (id: string, content: string): Promise<BugReportMessage> => {
+    const r = await apiClient.post(`/bug-reports/${id}/messages`, { content });
+    return r.data as unknown as BugReportMessage;
   },
 
   listMine: async (): Promise<BugReport[]> => {

@@ -42,6 +42,35 @@ export const FeedbackScreen: React.FC = () => {
     const [message, setMessage] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [mine, setMine] = useState<BugReport[]>([]);
+    // Phản hồi đang mở cuộc trao đổi — mở sẵn khi vào từ thông báo "YÊU đã trả lời".
+    const [openId, setOpenId] = useState<string | null>(route.params?.openId ?? null);
+    const [replyText, setReplyText] = useState('');
+    const [replying, setReplying] = useState(false);
+
+    useEffect(() => {
+        if (route.params?.openId) setOpenId(route.params.openId);
+    }, [route.params?.openId]);
+
+    const sendReply = async (id: string) => {
+        const content = replyText.trim();
+        if (!content || replying) return;
+        setReplying(true);
+        try {
+            const msg = await FeedbackApi.reply(id, content);
+            setMine((list) =>
+                list.map((r) =>
+                    r.id === id
+                        ? { ...r, status: 'OPEN', messages: [...(r.messages ?? []), msg] }
+                        : r,
+                ),
+            );
+            setReplyText('');
+        } catch (e) {
+            Alert.alert('Không gửi được', describeError(e));
+        } finally {
+            setReplying(false);
+        }
+    };
 
     const option = FEEDBACK_CATEGORIES.find((c) => c.value === category) ?? FEEDBACK_CATEGORIES[0];
 
@@ -165,23 +194,99 @@ export const FeedbackScreen: React.FC = () => {
                 {mine.length > 0 ? (
                     <>
                         <Text style={styles.sectionTitle}>PHẢN HỒI ĐÃ GỬI</Text>
-                        {mine.map((r) => (
-                            <View key={r.id} style={styles.reportRow}>
-                                <View style={styles.flex}>
-                                    <Text style={styles.reportTitle} numberOfLines={2}>
-                                        {r.title}
-                                    </Text>
-                                    <Text style={styles.reportDate}>
-                                        {new Date(r.createdAt).toLocaleDateString('vi-VN')}
-                                    </Text>
+                        {mine.map((r) => {
+                            const open = openId === r.id;
+                            const msgs = r.messages ?? [];
+                            const adminReplies = msgs.filter((m) => m.fromAdmin).length;
+                            return (
+                                <View key={r.id} style={styles.reportCard}>
+                                    <Pressable
+                                        style={styles.reportRow}
+                                        onPress={() => {
+                                            setOpenId(open ? null : r.id);
+                                            setReplyText('');
+                                        }}
+                                    >
+                                        <View style={styles.flex}>
+                                            <Text style={styles.reportTitle} numberOfLines={2}>
+                                                {r.title}
+                                            </Text>
+                                            <Text style={styles.reportDate}>
+                                                {new Date(r.createdAt).toLocaleDateString('vi-VN')}
+                                                {adminReplies > 0 ? `  ·  ${adminReplies} trả lời` : ''}
+                                            </Text>
+                                        </View>
+                                        <View style={styles.statusBadge}>
+                                            <Text style={styles.statusText}>
+                                                {STATUS_LABELS[r.status] ?? r.status}
+                                            </Text>
+                                        </View>
+                                        <Ionicons
+                                            name={open ? 'chevron-up' : 'chevron-down'}
+                                            size={16}
+                                            color={colors.onSurfaceVariant}
+                                        />
+                                    </Pressable>
+                                    {open ? (
+                                        <View style={styles.thread}>
+                                            {r.description ? (
+                                                <View style={[styles.bubble, styles.bubbleMine]}>
+                                                    <Text style={styles.bubbleMetaMine}>Bạn</Text>
+                                                    <Text style={styles.bubbleTextMine}>{r.description}</Text>
+                                                </View>
+                                            ) : null}
+                                            {msgs.map((m) => {
+                                                const mineMsg = !m.fromAdmin;
+                                                return (
+                                                    <View
+                                                        key={m.id}
+                                                        style={[
+                                                            styles.bubble,
+                                                            mineMsg ? styles.bubbleMine : styles.bubbleOther,
+                                                        ]}
+                                                    >
+                                                        <Text style={mineMsg ? styles.bubbleMetaMine : styles.bubbleMeta}>
+                                                            {mineMsg ? 'Bạn' : 'Đội ngũ YÊU'} ·{' '}
+                                                            {new Date(m.createdAt).toLocaleString('vi-VN')}
+                                                        </Text>
+                                                        <Text style={mineMsg ? styles.bubbleTextMine : styles.bubbleText}>
+                                                            {m.content}
+                                                        </Text>
+                                                    </View>
+                                                );
+                                            })}
+                                            <View style={styles.replyRow}>
+                                                <TextInput
+                                                    style={styles.replyInput}
+                                                    value={replyText}
+                                                    onChangeText={setReplyText}
+                                                    maxLength={5000}
+                                                    multiline
+                                                    placeholder="Nhắn thêm cho đội ngũ YÊU…"
+                                                    placeholderTextColor={colors.textMuted}
+                                                    editable={!replying}
+                                                />
+                                                <Pressable
+                                                    style={[
+                                                        styles.replyBtn,
+                                                        (replying || !replyText.trim()) && styles.submitBtnDisabled,
+                                                    ]}
+                                                    onPress={() => sendReply(r.id)}
+                                                    disabled={replying || !replyText.trim()}
+                                                    accessibilityLabel="Gửi"
+                                                >
+                                                    {replying ? (
+                                                        <ActivityIndicator color={colors.onPrimary} size="small" />
+                                                    ) : (
+                                                        <Ionicons name="send" size={16} color={colors.onPrimary} />
+                                                    )}
+                                                </Pressable>
+                                            </View>
+                                        </View>
+                                    ) : null}
                                 </View>
-                                <View style={styles.statusBadge}>
-                                    <Text style={styles.statusText}>
-                                        {STATUS_LABELS[r.status] ?? r.status}
-                                    </Text>
-                                </View>
-                            </View>
-                        ))}
+                            );
+                        })}
                     </>
                 ) : null}
             </ScrollView>
@@ -268,16 +373,48 @@ const makeStyles = (colors: ThemeColors) =>
             marginBottom: spacing.sm,
             letterSpacing: 1,
         },
-        reportRow: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
+        reportCard: {
             backgroundColor: colors.surfaceContainer,
             borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.outlineVariant,
-            padding: spacing.md,
             marginBottom: spacing.sm,
+        },
+        reportRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            padding: spacing.md,
+        },
+        thread: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
+        bubble: { maxWidth: '88%', borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+        bubbleMine: { alignSelf: 'flex-end', backgroundColor: colors.primary },
+        bubbleOther: { alignSelf: 'flex-start', backgroundColor: colors.surfaceVariant },
+        bubbleMeta: { fontSize: 11, color: colors.onSurfaceVariant, marginBottom: 2 },
+        bubbleMetaMine: { fontSize: 11, color: colors.onPrimary, opacity: 0.75, marginBottom: 2 },
+        bubbleText: { fontSize: 14, color: colors.onSurface, lineHeight: 20 },
+        bubbleTextMine: { fontSize: 14, color: colors.onPrimary, lineHeight: 20 },
+        replyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, marginTop: spacing.xs },
+        replyInput: {
+            flex: 1,
+            minHeight: 44,
+            maxHeight: 140,
+            backgroundColor: colors.background,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            color: colors.onSurface,
+            fontSize: 14,
+        },
+        replyBtn: {
+            width: 44,
+            height: 44,
+            borderRadius: radius.md,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
         },
         reportTitle: { color: colors.onSurface, fontSize: 14, fontWeight: '600' },
         reportDate: { color: colors.textMuted, fontSize: 12, marginTop: 2 },

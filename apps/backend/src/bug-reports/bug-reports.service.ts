@@ -1,6 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { BugPlatform, BugReportStatus, BugSeverity, Prisma } from '@prisma/client';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  BugPlatform,
+  BugReportStatus,
+  BugSeverity,
+  NotificationType,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateBugReportDto } from './dto/create-bug-report.dto';
 import { UpdateBugReportDto } from './dto/update-bug-report.dto';
 
@@ -8,9 +20,20 @@ const REPORTER_SELECT = {
   select: { id: true, username: true, displayName: true },
 } as const;
 
+/** Cuộc trao đổi admin ↔ người gửi, cũ trước mới sau. */
+const MESSAGES_INCLUDE = {
+  orderBy: { createdAt: 'asc' },
+  select: { id: true, fromAdmin: true, content: true, createdAt: true },
+} as const;
+
 @Injectable()
 export class BugReportsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(BugReportsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   async create(reporterId: string, dto: CreateBugReportDto) {
     return this.prisma.bugReport.create({
@@ -48,8 +71,84 @@ export class BugReportsService {
         status: true,
         createdAt: true,
         resolvedAt: true,
+        description: true,
+        messages: MESSAGES_INCLUDE,
       },
     });
+  }
+
+  /**
+   * Admin trả lời góp ý → lưu vào cuộc trao đổi + gửi thông báo (chuông, push)
+   * cho người gửi. Góp ý đang "Mới" chuyển sang "Đang xử lý".
+   */
+  async adminReply(id: string, adminId: string | null, content: string) {
+    const text = content.trim();
+    if (!text) throw new BadRequestException('Nội dung trả lời không được trống');
+    const report = await this.prisma.bugReport.findUnique({
+      where: { id },
+      select: { id: true, title: true, status: true, reporterId: true },
+    });
+    if (!report) throw new NotFoundException('Bug report không tồn tại');
+
+    await this.prisma.$transaction([
+      this.prisma.bugReportMessage.create({
+        data: { bugReportId: id, fromAdmin: true, authorId: adminId, content: text },
+      }),
+      ...(report.status === BugReportStatus.OPEN
+        ? [
+            this.prisma.bugReport.update({
+              where: { id },
+              data: { status: BugReportStatus.IN_PROGRESS },
+            }),
+          ]
+        : []),
+    ]);
+
+    let notified = false;
+    if (report.reporterId) {
+      const snippet = text.length > 140 ? `${text.slice(0, 140)}…` : text;
+      try {
+        await this.notifications.notifyUser(report.reporterId, {
+          title: `YÊU đã trả lời: ${report.title.slice(0, 80)}`,
+          content: snippet,
+          type: NotificationType.FEEDBACK_REPLY,
+          actionUrl: `/bao-loi?id=${id}`,
+        });
+        notified = true;
+      } catch (e: any) {
+        // Tin trả lời đã lưu — người gửi vẫn thấy ở mục "đã gửi"; chỉ báo admin.
+        this.logger.warn(`Không gửi được thông báo trả lời góp ý ${id}: ${e?.message ?? e}`);
+      }
+    }
+    return { report: await this.getOne(id), notified };
+  }
+
+  /**
+   * Người gửi nhắn thêm vào góp ý của mình. Mở lại thành "Mới" để admin thấy
+   * ngay trong hộp thư (mặc định lọc "Mới").
+   */
+  async reporterReply(id: string, reporterId: string, content: string) {
+    const text = content.trim();
+    if (!text) throw new BadRequestException('Nội dung không được trống');
+    const report = await this.prisma.bugReport.findUnique({
+      where: { id },
+      select: { id: true, reporterId: true },
+    });
+    // Không lộ góp ý của người khác: coi như không tồn tại.
+    if (!report || report.reporterId !== reporterId) {
+      throw new NotFoundException('Không tìm thấy phản hồi');
+    }
+    const [message] = await this.prisma.$transaction([
+      this.prisma.bugReportMessage.create({
+        data: { bugReportId: id, fromAdmin: false, authorId: reporterId, content: text },
+        select: { id: true, fromAdmin: true, content: true, createdAt: true },
+      }),
+      this.prisma.bugReport.update({
+        where: { id },
+        data: { status: BugReportStatus.OPEN, resolvedAt: null },
+      }),
+    ]);
+    return message;
   }
 
   async listAll(opts: {
@@ -73,7 +172,7 @@ export class BugReportsService {
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
-        include: { reporter: REPORTER_SELECT },
+        include: { reporter: REPORTER_SELECT, messages: MESSAGES_INCLUDE },
       }),
     ]);
     return {
@@ -90,7 +189,7 @@ export class BugReportsService {
   async getOne(id: string) {
     const report = await this.prisma.bugReport.findUnique({
       where: { id },
-      include: { reporter: REPORTER_SELECT },
+      include: { reporter: REPORTER_SELECT, messages: MESSAGES_INCLUDE },
     });
     if (!report) throw new NotFoundException('Bug report không tồn tại');
     return report;

@@ -65,6 +65,7 @@ export function NotificationBell() {
             COIN_TRANSFER_RECEIVED: <CoinIcon className="inline-block w-[1em] h-[1em]" />,
             COIN_DEPOSITED: '⬆️',
             COMMENT_REPLY: '💬',
+            FEEDBACK_REPLY: '📨',
         };
         return icons[type] || '📬';
     };

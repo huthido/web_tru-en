@@ -11,6 +11,7 @@ export type NotificationType =
     | 'COIN_TRANSFER_RECEIVED'
     | 'COIN_DEPOSITED'
     | 'COMMENT_REPLY'
+    | 'FEEDBACK_REPLY'
     | 'SYSTEM';
 
 export interface Notification {
