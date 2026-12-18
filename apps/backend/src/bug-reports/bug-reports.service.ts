@@ -101,9 +101,10 @@ export class BugReportsService {
     });
     if (!report) throw new NotFoundException('Bug report không tồn tại');
 
-    await this.prisma.$transaction([
+    const [created] = await this.prisma.$transaction([
       this.prisma.bugReportMessage.create({
         data: { bugReportId: id, fromAdmin: true, authorId: adminId, content: text },
+        select: { id: true },
       }),
       ...(report.status === BugReportStatus.OPEN
         ? [
@@ -125,7 +126,8 @@ export class BugReportsService {
           title: `YÊU đã trả lời: ${report.title.slice(0, 80)}`,
           content: snippet,
           type: NotificationType.FEEDBACK_REPLY,
-          actionUrl: `/bao-loi?id=${id}`,
+          // &m= khác nhau mỗi tin → bấm thông báo mới của cùng góp ý vẫn tải lại trang.
+          actionUrl: `/bao-loi?id=${id}&m=${created.id}`,
         });
         notified = true;
       } catch (e: any) {

@@ -65,8 +65,13 @@ export const FeedbackScreen: React.FC = () => {
                 ),
             );
             setReplyText('');
-        } catch (e) {
-            Alert.alert('Không gửi được', describeError(e));
+        } catch (e: any) {
+            Alert.alert(
+                'Không gửi được',
+                e?.response?.status === 429
+                    ? 'Bạn nhắn nhanh quá — vui lòng chờ khoảng 1 phút rồi gửi lại.'
+                    : describeError(e),
+            );
         } finally {
             setReplying(false);
         }

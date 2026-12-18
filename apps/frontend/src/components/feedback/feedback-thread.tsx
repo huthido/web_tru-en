@@ -40,6 +40,10 @@ export function FeedbackThread({
       await onSend(content);
       setText('');
     } catch (e: any) {
+      if (e?.response?.status === 429) {
+        setError('Bạn nhắn nhanh quá — vui lòng chờ khoảng 1 phút rồi gửi lại.');
+        return;
+      }
       const raw = e?.response?.data?.error ?? e?.response?.data?.message;
       setError(typeof raw === 'string' ? raw : 'Gửi không được, thử lại nhé.');
     } finally {

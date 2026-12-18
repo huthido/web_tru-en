@@ -39,7 +39,10 @@ function BugReportContent() {
   // Góp ý đang mở xem cuộc trao đổi. Bấm thông báo "YÊU đã trả lời" → /bao-loi?id=…
   const [openId, setOpenId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const linkedId = useSearchParams().get('id');
+  const searchParams = useSearchParams();
+  const linkedId = searchParams.get('id');
+  // Mã tin trả lời trong thông báo — đổi theo từng thông báo, kể cả cùng một góp ý.
+  const linkedMsg = searchParams.get('m');
 
   // Lỗi tải thì GIỮ danh sách cũ + báo lỗi kèm nút thử lại (đây là nơi duy nhất đọc trả lời).
   const loadMine = useCallback(() => {
@@ -64,7 +67,7 @@ function BugReportContent() {
       setOpenId(linkedId);
       scrolledRef.current = false;
     }
-  }, [linkedId, loadMine]);
+  }, [linkedId, linkedMsg, loadMine]);
 
   // Cuộn tới góp ý được mở từ thông báo — một lần, khi danh sách đã có.
   useEffect(() => {
