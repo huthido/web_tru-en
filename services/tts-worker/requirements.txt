@@ -1,4 +1,9 @@
 # VieNeu-TTS (https://github.com/pnnbao97/VieNeu-TTS) — SDK pip chính chủ.
-vieneu
+# GHIM phiên bản: image build lại ở mỗi lần deploy, không ghim thì bản mới của
+# thư viện tự lọt vào production.
+vieneu==3.8.7
+# tokenizers 1.0.0 (15/12/2026) bỏ Tokenizer.encode mà vieneu đang gọi → mọi
+# job HTTP 500 dù /health vẫn ok. Chỉ nới khi vieneu hỗ trợ 1.x.
+tokenizers<1
 fastapi
 uvicorn[standard]
