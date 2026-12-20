@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { getBlockedUserIds } from '../common/blocked-users';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateArtPostDto } from './dto/create-art-post.dto';
 import { CreateArtCommentDto } from './dto/create-art-comment.dto';
@@ -40,10 +41,16 @@ export class ArtService {
    */
   async getFeed(cursor?: string, limit = 20, currentUserId?: string, userId?: string) {
     const take = Math.min(limit, 50);
+    // Ẩn bài của người đã chặn (trừ khi đang xem đúng trang của người đó — vào thẳng thì họ tự cân nhắc).
+    const blockedIds = userId ? [] : await getBlockedUserIds(this.prisma, currentUserId);
     const posts = await this.prisma.artPost.findMany({
       take: take + 1,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-      ...(userId ? { where: { userId } } : {}),
+      ...(userId
+        ? { where: { userId } }
+        : blockedIds.length > 0
+          ? { where: { userId: { notIn: blockedIds } } }
+          : {}),
       orderBy: { createdAt: 'desc' },
       select: {
         ...POST_SELECT,
@@ -127,10 +134,11 @@ export class ArtService {
 
   // ── Comments ──────────────────────────────────────────────────────────────
 
-  async getComments(postId: string, cursor?: string, limit = 20) {
+  async getComments(postId: string, cursor?: string, limit = 20, viewerId?: string) {
     const take = Math.min(limit, 50);
+    const blockedIds = await getBlockedUserIds(this.prisma, viewerId);
     const comments = await this.prisma.artComment.findMany({
-      where: { postId },
+      where: { postId, ...(blockedIds.length > 0 ? { userId: { notIn: blockedIds } } : {}) },
       take: take + 1,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: { createdAt: 'asc' },

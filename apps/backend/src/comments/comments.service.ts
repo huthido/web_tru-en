@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Logger } from '@nestjs/common';
+import { getBlockedUserIds } from '../common/blocked-users';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -442,9 +443,13 @@ export class CommentsService {
       throw new BadRequestException('Phải có storyId hoặc chapterId');
     }
 
+    // Ẩn bình luận của người mà người xem đã chặn.
+    const blockedIds = await getBlockedUserIds(this.prisma, viewerId);
+
     const where: any = {
       parentId: null, // Only get root comments
       isDeleted: false,
+      ...(blockedIds.length > 0 ? { userId: { notIn: blockedIds } } : {}),
     };
 
     if (storyId) {
@@ -493,6 +498,7 @@ export class CommentsService {
       where: {
         parentId: { in: rootCommentIds },
         isDeleted: false,
+        ...(blockedIds.length > 0 ? { userId: { notIn: blockedIds } } : {}),
       },
       include: {
         user: {

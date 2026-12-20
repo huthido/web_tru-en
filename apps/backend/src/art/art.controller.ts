@@ -97,8 +97,9 @@ export class ArtController {
     @Param('id') id: string,
     @Query('cursor') cursor?: string,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit?: number,
+    @CurrentUser() user?: any,
   ) {
-    return this.artService.getComments(id, cursor, limit);
+    return this.artService.getComments(id, cursor, limit, user?.id);
   }
 
   @Post('posts/:id/comments')
