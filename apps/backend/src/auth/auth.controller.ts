@@ -26,6 +26,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { UpdateEmailDto } from './dto/update-email.dto';
+import { CompleteEmailDto } from './dto/complete-email.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { AppleSignInDto } from './dto/apple-signin.dto';
@@ -295,8 +296,9 @@ export class AuthController {
   @Public()
   @Post('complete-email')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   async completeEmail(
-    @Body() body: { code: string; email: string },
+    @Body() body: CompleteEmailDto,
     @Res() res: Response
   ) {
     try {

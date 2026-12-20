@@ -385,6 +385,12 @@ export class AuthService {
             return { conflict: 'local_account_exists', email: oauthUser.email } as any;
           }
 
+          // 🔒 Email của tài khoản này chưa ai chứng minh (vd. người dùng Facebook/Zalo tự điền
+          // email người khác). Nhà cung cấp OAuth vừa xác nhận chủ email thật → chủ thật nhận lại
+          // tài khoản: bỏ mật khẩu/phiên của người điền trước, đánh dấu đã xác minh.
+          const takeOver = !existingUser.emailVerified;
+          if (takeOver) await this.revokeUntrustedCredentials(existingUser.id);
+
           // ✅ User có thể đăng nhập → Link OAuth account
           user = await this.prisma.user.update({
             where: { id: existingUser.id },
@@ -393,6 +399,7 @@ export class AuthService {
               providerId: oauthUser.providerId,
               avatar: existingUser.avatar || oauthUser.avatar,
               displayName: existingUser.displayName || oauthUser.displayName,
+              ...(takeOver ? { password: null, emailVerified: true } : {}),
             } as Prisma.UserUncheckedUpdateInput,
           });
 
@@ -415,6 +422,11 @@ export class AuthService {
             updateData.isActive = true;
             updateData.emailVerified = true;
           }
+
+          // Email chưa được xác minh nên mật khẩu/phiên đang có là của người chưa chứng minh sở hữu
+          // email (đăng ký trước hoặc tự điền email) — bỏ đi, chủ email thật dùng OAuth để vào.
+          await this.revokeUntrustedCredentials(existingUser.id);
+          updateData.password = null;
 
           user = await this.prisma.user.update({
             where: { id: existingUser.id },
@@ -575,6 +587,12 @@ export class AuthService {
       },
       timestamp: new Date().toISOString(),
     };
+  }
+
+  /** Huỷ mọi phiên refresh và link đặt lại mật khẩu đang có của một tài khoản. */
+  private async revokeUntrustedCredentials(userId: string) {
+    await (this.prisma as any).refreshToken.deleteMany({ where: { userId } });
+    await (this.prisma as any).passwordResetToken.deleteMany({ where: { userId } });
   }
 
   /**
