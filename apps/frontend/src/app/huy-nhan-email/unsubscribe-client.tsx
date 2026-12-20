@@ -85,7 +85,9 @@ export function UnsubscribeClient() {
 
         {state === 'resubscribed' && (
           <>
-            <h1 className="text-xl font-bold text-on-surface mb-2">Đã bật lại email cập nhật</h1>
+            <h1 className="text-xl font-bold text-on-surface mb-2">
+              {previous ? 'Đã bật lại email cập nhật' : 'Đã khôi phục như trước khi huỷ'}
+            </h1>
             <p className="text-sm text-on-surface-variant mb-6">
               {previous
                 ? 'Bạn sẽ tiếp tục nhận email khi truyện đang đọc có chương mới. Email quảng bá vẫn tắt.'
@@ -98,7 +100,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Chưa xử lý được</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Có lỗi tạm thời (mạng hoặc máy chủ đang bận). Yêu cầu của bạn CHƯA được lưu, vui lòng thử lại.
+              Có lỗi tạm thời (mạng hoặc máy chủ đang bận). Chưa xác nhận được yêu cầu đã được lưu hay chưa, vui lòng thử lại.
             </p>
             <button
               type="button"

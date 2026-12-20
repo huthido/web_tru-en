@@ -22,7 +22,7 @@ function makePrisma(over: Record<string, any> = {}) {
     rating: { groupBy: jest.fn().mockResolvedValue([]) },
     comment: { findMany: jest.fn().mockResolvedValue([]) },
     authorFollow: { groupBy: jest.fn().mockResolvedValue([]) },
-    consentLog: { create: jest.fn().mockResolvedValue({}) },
+    consentLog: { create: jest.fn().mockResolvedValue({}), findFirst: jest.fn().mockResolvedValue(null) },
   };
   for (const [model, methods] of Object.entries(over)) Object.assign(prisma[model], methods);
   return prisma;
@@ -310,6 +310,33 @@ describe('EngagementEmailService — email quảng bá (ND 330 Điều 37)', () 
     await expect(service.setByToken('u1', token, false)).resolves.toMatchObject({ previousEmailUpdates: false });
     await service.setByToken('u1', token, true, false);
     expect(prisma.user.updateMany).toHaveBeenLastCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: false } });
+  });
+});
+
+describe('EngagementEmailService — huỷ lặp / mất phản hồi', () => {
+  it('huỷ lần hai (lần đổi gần nhất là link huỷ) vẫn trả previous=true và không ghi log thừa', async () => {
+    const prisma = makePrisma({
+      user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: false, emailUpdatesEnabled: false }) },
+      consentLog: { findFirst: jest.fn().mockResolvedValue({ granted: false, source: 'email_link' }) },
+    });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+
+    await expect(service.setByToken('u1', token, false)).resolves.toEqual({
+      emailUpdatesEnabled: false,
+      previousEmailUpdates: true,
+    });
+    expect(prisma.consentLog.create).not.toHaveBeenCalled();
+  });
+
+  it('người tự tắt ở trang tài khoản rồi bấm link: previous=false (hoàn tác không bật lại)', async () => {
+    const prisma = makePrisma({
+      user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: false, emailUpdatesEnabled: false }) },
+      consentLog: { findFirst: jest.fn().mockResolvedValue({ granted: false, source: 'account' }) },
+    });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+    await expect(service.setByToken('u1', token, false)).resolves.toMatchObject({ previousEmailUpdates: false });
   });
 });
 

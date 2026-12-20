@@ -172,6 +172,17 @@ export class EngagementEmailService {
       where: { id: userId },
       select: { promoEmailOptIn: true, emailUpdatesEnabled: true },
     });
+    // Giá trị TRƯỚC lần huỷ đầu tiên. Nếu đang tắt mà lần đổi gần nhất chính là link huỷ
+    // (huỷ lặp, hoặc thử lại sau khi mất phản hồi) thì trước đó là bật.
+    let previous = before?.emailUpdatesEnabled ?? true;
+    if (!enabled && before?.emailUpdatesEnabled === false) {
+      const last = await this.prisma.consentLog.findFirst({
+        where: { userId, type: 'EMAIL_UPDATES' },
+        orderBy: { createdAt: 'desc' },
+        select: { granted: true, source: true },
+      });
+      if (last?.source === 'email_link' && last.granted === false) previous = true;
+    }
     const res = await this.prisma.user.updateMany({
       where: { id: userId },
       data: enabled
@@ -180,15 +191,12 @@ export class EngagementEmailService {
     });
     if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
     const finalValue = enabled ? restoreEmailUpdates : false;
-    if (!enabled || before?.emailUpdatesEnabled !== finalValue) {
+    // Chỉ ghi nhật ký khi trạng thái thực sự đổi (huỷ lặp / thử lại không tạo dòng thừa).
+    if (before?.emailUpdatesEnabled !== finalValue) {
       await this.logConsent(userId, 'EMAIL_UPDATES', finalValue, 'email_link');
     }
     if (!enabled && before?.promoEmailOptIn) await this.logConsent(userId, 'PROMO_EMAIL', false, 'email_link');
-    return {
-      emailUpdatesEnabled: finalValue,
-      // Giá trị trước khi huỷ, để trang "Hoàn tác" đặt lại đúng (không bật email người dùng đã tự tắt).
-      previousEmailUpdates: before?.emailUpdatesEnabled ?? true,
-    };
+    return { emailUpdatesEnabled: finalValue, previousEmailUpdates: previous };
   }
 
   /** Ghi nhật ký đồng ý/từ chối. Lỗi ghi log không làm hỏng thao tác của người dùng. */
