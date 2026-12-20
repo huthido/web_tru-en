@@ -65,6 +65,11 @@ model User {
   /// unique theo id, isActive = false, deletedAt = now(). NULL = tài khoản
   /// hoạt động bình thường.
   deletedAt                DateTime?
+  /// Admin khoá tài khoản (isActive=false do admin đặt). Khác "chưa kích hoạt":
+  /// OAuth/xác minh email KHÔNG được tự mở khoá khi cột này có giá trị.
+  bannedAt                 DateTime?
+  /// Access token (JWT) cấp trước mốc này bị từ chối (thu hồi khi chủ email thật nhận lại tài khoản).
+  tokensRevokedAt          DateTime?
   refreshToken             String? // Optional: cho refresh token strategy
   // OAuth fields
   provider                 String? // 'local', 'google', 'facebook'

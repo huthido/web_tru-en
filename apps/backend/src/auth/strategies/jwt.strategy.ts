@@ -4,14 +4,12 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtPayload } from '../dto/auth-response.dto';
-import { RedisService } from '../../redis/redis.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
-    private redis: RedisService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -27,18 +25,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
-    // Token cấp trước mốc thu hồi (xem AuthService.revokeUntrustedCredentials) không còn hiệu lực.
-    // Giới hạn 300ms: Redis chậm/mất kết nối không được làm treo mọi request (fail-open).
-    const revokedRaw = await Promise.race([
-      this.redis.get(`auth:revoked:${payload.sub}`),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 300)),
-    ]);
-    const revokedAt = Number(revokedRaw);
-    const iat = (payload as any).iat;
-    if (revokedAt && typeof iat === 'number' && iat < revokedAt) {
-      throw new UnauthorizedException('Phiên đăng nhập đã bị thu hồi');
-    }
-
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -52,6 +38,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         isActive: true,
         allowAdultContent: true,
+        tokensRevokedAt: true,
       },
     });
 
@@ -59,7 +46,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User không tồn tại hoặc đã bị khóa');
     }
 
-    return user;
+    // Access token cấp trước mốc thu hồi (xem AuthService.revokeUntrustedCredentials) bị từ chối.
+    // So theo giây: token cấp cùng giây với mốc vẫn qua (token mới của chủ thật cấp ngay sau thu hồi).
+    const { tokensRevokedAt, ...safeUser } = user;
+    const iat = (payload as any).iat;
+    if (tokensRevokedAt && typeof iat === 'number' && iat < Math.floor(tokensRevokedAt.getTime() / 1000)) {
+      throw new UnauthorizedException('Phiên đăng nhập đã bị thu hồi');
+    }
+
+    return safeUser;
   }
 }
 

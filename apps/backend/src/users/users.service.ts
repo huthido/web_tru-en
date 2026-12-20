@@ -494,6 +494,8 @@ export class UsersService {
       data: {
         role: data.role as any,
         isActive: data.isActive,
+        // khoá bởi admin → bannedAt; mở khoá → xoá
+        ...(data.isActive === false ? { bannedAt: new Date() } : data.isActive === true ? { bannedAt: null } : {}),
         displayName: data.displayName,
         bio: data.bio,
       },

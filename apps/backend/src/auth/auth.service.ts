@@ -12,7 +12,6 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
-import { RedisService } from '../redis/redis.service';
 import { AppleSignInStrategy } from './strategies/apple.strategy';
 import { Prisma } from '@prisma/client';
 import { Cron } from '@nestjs/schedule';
@@ -32,7 +31,6 @@ export class AuthService {
     private configService: ConfigService,
     private emailService: EmailService,
     private appleSignIn: AppleSignInStrategy,
-    private redis: RedisService,
   ) { }
 
   async register(registerDto: RegisterDto): Promise<{
@@ -344,7 +342,7 @@ export class AuthService {
         return { user: result };
       } else {
         // Đã xác minh email mà vẫn không đăng nhập được = bị admin khoá: không tự mở khoá, không gửi thư.
-        if (user.emailVerified && !user.isActive) {
+        if ((user as any).bannedAt) {
           this.logger.warn(`OAuth refused: tài khoản bị khoá ${user.email} (${user.id})`);
           return { conflict: 'account_disabled', email: user.email } as any;
         }
@@ -441,7 +439,7 @@ export class AuthService {
 
           // Tài khoản đã xác minh email mà vẫn không đăng nhập được = bị admin khoá:
           // OAuth không được tự mở khoá.
-          if (existingUser.emailVerified && !existingUser.isActive) {
+          if ((existingUser as any).bannedAt) {
             this.logger.warn(`OAuth refused: tài khoản bị khoá ${existingUser.email}`);
             return { conflict: 'account_disabled', email: oauthUser.email } as any;
           }
@@ -653,13 +651,8 @@ export class AuthService {
   private async revokeUntrustedCredentials(userId: string) {
     // Access token (JWT, sống tối đa 1 giờ) không tra DB được → ghi mốc thu hồi để
     // JwtStrategy từ chối token cấp trước mốc này. TTL dài hơn tuổi thọ token.
-    const revokedKey = `auth:revoked:${userId}`;
-    await this.redis.set(revokedKey, String(Math.floor(Date.now() / 1000)), 2 * 60 * 60);
-    if (!(await this.redis.existsStrict(revokedKey).catch(() => false))) {
-      this.logger.error(
-        `Không ghi được mốc thu hồi access token của user ${userId} (Redis tắt/lỗi): access token cũ còn dùng được tối đa 1 giờ`,
-      );
-    }
+    // Access token (JWT) không tra DB theo từng token → ghi mốc thu hồi, JwtStrategy so với iat.
+    await this.prisma.user.update({ where: { id: userId }, data: { tokensRevokedAt: new Date() } });
     await Promise.all([
       (this.prisma as any).userPushToken.deleteMany({ where: { userId } }),
       (this.prisma as any).webPushSubscription.deleteMany({ where: { userId } }),
@@ -1180,9 +1173,9 @@ export class AuthService {
       // Link xác minh cấp trước lúc bị khoá không được dùng để mở khoá tài khoản.
       const current = await this.prisma.user.findUnique({
         where: { id: verificationToken.userId },
-        select: { emailVerified: true, isActive: true },
+        select: { bannedAt: true },
       });
-      if (current && current.emailVerified && !current.isActive) {
+      if (current?.bannedAt) {
         throw new ForbiddenException('Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên');
       }
 
@@ -1250,6 +1243,9 @@ export class AuthService {
       throw new BadRequestException('User không tồn tại');
     }
 
+    if ((user as any).bannedAt) {
+      throw new ForbiddenException('Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên');
+    }
     if (user.emailVerified) {
       throw new BadRequestException('Email đã được xác thực');
     }
@@ -1265,7 +1261,7 @@ export class AuthService {
 
   async resendVerificationSafe(email: string): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user || user.emailVerified) return;
+    if (!user || user.emailVerified || (user as any).bannedAt) return;
     await this.sendEmailVerification(user.id, user.email, user.displayName || user.username);
   }
 
