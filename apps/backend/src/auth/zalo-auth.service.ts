@@ -20,10 +20,13 @@ export class ZaloAuthService {
     return this.config.get<string>('ZALO_APP_SECRET') || '';
   }
   private get callbackUrl() {
-    return (
-      this.config.get<string>('ZALO_CALLBACK_URL') ||
-      'http://localhost:3009/api/auth/zalo/callback'
-    );
+    const explicit = this.config.get<string>('ZALO_CALLBACK_URL');
+    if (explicit) return explicit;
+    // Cùng tên miền với web (Next proxy /api) để cookie state/PKCE quay về đúng nơi
+    const frontend = this.config.get<string>('FRONTEND_URL');
+    return frontend && !frontend.includes('localhost')
+      ? `${frontend.replace(/\/+$/, '')}/api/auth/zalo/callback`
+      : 'http://localhost:3009/api/auth/zalo/callback';
   }
 
   isConfigured() {
