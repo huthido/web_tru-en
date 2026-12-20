@@ -59,6 +59,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         provider: 'google',
         providerId: id,
         email,
+        emailVerified: (emails?.[0] as any)?.verified === true || (emails?.[0] as any)?.verified === 'true',
         displayName: buildDisplayName(name, profile.displayName, email),
         avatar: photos?.[0]?.value,
         accessToken,

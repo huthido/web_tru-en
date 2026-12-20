@@ -378,7 +378,7 @@ export class AuthController {
       const result = req.user as any;
 
       // 🔒 Security: local account conflict — do NOT auto-link
-      if (result?.conflict === 'local_account_exists') {
+      if (result?.conflict) {
         const email = encodeURIComponent(result.email || '');
         if (isMobile) {
           return res.redirect(this.mobileAppRedirect({ error: 'oauth_conflict', email: result.email || '' }));
@@ -558,7 +558,7 @@ export class AuthController {
       const result = req.user as any;
 
       // 🔒 Security: local account conflict — do NOT auto-link
-      if (result?.conflict === 'local_account_exists') {
+      if (result?.conflict) {
         const email = encodeURIComponent(result.email || '');
         if (isMobile) {
           return res.redirect(this.mobileAppRedirect({ error: 'oauth_conflict', email: result.email || '' }));

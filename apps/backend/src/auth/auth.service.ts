@@ -294,6 +294,8 @@ export class AuthService {
     username?: string;
     accessToken?: string;
     needsEmail?: boolean;
+    /** Nhà cung cấp xác nhận chủ email thật sự sở hữu địa chỉ này (Google: emails[0].verified; Apple: email_verified). */
+    emailVerified?: boolean;
   }): Promise<{ user: any; needsVerification?: boolean; email?: string }> {
     // Get settings to check email verification requirement
     const settings = await this.prisma.settings.findFirst();
@@ -389,7 +391,18 @@ export class AuthService {
           // email người khác). Nhà cung cấp OAuth vừa xác nhận chủ email thật → chủ thật nhận lại
           // tài khoản: bỏ mật khẩu/phiên của người điền trước, đánh dấu đã xác minh.
           const takeOver = !existingUser.emailVerified;
-          if (takeOver) await this.revokeUntrustedCredentials(existingUser.id);
+          if (takeOver) {
+            // Chỉ tiếp quản khi nhà cung cấp THỰC SỰ xác nhận email (Facebook cho phép email chưa
+            // xác nhận, Zalo không có email) — nếu không thì ai đó có thể dựng tài khoản OAuth
+            // mang email nạn nhân để lấy lại tài khoản của người điền trước, hoặc ngược lại.
+            if (oauthUser.emailVerified !== true) {
+              this.logger.warn(
+                `OAuth link refused: ${oauthUser.email} chưa xác minh và ${oauthUser.provider} không xác nhận email`,
+              );
+              return { conflict: 'email_unverified', email: oauthUser.email } as any;
+            }
+            await this.revokeUntrustedCredentials(existingUser.id);
+          }
 
           // ✅ User có thể đăng nhập → Link OAuth account
           user = await this.prisma.user.update({
@@ -427,6 +440,12 @@ export class AuthService {
           // email (đăng ký trước hoặc tự điền email) — bỏ đi, chủ email thật dùng OAuth để vào.
           // Chỉ khi email chưa xác minh: tài khoản đã xác minh nhưng bị khoá thì giữ nguyên mật khẩu.
           if (!existingUser.emailVerified) {
+            if (oauthUser.emailVerified !== true) {
+              this.logger.warn(
+                `OAuth link refused: ${oauthUser.email} chưa xác minh và ${oauthUser.provider} không xác nhận email`,
+              );
+              return { conflict: 'email_unverified', email: oauthUser.email } as any;
+            }
             await this.revokeUntrustedCredentials(existingUser.id);
             updateData.password = null;
             updateData.zaloId = null;
@@ -520,12 +539,18 @@ export class AuthService {
       .join(' ')
       .trim() || undefined;
 
-    const { user } = await this.validateOAuthUser({
+    const appleResult: any = await this.validateOAuthUser({
       provider: 'apple',
       providerId: claims.sub,
       email,
       displayName,
+      // chỉ tin khi Apple trả email thật (không phải địa chỉ relay tự dựng ở trên)
+      emailVerified: !!claims.email && claims.emailVerified === true,
     });
+    if (appleResult?.conflict) {
+      throw new ConflictException('Email này đã gắn với một tài khoản khác chưa xác minh, hãy đăng nhập bằng cách đã dùng trước đó');
+    }
+    const { user } = appleResult;
 
     await this.recordLoginAttempt(user.email, true, meta, 'apple');
     const tokens = await this.generateTokens(user, false);
