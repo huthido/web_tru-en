@@ -116,7 +116,12 @@ export class GooglePlayProvider {
             this.logger.error(`Google verify exception: ${e?.message ?? e}`);
             // transient: lỗi mạng (không có mã HTTP), 429, 5xx, hoặc 401/403 (cấu hình, sửa được). 400/404/410 là vĩnh viễn.
             const status = Number(e?.response?.status ?? e?.code);
-            const transient = !(status >= 400 && status < 500) || status === 401 || status === 403 || status === 429;
+            const oauthErr = String(e?.response?.data?.error ?? e?.message ?? '');
+            // invalid_grant/invalid_client = key service account bị thu hồi/xoay hoặc đồng hồ lệch (HTTP 400 từ endpoint OAuth): sửa được.
+            const transient =
+                !(status >= 400 && status < 500) ||
+                status === 401 || status === 403 || status === 429 ||
+                /invalid_grant|invalid_client/.test(oauthErr);
             return { valid: false, transient, error: `Google verify exception: ${e?.message ?? e}` };
         }
     }

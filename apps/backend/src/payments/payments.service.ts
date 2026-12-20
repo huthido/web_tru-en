@@ -1145,7 +1145,10 @@ export class PaymentsService {
         throw Object.assign(new Error(String(re.error)), { retryWebhook: true });
       }
       if (!providerTxn) {
-        this.logger.warn(`Google CANCEL: cannot resolve orderId for token ${purchaseToken.slice(0, 12)}…`);
+        this.logger.error(
+          `Google CANCEL: CẦN ĐỐI SOÁT TAY — không tìm được giao dịch (sku=${sku}, token=${purchaseToken.slice(0, 12)}…, ` +
+            `eventTime=${decoded?.eventTimeMillis}, verify=${re.error ?? 'không lỗi'}). Tra Google Play Console theo token rồi thu hồi xu thủ công nếu là hoàn tiền thật.`,
+        );
         return { ok: true };
       }
 

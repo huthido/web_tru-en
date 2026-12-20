@@ -677,7 +677,11 @@ export class EngagementEmailService {
     try {
       // Chặn chạy đôi (nhiều instance / restart đúng giờ cron).
       const key = `email:author-report:${new Date().toISOString().slice(0, 10)}`;
-      if ((await this.redis.tryLock(key, 6 * 60 * 60)) === false) return; // Redis lỗi (null) vẫn gửi
+      // Báo cáo tác giả KHÔNG có mốc chống trùng theo người → Redis lỗi (null) thì bỏ lượt (báo error), tránh gửi đôi.
+      if ((await this.redis.tryLock(key, 6 * 60 * 60)) !== true) {
+        this.logger.error('Báo cáo tuần tác giả: bỏ lượt (nơi khác đã giữ khoá hoặc Redis lỗi).');
+        return;
+      }
       const res = await this.runAuthorReport(false);
       if (res.enabled) {
         this.logger.log(
