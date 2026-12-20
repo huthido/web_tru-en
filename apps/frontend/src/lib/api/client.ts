@@ -49,7 +49,7 @@ function getVisitorId(): string | null {
 class ApiClient {
   private client: AxiosInstance;
   private isRefreshing = false;
-  private refreshSubscribers: Array<(success: boolean) => void> = [];
+  private refreshSubscribers: Array<(failure?: unknown) => void> = [];
 
   constructor() {
     // 🍎 iOS Safari Fix: Use relative path in production to avoid cross-origin cookies
@@ -167,19 +167,21 @@ class ApiClient {
               }
             } catch (refreshError) {
               this.isRefreshing = false;
-              this.onRefreshFailure();
-              // 🔥 Only logout on refresh failure
-              this.handleAuthFailure();
+              this.onRefreshFailure(refreshError);
+              // Chỉ đăng xuất khi server thật sự TỪ CHỐI phiên. Lỗi mạng / 5xx / 429 (vd. đang deploy)
+              // thì giữ phiên, request này thất bại và lần sau thử lại.
+              if (!ApiClient.isTransient(refreshError)) this.handleAuthFailure();
               return Promise.reject(refreshError);
             }
           } else {
             // 🔥 Queue requests while refreshing
             return new Promise((resolve, reject) => {
-              this.subscribeTokenRefresh((success: boolean) => {
-                if (success) {
+              this.subscribeTokenRefresh((failure) => {
+                if (failure === undefined) {
                   resolve(this.client(originalRequest));
                 } else {
-                  reject(error);
+                  // Lỗi tạm thời thì trả đúng lỗi đó (không phải 401) để nơi gọi không coi là hết phiên.
+                  reject(ApiClient.isTransient(failure) ? failure : error);
                 }
               });
             });
@@ -192,17 +194,23 @@ class ApiClient {
   }
 
   // 🔥 NEW: Token refresh queue management
-  private subscribeTokenRefresh(callback: (success: boolean) => void) {
+  private static isTransient(err: unknown): boolean {
+    if (!axios.isAxiosError(err)) return false; // success:false = bị từ chối
+    const status = err.response?.status;
+    return status === undefined || status >= 500 || status === 429;
+  }
+
+  private subscribeTokenRefresh(callback: (failure?: unknown) => void) {
     this.refreshSubscribers.push(callback);
   }
 
   private onRefreshSuccess() {
-    this.refreshSubscribers.forEach(callback => callback(true));
+    this.refreshSubscribers.forEach(callback => callback());
     this.refreshSubscribers = [];
   }
 
-  private onRefreshFailure() {
-    this.refreshSubscribers.forEach(callback => callback(false));
+  private onRefreshFailure(failure: unknown) {
+    this.refreshSubscribers.forEach(callback => callback(failure));
     this.refreshSubscribers = [];
   }
 

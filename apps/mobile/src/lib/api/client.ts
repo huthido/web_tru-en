@@ -180,8 +180,14 @@ class ApiClient {
                     return this.client(originalRequest);
                 } catch (refreshError) {
                     this.notifyRefreshed(null);
-                    await tokenStorage.clear();
-                    onAuthFailureHandler?.();
+                    // Chỉ đăng xuất khi server từ chối phiên. Mất mạng / 5xx / 429 (vd. đang deploy)
+                    // thì giữ token để lần sau refresh lại.
+                    const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : 401;
+                    const transient = status === undefined || status >= 500 || status === 429;
+                    if (!transient) {
+                        await tokenStorage.clear();
+                        onAuthFailureHandler?.();
+                    }
                     return Promise.reject(refreshError);
                 } finally {
                     this.isRefreshing = false;

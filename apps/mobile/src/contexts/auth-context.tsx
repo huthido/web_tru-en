@@ -46,7 +46,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 if (mounted) setIsBooting(false);
                 return;
             }
-            const me = await AuthApi.me();
+            let me = await AuthApi.me();
+            // me() trả null cả khi lỗi mạng/5xx. Token còn (interceptor chưa xoá = chưa bị từ chối)
+            // thì thử lại vài lần để không đẩy người dùng ra màn đăng nhập chỉ vì server đang deploy.
+            for (let i = 0; !me && mounted && i < 3 && (await tokenStorage.getAccess()); i++) {
+                await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+                me = await AuthApi.me();
+            }
             if (mounted) {
                 setUser(me);
                 setIsBooting(false);
