@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/auth-context';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NotificationsApi } from '../api/notifications.service';
 
@@ -25,11 +26,13 @@ export function useNotifications(filter: 'all' | 'unread' | 'read' = 'all') {
 }
 
 export function useUnreadCount() {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: notificationKeys.unreadCount,
         queryFn: () => NotificationsApi.getUnreadCount(),
+        enabled: isAuthenticated, // khách không có thông báo
         // Poll mỗi 60s — backend cũng có SSE stream, polling là fallback an toàn.
-        refetchInterval: 60_000,
+        refetchInterval: isAuthenticated ? 60_000 : false,
         staleTime: 30_000,
     });
 }

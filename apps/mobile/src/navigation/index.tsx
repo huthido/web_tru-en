@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { flushPendingNavigation, navigationRef } from './navigation-ref';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Alert } from 'react-native';
 import { useAuth } from '@/contexts/auth-context';
+import { registerGuestAuthRequiredHandler } from '@/lib/api/client';
 import { useAppTheme } from '@/contexts/theme-context';
 import type { MainTabsParamList, RootStackParamList } from '@/navigation/types';
 import { LoginScreen } from '@/screens/LoginScreen';
@@ -20,6 +22,7 @@ import { ChangePasswordScreen } from '@/screens/ChangePasswordScreen';
 import { WalletScreen } from '@/screens/WalletScreen';
 import { RewardsScreen } from '@/screens/RewardsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
+import { GuestProfileScreen } from '@/screens/GuestProfileScreen';
 import { StoryDetailScreen } from '@/screens/StoryDetailScreen';
 import { ReaderScreen } from '@/screens/ReaderScreen';
 import { MyStoriesScreen } from '@/screens/author/MyStoriesScreen';
@@ -57,6 +60,11 @@ function ArtTab() {
     return <ArtFeedScreen currentUserId={user?.id} isLoggedIn={isAuthenticated} />;
 }
 
+function ProfileTab() {
+    const { isAuthenticated } = useAuth();
+    return isAuthenticated ? <ProfileScreen /> : <GuestProfileScreen />;
+}
+
 function MainTabs() {
     return (
         <Tab.Navigator
@@ -70,7 +78,7 @@ function MainTabs() {
             <Tab.Screen name="Art" component={ArtTab} options={{ title: 'Mày tao' }} />
             <Tab.Screen name="Paintings" component={PaintingsScreen} options={{ title: 'Tranh' }} />
             <Tab.Screen name="More" component={MoreStub} options={{ title: 'Thêm' }} />
-            <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Bạn' }} />
+            <Tab.Screen name="Profile" component={ProfileTab} options={{ title: 'Bạn' }} />
         </Tab.Navigator>
     );
 }
@@ -78,6 +86,33 @@ function MainTabs() {
 export const RootNavigator: React.FC = () => {
     const { isAuthenticated, isBooting } = useAuth();
     const { isDark, colors } = useAppTheme();
+
+    // Khách bấm thao tác cần tài khoản (like, theo dõi, bình luận, mua...) → nhắc đăng nhập (tối đa 1 lần / 4 giây).
+    const lastPrompt = useRef(0);
+    useEffect(() => {
+        registerGuestAuthRequiredHandler(() => {
+            if (Date.now() - lastPrompt.current < 4000) return;
+            lastPrompt.current = Date.now();
+            Alert.alert('Cần đăng nhập', 'Hãy đăng nhập để dùng chức năng này.', [
+                { text: 'Để sau', style: 'cancel' },
+                {
+                    text: 'Đăng nhập',
+                    onPress: () => {
+                        if (navigationRef.isReady()) navigationRef.navigate('Login');
+                    },
+                },
+            ]);
+        });
+    }, []);
+
+    // Đăng nhập xong (cả OAuth/Apple) → bỏ các màn Đăng nhập/Đăng ký khỏi ngăn xếp, về trang chủ.
+    // Đăng xuất → về trang chủ ở chế độ khách (màn chỉ-đăng-nhập bị gỡ khỏi ngăn xếp).
+    const wasAuthed = useRef(isAuthenticated);
+    useEffect(() => {
+        if (wasAuthed.current === isAuthenticated) return;
+        wasAuthed.current = isAuthenticated;
+        if (navigationRef.isReady()) navigationRef.resetRoot({ index: 0, routes: [{ name: 'MainTabs' }] });
+    }, [isAuthenticated]);
 
     const navTheme = isDark
         ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.background, card: colors.surfaceContainerLow } }
@@ -104,8 +139,7 @@ export const RootNavigator: React.FC = () => {
                     headerShadowVisible: false,
                 }}
             >
-                {isAuthenticated ? (
-                    <>
+                {/* Màn ai cũng vào được (khách xem/đọc/nghe không cần tài khoản) */}
                         <Stack.Screen
                             name="MainTabs"
                             component={MainTabs}
@@ -121,6 +155,38 @@ export const RootNavigator: React.FC = () => {
                             component={ReaderScreen}
                             options={{ headerShown: false }}
                         />
+                        <Stack.Screen
+                            name="UserProfile"
+                            component={UserProfileScreen}
+                            options={{ title: 'Trang cá nhân' }}
+                        />
+                        <Stack.Screen
+                            name="SafetyControls"
+                            component={SafetyControlsScreen}
+                            options={{ title: 'An toàn & Quyền' }}
+                        />
+                        <Stack.Screen
+                            name="ChildSafety"
+                            component={ChildSafetyScreen}
+                            options={{ title: 'An toàn trẻ em' }}
+                        />
+                        <Stack.Screen
+                            name="Login"
+                            component={LoginScreen}
+                            options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                            name="ForgotPassword"
+                            component={ForgotPasswordScreen}
+                            options={{ title: 'Quên mật khẩu' }}
+                        />
+                        <Stack.Screen
+                            name="Register"
+                            component={RegisterScreen}
+                            options={{ title: 'Đăng ký' }}
+                        />
+                {isAuthenticated ? (
+                    <>
                         <Stack.Screen
                             name="MyStories"
                             component={MyStoriesScreen}
@@ -172,11 +238,6 @@ export const RootNavigator: React.FC = () => {
                             options={{ title: 'Mở khoá kiếm tiền' }}
                         />
                         <Stack.Screen
-                            name="UserProfile"
-                            component={UserProfileScreen}
-                            options={{ title: 'Trang cá nhân' }}
-                        />
-                        <Stack.Screen
                             name="Withdrawals"
                             component={WithdrawalsScreen}
                             options={{ title: 'Rút yêu' }}
@@ -207,11 +268,6 @@ export const RootNavigator: React.FC = () => {
                             options={{ title: 'Cài đặt' }}
                         />
                         <Stack.Screen
-                            name="SafetyControls"
-                            component={SafetyControlsScreen}
-                            options={{ title: 'An toàn & Quyền' }}
-                        />
-                        <Stack.Screen
                             name="EditProfile"
                             component={EditProfileScreen}
                             options={{ title: 'Sửa hồ sơ' }}
@@ -232,35 +288,12 @@ export const RootNavigator: React.FC = () => {
                             options={{ title: 'Góp ý & Báo cáo' }}
                         />
                         <Stack.Screen
-                            name="ChildSafety"
-                            component={ChildSafetyScreen}
-                            options={{ title: 'An toàn trẻ em' }}
-                        />
-                        <Stack.Screen
                             name="ChangePassword"
                             component={ChangePasswordScreen}
                             options={{ title: 'Mật khẩu' }}
                         />
                     </>
-                ) : (
-                    <>
-                        <Stack.Screen
-                            name="Login"
-                            component={LoginScreen}
-                            options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
-                            name="ForgotPassword"
-                            component={ForgotPasswordScreen}
-                            options={{ title: 'Quên mật khẩu' }}
-                        />
-                        <Stack.Screen
-                            name="Register"
-                            component={RegisterScreen}
-                            options={{ title: 'Đăng ký' }}
-                        />
-                    </>
-                )}
+                ) : null}
             </Stack.Navigator>
         </NavigationContainer>
     );

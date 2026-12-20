@@ -247,6 +247,18 @@ export const LoginScreen: React.FC = () => {
                         Đăng ký ngay
                     </Text>
                 </Text>
+
+                {/* Lối thoát: không cần tài khoản vẫn đọc/nghe/xem được */}
+                <Text
+                    style={styles.registerRow}
+                    onPress={() =>
+                        nav.canGoBack()
+                            ? nav.goBack()
+                            : nav.reset({ index: 0, routes: [{ name: 'MainTabs' }] })
+                    }
+                >
+                    Xem với tư cách khách
+                </Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );

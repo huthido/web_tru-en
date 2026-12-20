@@ -95,6 +95,11 @@ export async function getVisitorId(): Promise<string> {
 
 /** Hook callers can register so the auth context can react to a forced logout. */
 let onAuthFailureHandler: (() => void) | null = null;
+/** Khách (chưa đăng nhập) thực hiện thao tác ghi cần tài khoản → UI nhắc đăng nhập. */
+let onGuestAuthRequiredHandler: (() => void) | null = null;
+export function registerGuestAuthRequiredHandler(handler: () => void) {
+    onGuestAuthRequiredHandler = handler;
+}
 export function registerAuthFailureHandler(handler: () => void) {
     onAuthFailureHandler = handler;
 }
@@ -157,7 +162,13 @@ class ApiClient {
 
                 try {
                     const refreshToken = await tokenStorage.getRefresh();
-                    if (!refreshToken) throw new Error('No refresh token');
+                    if (!refreshToken) {
+                        // Khách: không có phiên để làm mới. Chỉ thao tác GHI do người dùng bấm mới cần nhắc đăng nhập;
+                        // GET nền thất bại 401 thì im lặng (không spam hộp thoại).
+                        if (String(originalRequest?.method ?? 'get').toLowerCase() !== 'get') onGuestAuthRequiredHandler?.();
+                        this.notifyRefreshed(null, error);
+                        return Promise.reject(error);
+                    }
 
                     const refreshRes = await axios.post(
                         `${this.client.defaults.baseURL}/auth/refresh`,

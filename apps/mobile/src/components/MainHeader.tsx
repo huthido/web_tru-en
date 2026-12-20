@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { fontSize, radius, spacing, typography } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
+import { useAuth } from '@/contexts/auth-context';
 import { useWalletBalance } from '@/lib/hooks/wallet';
 import { useUnreadCount } from '@/lib/hooks/notifications';
 import { CoinIcon } from '@/components/CoinIcon';
@@ -20,6 +21,7 @@ export function MainHeader() {
     const insets = useSafeAreaInsets();
     const nav = useNavigation<TabNav>();
     const { isDark, scheme, preference, toggle, colors } = useAppTheme();
+    const { isAuthenticated } = useAuth();
     const { data: wallet } = useWalletBalance();
     const { data: unread } = useUnreadCount();
 
@@ -74,7 +76,8 @@ export function MainHeader() {
 
                 {/* Right actions */}
                 <View style={styles.actions}>
-                    {/* Coin balance */}
+                    {/* Coin balance (khách không có ví) */}
+                    {isAuthenticated && (
                     <Pressable
                         style={styles.coinPill}
                         onPress={() => (nav as any).getParent()?.navigate('Wallet')}
@@ -85,6 +88,7 @@ export function MainHeader() {
                             {balance}
                         </Text>
                     </Pressable>
+                    )}
 
                     {/* Theme toggle */}
                     <Pressable style={styles.iconBtn} onPress={toggle} hitSlop={8}>
@@ -94,7 +98,7 @@ export function MainHeader() {
                     {/* Notification bell */}
                     <Pressable
                         style={styles.iconBtn}
-                        onPress={() => (nav as any).getParent()?.navigate('Notifications')}
+                        onPress={() => (nav as any).getParent()?.navigate(isAuthenticated ? 'Notifications' : 'Login')}
                         hitSlop={8}
                     >
                         <Ionicons

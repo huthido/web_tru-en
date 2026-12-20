@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { spacing, typography } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
+import { useAuth } from '@/contexts/auth-context';
 import { CreateSheet } from '@/components/CreateSheet';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
@@ -43,6 +44,7 @@ export function useTabBarSpace() {
 export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     const insets = useSafeAreaInsets();
     const { isDark, colors } = useAppTheme();
+    const { isAuthenticated } = useAuth();
 
     const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
     const [createOpen, setCreateOpen] = useState(false);
@@ -74,6 +76,13 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
 
                     const onPress = () => {
                         if (isCreate) {
+                            if (!isAuthenticated) {
+                                Alert.alert('Cần đăng nhập', 'Hãy đăng nhập để đăng truyện, ảnh hoặc tranh.', [
+                                    { text: 'Để sau', style: 'cancel' },
+                                    { text: 'Đăng nhập', onPress: () => (navigation as any).getParent()?.navigate('Login') },
+                                ]);
+                                return;
+                            }
                             setCreateOpen(true);
                             return;
                         }

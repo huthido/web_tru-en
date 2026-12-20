@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/auth-context';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { WalletApi, type TransactionHistoryParams } from '../api/wallet.service';
 import type { TransactionType } from '../api/types';
@@ -10,9 +11,11 @@ export const walletKeys = {
 };
 
 export function useWalletBalance() {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: walletKeys.balance,
         queryFn: () => WalletApi.getBalance(),
+        enabled: isAuthenticated, // khách không có ví
         staleTime: 30_000,
     });
 }

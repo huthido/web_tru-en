@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/auth-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { StoriesApi } from '../api/stories.service';
 
@@ -28,10 +29,11 @@ export function useHomeStories(kind: HomeKind, limit = 12) {
 }
 
 export function useStoryLiked(storyId: string | undefined) {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: storyKeys.liked(storyId ?? ''),
         queryFn: () => StoriesApi.checkLiked(storyId as string),
-        enabled: !!storyId,
+        enabled: !!storyId && isAuthenticated,
         staleTime: 60_000,
     });
 }

@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/auth-context';
 import {
     useInfiniteQuery,
     useMutation,
@@ -12,9 +13,11 @@ const PAGE_SIZE = 20;
 /* ── Reading history ─────────────────────────────────────────────────── */
 
 export function useContinueReading(limit = 10) {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: ['continue-reading', limit],
         queryFn: () => ReadingHistoryApi.continueReading(limit),
+        enabled: isAuthenticated,
         staleTime: 30_000,
     });
 }
@@ -42,19 +45,24 @@ export function useClearHistory() {
 }
 
 export function useChapterProgress(chapterId: string | undefined) {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: ['chapter-progress', chapterId],
         queryFn: () => ReadingHistoryApi.getChapterProgress(chapterId as string),
-        enabled: !!chapterId,
+        enabled: !!chapterId && isAuthenticated,
         staleTime: 30_000,
     });
 }
 
 /** Persist reading progress. Debounced by the caller — no refetch on success. */
 export function useSaveProgress() {
+    const { isAuthenticated } = useAuth();
     return useMutation({
-        mutationFn: ({ chapterId, progress }: { chapterId: string; progress: number }) =>
-            ReadingHistoryApi.saveProgress(chapterId, progress),
+        // Khách không lưu tiến độ lên server (tránh 401 + hộp thoại nhắc đăng nhập mỗi lần cuộn).
+        mutationFn: async ({ chapterId, progress }: { chapterId: string; progress: number }) => {
+            if (!isAuthenticated) return;
+            return ReadingHistoryApi.saveProgress(chapterId, progress);
+        },
     });
 }
 
@@ -83,10 +91,11 @@ export function useMyLiked() {
 }
 
 export function useFollowStatus(storyId: string | undefined) {
+    const { isAuthenticated } = useAuth();
     return useQuery({
         queryKey: ['follow-status', storyId],
         queryFn: () => FollowsApi.checkFollowing(storyId as string),
-        enabled: !!storyId,
+        enabled: !!storyId && isAuthenticated,
         staleTime: 60_000,
     });
 }
