@@ -1457,16 +1457,56 @@ export class WalletService implements OnModuleInit {
         });
     }
 
-    /** Admin: list withdrawal requests, optionally filtered by status. */
+    /** Admin: list withdrawal requests, optionally filtered by status. Kèm tín hiệu rủi ro "rửa xu" qua ủng hộ. */
     async listWithdrawals(status?: WithdrawalStatus) {
-        return this.prisma.withdrawalRequest.findMany({
+        const rows = await this.prisma.withdrawalRequest.findMany({
             where: status ? { status } : undefined,
             orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
             take: 200,
             include: {
-                user: { select: { id: true, username: true, displayName: true, email: true } },
+                user: { select: { id: true, username: true, displayName: true, email: true, createdAt: true } },
             },
         });
+        const risks = await this.donationRisk(rows.filter((r) => r.status === 'PENDING').map((r) => r.userId));
+        return rows.map((r) => ({ ...r, risk: risks.get(r.userId) ?? null }));
+    }
+
+    /**
+     * Đường rửa xu: nạp (xu nạp, không rút được) → ủng hộ tài khoản phụ → thành xu doanh thu rút được.
+     * Admin duyệt tay nên chỉ cần cho admin thấy dấu hiệu: ít người ủng hộ, một người chiếm gần hết,
+     * người ủng hộ là tài khoản mới tạo, người nhận cũng là tài khoản mới.
+     */
+    private async donationRisk(authorIds: string[]) {
+        const out = new Map<string, { reasons: string[]; donationNet30d: number; donors: number; topDonorPercent: number }>();
+        const ids = [...new Set(authorIds)];
+        if (ids.length === 0) return out;
+        const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+        const donations = await this.prisma.authorDonation.findMany({
+            where: { authorId: { in: ids }, createdAt: { gte: since } },
+            select: { authorId: true, userId: true, netAmount: true, user: { select: { createdAt: true } }, author: { select: { createdAt: true } } },
+            take: 5000,
+        });
+        const DAY = 24 * 3600 * 1000;
+        for (const id of ids) {
+            const list = donations.filter((d) => d.authorId === id);
+            if (list.length === 0) continue;
+            const total = list.reduce((s, d) => s + d.netAmount, 0);
+            const byDonor = new Map<string, number>();
+            let fromNewDonors = 0;
+            for (const d of list) {
+                byDonor.set(d.userId, (byDonor.get(d.userId) ?? 0) + d.netAmount);
+                if (Date.now() - d.user.createdAt.getTime() < 7 * DAY) fromNewDonors += d.netAmount;
+            }
+            const top = Math.max(...byDonor.values());
+            const topPct = total > 0 ? Math.round((top / total) * 100) : 0;
+            const reasons: string[] = [];
+            if (byDonor.size <= 2 && total >= 1000) reasons.push(`chỉ ${byDonor.size} người ủng hộ ${total} yêu trong 30 ngày`);
+            if (byDonor.size > 2 && topPct >= 80) reasons.push(`một người chiếm ${topPct}% ủng hộ`);
+            if (total > 0 && fromNewDonors / total >= 0.5) reasons.push('trên 50% ủng hộ từ tài khoản mới (<7 ngày)');
+            if (Date.now() - list[0].author.createdAt.getTime() < 14 * DAY && total >= 1000) reasons.push('tài khoản nhận mới (<14 ngày)');
+            out.set(id, { reasons, donationNet30d: total, donors: byDonor.size, topDonorPercent: topPct });
+        }
+        return out;
     }
 
     /**

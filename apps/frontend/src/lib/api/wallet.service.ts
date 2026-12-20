@@ -69,6 +69,8 @@ export interface WithdrawalRequest {
         displayName: string | null;
         email: string;
     };
+    /** Tín hiệu rủi ro rửa xu qua ủng hộ (chỉ có với yêu cầu đang chờ). */
+    risk?: { reasons: string[]; donationNet30d: number; donors: number; topDonorPercent: number } | null;
 }
 
 export interface RequestWithdrawalPayload {

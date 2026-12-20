@@ -83,6 +83,16 @@ export default function AdminWithdrawalsPage() {
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-on-surface">{w.user?.displayName || w.user?.username || '—'}</div>
                                             <div className="text-xs text-on-surface-variant">{w.user?.email}</div>
+                                            {w.risk && w.risk.reasons.length > 0 && (
+                                              <div className="mt-1 text-xs text-red-500 max-w-[260px]">
+                                                ⚠ Nghi ngờ rửa xu: {w.risk.reasons.join('; ')}
+                                              </div>
+                                            )}
+                                            {w.risk && w.risk.donationNet30d > 0 && w.risk.reasons.length === 0 && (
+                                              <div className="mt-1 text-xs text-on-surface-variant">
+                                                Ủng hộ 30 ngày: {w.risk.donationNet30d.toLocaleString('vi-VN')} yêu từ {w.risk.donors} người
+                                              </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 font-semibold text-on-surface">{w.amount.toLocaleString('vi-VN')}</td>
                                         <td className="px-4 py-3 text-sm text-on-surface-variant">
