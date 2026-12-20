@@ -20,6 +20,8 @@ export default function RegisterPage() {
     confirmPassword: '',
     displayName: '',
   });
+  const [agreed, setAgreed] = useState(false);
+  const [consentWarn, setConsentWarn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,9 +44,17 @@ export default function RegisterPage() {
 
   // Note: Registration is always allowed now (allowRegistration setting removed)
 
+  // Đồng ý Điều khoản/Chính sách là điều kiện cho MỌI cách đăng ký (email, Google, Facebook).
+  const requireConsent = () => {
+    setConsentWarn(!agreed);
+    return agreed;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!requireConsent()) return;
 
     // Client-side validation
     if (formData.password !== formData.confirmPassword) {
@@ -220,10 +230,42 @@ export default function RegisterPage() {
             Đăng ký
           </h2>
 
+          {/* Đồng ý điều khoản */}
+          <div>
+            <label className="flex items-start gap-2.5 text-sm text-on-surface cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  if (e.target.checked) setConsentWarn(false);
+                }}
+                className="mt-0.5 h-5 w-5 flex-shrink-0 accent-primary"
+              />
+              <span>
+                Tôi đồng ý với{' '}
+                <Link href="/dieu-khoan" target="_blank" className="text-primary underline">
+                  Điều khoản sử dụng
+                </Link>{' '}
+                và{' '}
+                <Link href="/quyen-rieng-tu" target="_blank" className="text-primary underline">
+                  Chính sách bảo mật
+                </Link>
+                .
+              </span>
+            </label>
+            {consentWarn && (
+              <p role="alert" className="mt-1.5 text-sm text-error">
+                Bạn cần tích đồng ý trước khi đăng ký.
+              </p>
+            )}
+          </div>
+
           {/* Google Button */}
           <button
             type="button"
             onClick={() => {
+              if (!requireConsent()) return;
               const apiUrl = process.env.NODE_ENV === 'development' ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') : '';
               window.location.href = `${apiUrl}/api/auth/google`;
             }}
@@ -258,6 +300,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => {
+              if (!requireConsent()) return;
               const apiUrl = process.env.NODE_ENV === 'development' ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') : '';
               window.location.href = `${apiUrl}/api/auth/facebook`;
             }}
