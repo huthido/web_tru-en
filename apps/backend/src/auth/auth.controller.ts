@@ -189,6 +189,7 @@ export class AuthController {
         user: {
           id: user.id,
           email: user.email,
+          emailVerified: user.emailVerified,
           username: user.username,
           profileSlug: user.profileSlug,
           displayName: user.displayName,

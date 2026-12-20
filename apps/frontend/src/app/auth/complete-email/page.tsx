@@ -167,7 +167,7 @@ function CompleteEmailContent() {
               Thành công!
             </h2>
             <p className="text-on-surface-variant mb-4">
-              Email đã được cập nhật. Đang chuyển hướng...
+              Email đã được cập nhật. Hãy mở thư vừa gửi để xác minh (gửi lại được trong trang Tài khoản). Đang chuyển hướng...
             </p>
           </div>
         )}

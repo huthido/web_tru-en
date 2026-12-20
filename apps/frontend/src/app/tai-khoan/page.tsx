@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { UserStats } from '@/components/users/user-stats';
 import { EmailUpdatesToggle } from '@/components/users/email-updates-toggle';
+import { EmailVerifyCard } from '@/components/users/email-verify-card';
 import { MobileExtraMenu } from '@/components/layouts/mobile-extra-menu';
 import { ZaloLinkCard } from '@/components/users/zalo-link-card';
 import { ExternalLink } from 'lucide-react';
@@ -665,6 +666,10 @@ function ProfileContent() {
             </div>
 
             {/* Tuỳ chọn nhận email cập nhật */}
+            <div className="mt-6 md:mt-8 empty:hidden">
+              <EmailVerifyCard />
+            </div>
+
             <div className="mt-6 md:mt-8">
               <EmailUpdatesToggle />
             </div>

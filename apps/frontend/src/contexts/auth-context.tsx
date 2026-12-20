@@ -13,6 +13,8 @@ interface User {
   avatar?: string;
   bio?: string;
   role: string;
+  /** false = email chưa được xác minh (thiếu = chưa rõ, không nhắc). */
+  emailVerified?: boolean;
   /** false = tài khoản OAuth (Google) chưa tạo mật khẩu. */
   hasPassword?: boolean;
   /** Đã liên kết Zalo (đăng nhập Zalo vào đúng tài khoản này). */
