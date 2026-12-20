@@ -168,12 +168,24 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CookieInterceptor)
-  async refreshToken(@Req() req: Request) {
+  async refreshToken(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies?.['refresh_token'] || req.body.refreshToken;
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token không được cung cấp');
     }
-    return this.authService.refreshToken(refreshToken);
+    try {
+      return await this.authService.refreshToken(refreshToken);
+    } catch (e) {
+      // Server TỪ CHỐI phiên (401) → xoá cookie hỏng, nếu không các request công khai cứ mang cookie hết hạn
+      // và bị 401 lặp mãi. Lỗi hạ tầng (503) KHÔNG xoá để người dùng thử lại được.
+      if (e instanceof UnauthorizedException) {
+        const isProduction = process.env.NODE_ENV === 'production';
+        const opts = { httpOnly: true, secure: isProduction, sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax', path: '/' };
+        res.clearCookie('access_token', opts);
+        res.clearCookie('refresh_token', opts);
+      }
+      throw e;
+    }
   }
 
   @Get('me')
