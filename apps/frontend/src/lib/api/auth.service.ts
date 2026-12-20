@@ -26,6 +26,7 @@ export interface RegisterRequest {
   password: string;
   confirmPassword: string;
   displayName?: string;
+  acceptTerms?: boolean;
 }
 
 export interface RegisterResponse {

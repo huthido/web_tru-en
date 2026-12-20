@@ -44,6 +44,9 @@ model User {
   /// Cho phép tài khoản xem nội dung người lớn (MATURE) — quyền do phụ huynh/
   /// người giám hộ cấp cho tài khoản trẻ, hoặc tự xác nhận 18+. Mặc định tắt.
   allowAdultContent        Boolean        @default(false)
+  /// Bằng chứng đồng ý Điều khoản/Chính sách lúc đăng ký (đăng ký email: tích ô; OAuth: thông báo "tiếp tục = đồng ý", version có hậu tố :notice).
+  termsAcceptedAt          DateTime?
+  termsVersion             String?
   /// Mã mời bạn bè (sinh khi user mở trang Nhiệm vụ lần đầu). NULL = chưa có.
   referralCode             String?        @unique
   /// Người đã mời user này (gắn lúc đăng ký qua ?ref=MA).

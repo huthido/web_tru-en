@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional } from 'class-validator';
+import { IsBoolean, IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Email không hợp lệ' })
@@ -26,5 +26,10 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   displayName?: string;
+
+  /** Người dùng đã tích đồng ý Điều khoản + Chính sách (web gửi true). Lưu thời điểm làm bằng chứng. */
+  @IsOptional()
+  @IsBoolean()
+  acceptTerms?: boolean;
 }
 

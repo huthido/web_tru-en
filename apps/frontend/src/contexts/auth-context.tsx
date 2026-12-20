@@ -36,6 +36,7 @@ interface AuthContextType {
     password: string;
     confirmPassword: string;
     displayName?: string;
+    acceptTerms?: boolean;
   }) => Promise<void>;
   updateEmail: (email: string) => Promise<void>;
   isLoggingIn: boolean;
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password: string;
     confirmPassword: string;
     displayName?: string;
+    acceptTerms?: boolean;
   }) => {
     await registerFn(data);
   };

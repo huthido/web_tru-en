@@ -22,6 +22,9 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { JwtPayload, TokenResponseDto } from './dto/auth-response.dto';
 
+/** Đổi khi Điều khoản/Chính sách thay đổi nội dung quan trọng. */
+const TERMS_VERSION = process.env.TERMS_VERSION || '2026-12';
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -43,7 +46,7 @@ export class AuthService {
     refreshToken?: string;
     user?: any;
   }> {
-    const { email, username, password, confirmPassword, displayName } = registerDto;
+    const { email, username, password, confirmPassword, displayName, acceptTerms } = registerDto;
 
     // Get settings to check email verification requirement
     const settings = await this.prisma.settings.findFirst();
@@ -91,6 +94,7 @@ export class AuthService {
         emailVerified,
         isActive,
         role: 'USER',
+        ...(acceptTerms === true && { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION }),
       } as Prisma.UserUncheckedCreateInput,
       select: {
         id: true,
@@ -534,6 +538,9 @@ export class AuthService {
             isActive,
             role: 'USER',
             password: null,
+            // Trang đăng nhập có dòng "tiếp tục = đồng ý" (không có ô tích) → ghi thêm hậu tố :notice.
+            termsAcceptedAt: new Date(),
+            termsVersion: `${TERMS_VERSION}:notice`,
           } as unknown as Prisma.UserUncheckedCreateInput,
         });
 

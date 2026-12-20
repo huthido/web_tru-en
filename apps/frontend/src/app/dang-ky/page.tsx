@@ -104,6 +104,7 @@ export default function RegisterPage() {
         password: formData.password,
         confirmPassword: formData.confirmPassword,
         displayName: formData.displayName || undefined,
+        acceptTerms: agreed,
       });
       router.push('/');
     } catch (err: any) {
