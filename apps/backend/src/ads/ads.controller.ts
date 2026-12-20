@@ -13,6 +13,7 @@ import {
   UploadedFile,
   Req,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { Request, Response } from 'express';
@@ -156,6 +157,7 @@ export class AdsController {
    * @deprecated Use /impression endpoint instead
    */
   @Public()
+  @Throttle({ default: { limit: 60, ttl: 60000 } }) // endpoint cũ, public: giới hạn để không thổi số liệu quảng cáo
   @Post(':id/view')
   incrementViewCount(@Param('id') id: string) {
     return this.adsService.incrementViewCount(id);
@@ -166,6 +168,7 @@ export class AdsController {
    * @deprecated Use /track-click endpoint instead
    */
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Post(':id/click')
   incrementClickCount(@Param('id') id: string) {
     return this.adsService.incrementClickCount(id);

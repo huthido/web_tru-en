@@ -9,6 +9,11 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 export class MaintenanceMiddleware implements NestMiddleware {
   private readonly logger = new Logger(MaintenanceMiddleware.name);
 
+  // Cache ngắn trong bộ nhớ: middleware chạy ở MỌI request, không đáng một truy vấn DB mỗi lần.
+  // Admin bật/tắt bảo trì có hiệu lực sau tối đa vài giây (mỗi instance tự làm mới).
+  private static readonly CACHE_TTL_MS = 5_000;
+  private cached: { value: { maintenanceMode: boolean; maintenanceMessage: string | null } | null; at: number } | null = null;
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -37,7 +42,15 @@ export class MaintenanceMiddleware implements NestMiddleware {
       // Get settings from database
       let settings;
       try {
-        settings = await this.prisma.settings.findFirst();
+        const now = Date.now();
+        if (this.cached && now - this.cached.at < MaintenanceMiddleware.CACHE_TTL_MS) {
+          settings = this.cached.value;
+        } else {
+          settings = await this.prisma.settings.findFirst({
+            select: { maintenanceMode: true, maintenanceMessage: true },
+          });
+          this.cached = { value: settings, at: now };
+        }
       } catch (dbError: any) {
         // If database is unavailable, assume maintenance mode is off
         // This allows the app to continue functioning even when database is down
