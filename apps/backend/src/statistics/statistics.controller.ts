@@ -142,18 +142,23 @@ export class PublicStatisticsController {
   @Get('popular')
   async getPopularStories(
     @Query('timeframe') timeframe?: 'day' | 'week' | 'month' | 'all',
-    @Query('limit') limit?: string
+    @Query('limit') limit?: string,
+    @CurrentUser() user?: any,
   ) {
     return this.statisticsService.getPopularStories(
       timeframe || 'all',
-      limit ? parseInt(limit) : 20
+      Math.min(limit ? parseInt(limit) || 20 : 20, 100),
+      user?.role === 'ADMIN' || user?.allowAdultContent === true,
     );
   }
 
   @Public()
   @Get('trending')
-  async getTrendingStories(@Query('limit') limit?: string) {
-    return this.statisticsService.getTrendingStories(limit ? parseInt(limit) : 20);
+  async getTrendingStories(@Query('limit') limit?: string, @CurrentUser() user?: any) {
+    return this.statisticsService.getTrendingStories(
+      Math.min(limit ? parseInt(limit) || 20 : 20, 100),
+      user?.role === 'ADMIN' || user?.allowAdultContent === true,
+    );
   }
 }
 

@@ -38,6 +38,8 @@ export class HomepageSectionsService {
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       include: {
         stories: {
+          // Trang chủ công khai: chỉ truyện đã xuất bản và phù hợp mọi lứa tuổi
+          where: { story: { isPublished: true, maturity: 'ALL' } },
           include: {
             story: {
               select: {

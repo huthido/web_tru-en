@@ -589,7 +589,9 @@ export class AuthService {
       return this.updateEmail(userId, newEmail);
     }
 
-    if (!user.password) {
+    // Tài khoản tạo bằng OAuth (kể cả sau này đã đặt mật khẩu) không đổi email ở đây:
+    // set-password không đòi xác minh nên không thể coi mật khẩu đó là bằng chứng chủ tài khoản.
+    if (!user.password || (user.provider && user.provider !== 'local')) {
       throw new ForbiddenException(
         'Tài khoản đăng nhập bằng mạng xã hội không đổi được email tại đây',
       );
@@ -610,30 +612,39 @@ export class AuthService {
       throw new ConflictException('Email đã được sử dụng');
     }
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: { email: newEmail, emailVerified: false },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        displayName: true,
-        avatar: true,
-        role: true,
-      },
+    // Cùng một giao dịch: đổi email + huỷ phiên refresh + huỷ link đặt lại mật khẩu
+    // đã gửi tới email cũ (nếu không, kẻ đọc được hộp thư cũ vẫn chiếm được tài khoản).
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.user.update({
+        where: { id: userId },
+        data: { email: newEmail, emailVerified: false },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          displayName: true,
+          avatar: true,
+          role: true,
+        },
+      });
+      await (tx as any).refreshToken.deleteMany({ where: { userId } });
+      await (tx as any).passwordResetToken.deleteMany({ where: { userId } });
+      return u;
     });
 
-    // Huỷ các phiên refresh cũ (kẻ giữ token đánh cắp không dùng tiếp được)
-    await (this.prisma as any).refreshToken.deleteMany({ where: { userId } });
-    await this.sendEmailVerification(
-      userId,
-      newEmail,
-      user.displayName || user.username,
-    );
+    let mailed = true;
+    try {
+      await this.sendEmailVerification(userId, newEmail, user.displayName || user.username);
+    } catch (err: any) {
+      mailed = false;
+      this.logger.error(`changeEmail: không gửi được thư xác minh cho user ${userId}: ${err?.message}`);
+    }
 
     return {
       success: true,
-      message: 'Đã đổi email. Vui lòng xác minh email mới qua thư vừa gửi.',
+      message: mailed
+        ? 'Đã đổi email. Vui lòng xác minh email mới qua thư vừa gửi (nếu chưa thấy, dùng "Gửi lại email xác minh").'
+        : 'Đã đổi email nhưng chưa gửi được thư xác minh. Hãy dùng "Gửi lại email xác minh".',
       data: { user: updatedUser },
       timestamp: new Date().toISOString(),
     };
@@ -1206,7 +1217,11 @@ export class AuthService {
     //   throw new UnauthorizedException('User account is inactive');
     // }
 
-    // Update user email
+    // Chỉ dành cho tài khoản chưa có email thật (Facebook/Zalo). Nếu không, mã OAuth một lần
+    // có thể bị dùng để đổi email của tài khoản đã có email + mật khẩu.
+    if (!/@(facebook|zalo)\.placeholder$/i.test(oauthCode.user.email || '')) {
+      throw new ForbiddenException('Tài khoản này đã có email, không thể bổ sung lại');
+    }
     await this.updateEmail(oauthCode.user.id, email);
 
     // Generate tokens with new email

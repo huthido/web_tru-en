@@ -230,6 +230,9 @@ export class SearchService {
       const page = options?.page || 1;
       const limit = options?.limit || 20;
       const filters: string[] = ['isPublished = true', 'status = "PUBLISHED"'];
+      // `!=` cũng khớp tài liệu cũ chưa có trường maturity (chưa reindex) nên không làm rỗng kết quả;
+      // lọc trước khi phân trang để total/trang không lệch. Lớp lọc Postgres bên dưới vẫn giữ.
+      if (!options?.allowAdult) filters.push('maturity != "MATURE"');
       if (options?.categories?.length) {
         const list = options.categories.map((c) => `"${c.replace(/"/g, '\\"')}"`).join(', ');
         filters.push(`categories IN [${list}]`);

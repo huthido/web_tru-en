@@ -665,7 +665,7 @@ export class StatisticsService {
   /**
    * Get popular stories based on timeframe
    */
-  async getPopularStories(timeframe: 'day' | 'week' | 'month' | 'all' = 'all', limit: number = 20) {
+  async getPopularStories(timeframe: 'day' | 'week' | 'month' | 'all' = 'all', limit: number = 20, allowAdult = false) {
     const now = new Date();
     let startDate: Date | undefined;
 
@@ -687,6 +687,7 @@ export class StatisticsService {
     const stories = await this.prisma.story.findMany({
       where: {
         isPublished: true,
+        ...(allowAdult ? {} : { maturity: 'ALL' as const }),
         ...(startDate ? { createdAt: { gte: startDate } } : {}),
       },
       take: limit,
@@ -741,7 +742,7 @@ export class StatisticsService {
   /**
    * Get trending stories (based on recent activity)
    */
-  async getTrendingStories(limit: number = 20) {
+  async getTrendingStories(limit: number = 20, allowAdult = false) {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
@@ -749,6 +750,7 @@ export class StatisticsService {
     const stories = await this.prisma.story.findMany({
       where: {
         isPublished: true,
+        ...(allowAdult ? {} : { maturity: 'ALL' as const }),
         OR: [
           { lastChapterAt: { gte: sevenDaysAgo } },
           { updatedAt: { gte: sevenDaysAgo } },
