@@ -489,13 +489,20 @@ export class UsersService {
   }
 
   async updateUser(id: string, data: { role?: string; isActive?: boolean; displayName?: string; bio?: string }) {
+    // Form admin luôn gửi kèm isActive hiện tại: chỉ coi là khoá/mở khoá khi giá trị THỰC SỰ đổi,
+    // tránh đánh dấu bannedAt cho tài khoản chỉ đang chờ kích hoạt khi admin sửa tên/vai trò.
+    let isActiveChanged = false;
+    if (data.isActive !== undefined) {
+      const cur = await this.prisma.user.findUnique({ where: { id }, select: { isActive: true } });
+      isActiveChanged = !!cur && cur.isActive !== data.isActive;
+    }
     return this.prisma.user.update({
       where: { id },
       data: {
         role: data.role as any,
         isActive: data.isActive,
         // khoá bởi admin → bannedAt; mở khoá → xoá
-        ...(data.isActive === false ? { bannedAt: new Date() } : data.isActive === true ? { bannedAt: null } : {}),
+        ...(isActiveChanged ? { bannedAt: data.isActive === false ? new Date() : null } : {}),
         displayName: data.displayName,
         bio: data.bio,
       },
