@@ -1181,7 +1181,9 @@ export class AuthService {
       });
     } catch (error: any) {
       this.logger.error(`Failed to store email verification token: ${error.message}`, error.stack);
-      throw new BadRequestException('Không thể gửi email xác thực');
+      throw strict
+        ? new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.')
+        : new BadRequestException('Không thể gửi email xác thực');
     }
 
     try {

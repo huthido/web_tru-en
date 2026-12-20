@@ -104,8 +104,9 @@ export class EmailService {
             // Verify transporter connection
             this.transporter.verify((error) => {
                 if (error) {
+                    // Chỉ log, KHÔNG huỷ transporter: lỗi mạng thoáng qua lúc khởi động không được làm mọi
+                    // thư sau đó báo "SMTP chưa cấu hình"; sendMail tự kết nối lại và ném đúng lỗi SMTP.
                     this.logger.error('❌ Email transporter verification failed:', error.message);
-                    this.transporter = null;
                 } else {
                     this.logger.log(`✅ Email service ready! Sending from: ${emailUser}`);
                 }
@@ -395,7 +396,13 @@ export class EmailService {
     private async sendEmail(options: EmailOptions): Promise<void> {
         if (this.queueEnabled && this.emailQueue) {
             try {
-                await this.emailQueue.add('send', options);
+                // Truyền tuỳ chọn tường minh: queue inject ở module này đăng ký riêng, không chắc mang defaultJobOptions của QueueModule
+                await this.emailQueue.add('send', options, {
+                    attempts: 3,
+                    backoff: { type: 'exponential', delay: 5_000 },
+                    removeOnComplete: { age: 24 * 3600, count: 1_000 },
+                    removeOnFail: { age: 7 * 24 * 3600 },
+                });
                 this.logger.debug(`Email enqueued for ${options.to} (subject: ${options.subject})`);
                 return;
             } catch (err: any) {
