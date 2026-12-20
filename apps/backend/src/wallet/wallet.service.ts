@@ -1483,7 +1483,19 @@ export class WalletService implements OnModuleInit {
         const processed = await this.prisma.$transaction(async (tx) => {
             const req = await tx.withdrawalRequest.findUnique({ where: { id: requestId } });
             if (!req) throw new NotFoundException('Không tìm thấy yêu cầu rút');
-            if (req.status !== WithdrawalStatus.PENDING) {
+
+            // Chiếm yêu cầu bằng MỘT lệnh cập nhật có điều kiện (status = PENDING): đọc-rồi-ghi riêng lẻ
+            // cho phép hai admin cùng thấy PENDING và cùng hoàn xu. Chỉ giao dịch thắng (count = 1) đi tiếp.
+            const claimed = await tx.withdrawalRequest.updateMany({
+                where: { id: req.id, status: WithdrawalStatus.PENDING },
+                data: {
+                    status: action === 'APPROVE' ? WithdrawalStatus.APPROVED : WithdrawalStatus.REJECTED,
+                    note: note?.trim() || null,
+                    processedById: adminId,
+                    processedAt: new Date(),
+                },
+            });
+            if (claimed.count !== 1) {
                 throw new BadRequestException('Yêu cầu này đã được xử lý');
             }
 
@@ -1502,15 +1514,7 @@ export class WalletService implements OnModuleInit {
                 });
             }
 
-            return tx.withdrawalRequest.update({
-                where: { id: req.id },
-                data: {
-                    status: action === 'APPROVE' ? WithdrawalStatus.APPROVED : WithdrawalStatus.REJECTED,
-                    note: note?.trim() || null,
-                    processedById: adminId,
-                    processedAt: new Date(),
-                },
-            });
+            return tx.withdrawalRequest.findUniqueOrThrow({ where: { id: req.id } });
         });
 
         this.notifyAuthor(

@@ -114,6 +114,9 @@ async function bootstrap() {
   const port = configService.get('PORT') || 3001;
   const host = '0.0.0.0'; // 🔥 Required for Render/Docker to detect the open port
 
+  // SIGTERM (Coolify redeploy) → đóng gọn: dừng nhận request, để BullMQ worker/Prisma/Redis đóng,
+  // job đang chạy không bị cắt giữa chừng.
+  app.enableShutdownHooks();
   await app.listen(port, host);
 
   const url = await app.getUrl();

@@ -472,3 +472,50 @@ describe('WalletService — yêu thưởng (bonusBalance)', () => {
         expect(WalletService.saleNoticeText('Chương "A"', 0, 50)).toBeNull();
     });
 });
+
+describe('WalletService — processWithdrawal', () => {
+    function setup(statusStore: { status: string }) {
+        const svc = makeService();
+        const store: Record<string, MockWallet> = { author: makeWallet('author') };
+        const tx: any = makeMockTx(store);
+        tx.withdrawalRequest = {
+            findUnique: jest.fn(async () => ({ id: 'r1', userId: 'author', amount: 100, status: statusStore.status })),
+            // updateMany có điều kiện: chỉ thắng khi trạng thái hiện tại thật sự là PENDING (mô phỏng khoá hàng của DB)
+            updateMany: jest.fn(async ({ where, data }: any) => {
+                if (statusStore.status !== where.status) return { count: 0 };
+                statusStore.status = data.status;
+                return { count: 1 };
+            }),
+            findUniqueOrThrow: jest.fn(async () => ({ id: 'r1', userId: 'author', amount: 100, status: statusStore.status, note: null })),
+        };
+        (svc as any).prisma.$transaction = async (fn: any) => fn(tx);
+        (svc as any).notifyAuthor = () => undefined;
+        return { svc, store, tx };
+    }
+
+    it('hai lệnh REJECT đồng thời chỉ hoàn xu một lần', async () => {
+        const state = { status: 'PENDING' };
+        const { svc, store } = setup(state);
+
+        // Cả hai cùng đọc thấy PENDING (findUnique mock luôn trả PENDING), chỉ updateMany có điều kiện phân xử.
+        const results = await Promise.allSettled([
+            svc.processWithdrawal('admin1', 'r1', 'REJECT'),
+            svc.processWithdrawal('admin2', 'r1', 'REJECT'),
+        ]);
+
+        expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+        expect(store.author.earnedBalance).toBe(100); // hoàn đúng 100, không phải 200
+    });
+
+    it('APPROVE không hoàn xu và yêu cầu đã xử lý bị từ chối', async () => {
+        const state = { status: 'PENDING' };
+        const { svc, store } = setup(state);
+
+        await svc.processWithdrawal('admin1', 'r1', 'APPROVE');
+        expect(store.author.earnedBalance).toBe(0);
+
+        await expect(svc.processWithdrawal('admin2', 'r1', 'REJECT')).rejects.toThrow('đã được xử lý');
+        expect(store.author.earnedBalance).toBe(0);
+    });
+});

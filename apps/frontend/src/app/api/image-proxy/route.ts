@@ -207,7 +207,12 @@ export async function GET(req: NextRequest) {
       }
 
       const contentType = result.contentType ?? 'image/jpeg';
-      if (!contentType.startsWith('image/')) return new NextResponse('Not an image', { status: 415 });
+      // Chỉ ảnh điểm ảnh: image/svg+xml chạy được script khi mở thẳng URL proxy (XSS cùng origin),
+      // nên không đủ để chỉ kiểm tiền tố "image/".
+      const mime = contentType.split(';')[0].trim().toLowerCase();
+      if (!/^image\/(jpeg|jpg|png|gif|webp|avif|apng|bmp|x-icon|vnd\.microsoft\.icon)$/.test(mime)) {
+        return new NextResponse('Unsupported image type', { status: 415 });
+      }
 
       return new NextResponse((result.body ?? null) as unknown as BodyInit, {
         status: 200,
@@ -215,6 +220,8 @@ export async function GET(req: NextRequest) {
           'Content-Type': contentType,
           'Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
           'X-Content-Type-Options': 'nosniff',
+          // Phòng thủ chiều sâu: dù trình duyệt có hiểu nhầm nội dung, không được chạy script/tải gì.
+          'Content-Security-Policy': "default-src 'none'; sandbox",
         },
       });
     }
