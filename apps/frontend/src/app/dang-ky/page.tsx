@@ -50,8 +50,17 @@ export default function RegisterPage() {
     setConsentWarn(!agreed);
     if (!agreed) {
       // Đưa người dùng tới ô tích (nút Đăng ký nằm cuối form, cảnh báo ở trên cùng sẽ ngoài khung nhìn).
-      agreeRef.current?.focus();
-      agreeRef.current?.scrollIntoView({ block: 'center' });
+      // Tự tính vị trí (iOS 12–13 không hiểu scrollIntoView dạng object, sẽ dí ô tích sát mép trên dưới header cố định).
+      const el = agreeRef.current;
+      if (el) {
+        const top = el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop);
+        window.scrollTo(0, Math.max(0, top - window.innerHeight / 2));
+        try {
+          el.focus({ preventScroll: true });
+        } catch {
+          el.focus();
+        }
+      }
     }
     return agreed;
   };

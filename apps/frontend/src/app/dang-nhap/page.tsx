@@ -273,7 +273,7 @@ export default function LoginPage() {
           </button>
 
           <p className="text-xs text-on-surface-variant text-center">
-            Đăng nhập bằng Google, Facebook hoặc Zalo lần đầu sẽ tạo tài khoản mới, nghĩa là bạn đồng ý với{' '}
+            Đăng nhập bằng Google hoặc Facebook lần đầu sẽ tạo tài khoản mới, nghĩa là bạn đồng ý với{' '}
             <Link href="/dieu-khoan" target="_blank" className="text-primary underline">
               Điều khoản sử dụng
             </Link>{' '}
