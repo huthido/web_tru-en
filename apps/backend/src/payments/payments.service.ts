@@ -877,7 +877,8 @@ export class PaymentsService {
           status: PaymentStatus.COMPLETED,
           txnRef: `google-${orderId}`,
           providerTxn: orderId,
-          providerData: result.raw as any,
+          // Lưu purchaseToken để webhook hoàn tiền/đối soát tay tra lại được giao dịch (Google không trả token trong `raw`).
+          providerData: { ...((result.raw as object) ?? {}), purchaseToken: opts.purchaseToken } as any,
           paidAt: new Date(),
         },
       });

@@ -219,6 +219,13 @@ services:
       GOOGLE_PUBSUB_AUDIENCE: ${GOOGLE_PUBSUB_AUDIENCE:-}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       TERMS_VERSION: ${TERMS_VERSION:-}
+      # Biến code đọc nhưng trước đây compose không truyền (đặt trên Coolify không tới được backend). Trống = mặc định của code.
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      MOBILE_APP_SCHEME: ${MOBILE_APP_SCHEME:-}
+      FB_PROMO_SITE_URL: ${FB_PROMO_SITE_URL:-}
+      TTS_WORKER_WAIT_MS: ${TTS_WORKER_WAIT_MS:-}
+      TTS_WORKER_COOLDOWN_MS: ${TTS_WORKER_COOLDOWN_MS:-}
       # Google Play: tên gói (kiểm packageName của webhook) + JSON service account (tra cứu giao dịch).
       GOOGLE_PLAY_PACKAGE_NAME: ${GOOGLE_PLAY_PACKAGE_NAME:-}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
