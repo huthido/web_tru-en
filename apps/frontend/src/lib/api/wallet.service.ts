@@ -71,6 +71,8 @@ export interface WithdrawalRequest {
     };
     /** Tín hiệu rủi ro rửa xu qua ủng hộ (chỉ có với yêu cầu đang chờ). */
     risk?: { reasons: string[]; donationNet30d: number; donors: number; topDonorPercent: number } | null;
+    /** true = không tính được tín hiệu rủi ro (đừng hiểu là "không có dấu hiệu"). */
+    riskUnavailable?: boolean;
 }
 
 export interface RequestWithdrawalPayload {

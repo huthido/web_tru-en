@@ -20,7 +20,7 @@ const STATUS_CLS: Record<string, string> = {
 
 export default function AdminWithdrawalsPage() {
     const [tab, setTab] = useState<WithdrawalStatus | 'ALL'>('PENDING');
-    const { data: rows = [], isLoading } = useAdminWithdrawals(tab === 'ALL' ? undefined : tab);
+    const { data: rows = [], isLoading, isError, refetch } = useAdminWithdrawals(tab === 'ALL' ? undefined : tab);
     const process = useProcessWithdrawal();
     const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -76,13 +76,21 @@ export default function AdminWithdrawalsPage() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-outline-variant">
-                                {rows.length === 0 ? (
+                                {isError ? (
+                                    <tr><td colSpan={6} className="px-4 py-8 text-center text-red-500">
+                                        Không tải được danh sách yêu cầu.{' '}
+                                        <button type="button" onClick={() => refetch()} className="underline">Thử lại</button>
+                                    </td></tr>
+                                ) : rows.length === 0 ? (
                                     <tr><td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">Không có yêu cầu nào</td></tr>
                                 ) : rows.map((w) => (
                                     <tr key={w.id} className="hover:bg-surface-container-high/50">
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-on-surface">{w.user?.displayName || w.user?.username || '—'}</div>
                                             <div className="text-xs text-on-surface-variant">{w.user?.email}</div>
+                                            {w.riskUnavailable && (
+                                              <div className="mt-1 text-xs text-amber-600">Chưa tính được tín hiệu rủi ro — tự kiểm tra trước khi duyệt</div>
+                                            )}
                                             {w.risk && w.risk.reasons.length > 0 && (
                                               <div className="mt-1 text-xs text-red-500 max-w-[260px]">
                                                 ⚠ Nghi ngờ rửa xu: {w.risk.reasons.join('; ')}

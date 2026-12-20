@@ -1467,44 +1467,59 @@ export class WalletService implements OnModuleInit {
                 user: { select: { id: true, username: true, displayName: true, email: true, createdAt: true } },
             },
         });
-        const risks = await this.donationRisk(rows.filter((r) => r.status === 'PENDING').map((r) => r.userId));
-        return rows.map((r) => ({ ...r, risk: risks.get(r.userId) ?? null }));
+        let risks: Awaited<ReturnType<WalletService['donationRisk']>> | null = null;
+        try {
+            risks = await this.donationRisk(rows.filter((r) => r.status === 'PENDING').map((r) => r.userId));
+        } catch (e) {
+            // Không để lỗi phần cảnh báo làm mất cả danh sách yêu cầu rút; báo cho giao diện biết là chưa tính được.
+            this.logger.error(`Không tính được tín hiệu rủi ro rút xu: ${(e as Error).message}`);
+        }
+        return rows.map((r) => ({
+            ...r,
+            risk: risks ? (risks.get(r.userId) ?? null) : null,
+            riskUnavailable: risks === null && r.status === 'PENDING',
+        }));
     }
 
     /**
      * Đường rửa xu: nạp (xu nạp, không rút được) → ủng hộ tài khoản phụ → thành xu doanh thu rút được.
      * Admin duyệt tay nên chỉ cần cho admin thấy dấu hiệu: ít người ủng hộ, một người chiếm gần hết,
-     * người ủng hộ là tài khoản mới tạo, người nhận cũng là tài khoản mới.
+     * người ủng hộ là tài khoản mới tạo LÚC ỦNG HỘ (không phải lúc admin xem), người nhận cũng mới.
+     * Cộng gộp ngay trong DB (không giới hạn số dòng nên không bị cắt âm thầm).
      */
     private async donationRisk(authorIds: string[]) {
         const out = new Map<string, { reasons: string[]; donationNet30d: number; donors: number; topDonorPercent: number }>();
         const ids = [...new Set(authorIds)];
         if (ids.length === 0) return out;
         const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
-        const donations = await this.prisma.authorDonation.findMany({
-            where: { authorId: { in: ids }, createdAt: { gte: since } },
-            select: { authorId: true, userId: true, netAmount: true, user: { select: { createdAt: true } }, author: { select: { createdAt: true } } },
-            take: 5000,
-        });
+        const rows = await this.prisma.$queryRaw<
+            Array<{ authorId: string; userId: string; net: number; newNet: number }>
+        >(Prisma.sql`
+            SELECT d."authorId", d."userId",
+                   SUM(d."netAmount")::int AS net,
+                   SUM(CASE WHEN d."createdAt" - u."createdAt" < interval '7 days' THEN d."netAmount" ELSE 0 END)::int AS "newNet"
+            FROM author_donations d
+            JOIN users u ON u.id = d."userId"
+            WHERE d."authorId" = ANY(${ids}::text[]) AND d."createdAt" >= ${since}
+            GROUP BY d."authorId", d."userId"
+        `);
+        const authors = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, createdAt: true } });
+        const authorCreated = new Map(authors.map((a) => [a.id, a.createdAt.getTime()]));
         const DAY = 24 * 3600 * 1000;
         for (const id of ids) {
-            const list = donations.filter((d) => d.authorId === id);
+            const list = rows.filter((r) => r.authorId === id);
             if (list.length === 0) continue;
-            const total = list.reduce((s, d) => s + d.netAmount, 0);
-            const byDonor = new Map<string, number>();
-            let fromNewDonors = 0;
-            for (const d of list) {
-                byDonor.set(d.userId, (byDonor.get(d.userId) ?? 0) + d.netAmount);
-                if (Date.now() - d.user.createdAt.getTime() < 7 * DAY) fromNewDonors += d.netAmount;
-            }
-            const top = Math.max(...byDonor.values());
+            const total = list.reduce((sum, r) => sum + r.net, 0);
+            const fromNewDonors = list.reduce((sum, r) => sum + r.newNet, 0);
+            const top = Math.max(...list.map((r) => r.net));
             const topPct = total > 0 ? Math.round((top / total) * 100) : 0;
             const reasons: string[] = [];
-            if (byDonor.size <= 2 && total >= 1000) reasons.push(`chỉ ${byDonor.size} người ủng hộ ${total} yêu trong 30 ngày`);
-            if (byDonor.size > 2 && topPct >= 80) reasons.push(`một người chiếm ${topPct}% ủng hộ`);
-            if (total > 0 && fromNewDonors / total >= 0.5) reasons.push('trên 50% ủng hộ từ tài khoản mới (<7 ngày)');
-            if (Date.now() - list[0].author.createdAt.getTime() < 14 * DAY && total >= 1000) reasons.push('tài khoản nhận mới (<14 ngày)');
-            out.set(id, { reasons, donationNet30d: total, donors: byDonor.size, topDonorPercent: topPct });
+            if (list.length <= 2 && total >= 1000) reasons.push(`chỉ ${list.length} người ủng hộ ${total} yêu trong 30 ngày`);
+            if (list.length > 2 && topPct >= 80) reasons.push(`một người chiếm ${topPct}% ủng hộ`);
+            if (total > 0 && fromNewDonors / total >= 0.5) reasons.push('trên 50% ủng hộ từ tài khoản mới (<7 ngày lúc ủng hộ)');
+            const created = authorCreated.get(id);
+            if (created && Date.now() - created < 14 * DAY && total >= 1000) reasons.push('tài khoản nhận mới (<14 ngày)');
+            out.set(id, { reasons, donationNet30d: total, donors: list.length, topDonorPercent: topPct });
         }
         return out;
     }
