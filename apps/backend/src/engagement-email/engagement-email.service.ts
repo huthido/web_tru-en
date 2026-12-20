@@ -284,6 +284,8 @@ export class EngagementEmailService {
   @Cron('0 12 * * *') // 19:00 giờ Việt Nam
   async readerDigestCron() {
     try {
+      // Nhiều instance / restart đúng giờ cron: chỉ MỘT nơi gửi (tránh email trùng).
+      if (!(await this.redis.tryLock(`email:reader-digest:${new Date().toISOString().slice(0, 10)}`, 6 * 60 * 60))) return;
       const res = await this.runReaderDigest(false);
       if (res.enabled) {
         this.logger.log(
@@ -674,8 +676,7 @@ export class EngagementEmailService {
     try {
       // Chặn chạy đôi (nhiều instance / restart đúng giờ cron).
       const key = `email:author-report:${new Date().toISOString().slice(0, 10)}`;
-      if (await this.redis.get(key)) return;
-      await this.redis.set(key, '1', 6 * 60 * 60);
+      if (!(await this.redis.tryLock(key, 6 * 60 * 60))) return;
       const res = await this.runAuthorReport(false);
       if (res.enabled) {
         this.logger.log(

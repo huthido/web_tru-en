@@ -25,6 +25,7 @@ export type RootStackParamList = {
     Rewards: undefined;
     Transactions: undefined;
     Notifications: undefined;
+    BlockedUsers: undefined;
     Settings: undefined;
     SafetyControls: undefined;
     EditProfile: undefined;

@@ -24,6 +24,7 @@ import { WalletScreen } from '@/screens/WalletScreen';
 import { RewardsScreen } from '@/screens/RewardsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { GuestProfileScreen } from '@/screens/GuestProfileScreen';
+import { BlockedUsersScreen } from '@/screens/BlockedUsersScreen';
 import { StoryDetailScreen } from '@/screens/StoryDetailScreen';
 import { ReaderScreen } from '@/screens/ReaderScreen';
 import { MyStoriesScreen } from '@/screens/author/MyStoriesScreen';
@@ -278,6 +279,11 @@ export const RootNavigator: React.FC = () => {
                             name="Transactions"
                             component={TransactionsScreen}
                             options={{ title: 'Lịch sử giao dịch' }}
+                        />
+                        <Stack.Screen
+                            name="BlockedUsers"
+                            component={BlockedUsersScreen}
+                            options={{ title: 'Người đã chặn' }}
                         />
                         <Stack.Screen
                             name="Notifications"

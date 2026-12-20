@@ -19,7 +19,7 @@ Code đã sửa nằm trong các commit chưa push/redeploy (xem `git log`). Nh�
 
 ## Việc kỹ thuật còn lại (chưa làm, cần ngồi riêng)
 - Nâng Node 20 → 22 trong Dockerfile (CI mới đã dùng 22; cần build thử trước khi deploy) và ghim digest image.
-- Redis đặt mật khẩu + tăng maxmemory; khoá phân tán cho cron khi chạy nhiều instance; cache Redis cho trang chủ (`getRecommended/getRandom/getBestOf*`); retention cho `view_logs`/`ad_*`/`audio_listens`.
-- Phân biệt lỗi tạm thời của Google CANCEL; đối soát hoàn tiền qua API Apple/Google; màn bỏ chặn người dùng trên mobile; giám sát/cảnh báo TTS; healthcheck sâu (DB/Redis); `.env.example`/compose thiếu ~12 biến.
+- Redis đặt mật khẩu + tăng maxmemory (cần đổi biến trên Coolify); cache Redis cho trang chủ (`getRecommended/getRandom/getBestOf*`); retention cho `view_logs`/`ad_*`/`audio_listens` — CẦN BẠN QUYẾT: các bảng này đang nuôi xếp hạng theo kỳ, biểu đồ lượt xem, đếm người nghe duy nhất và đối soát quảng cáo, xoá bản ghi cũ sẽ làm đổi số liệu (nên gộp thành bảng tổng theo ngày trước khi xoá).
+- Đối soát hoàn tiền qua API Apple/Google; giám sát/cảnh báo TTS; healthcheck sâu (DB/Redis); `.env.example`/compose thiếu ~12 biến.
 - Xoá tài khoản mới là xoá mềm, chưa có xuất dữ liệu cá nhân/quy trình bản quyền.
 - Chạy đủ jest (máy dev chậm: >10 phút, bị timeout) trước khi release.

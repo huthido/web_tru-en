@@ -1116,7 +1116,8 @@ export class PaymentsService {
       // redeem stored the orderId; purchaseToken is inside `raw.purchaseToken`
       // only if we ever stored it. We didn't, so re-verify to learn orderId).
       const re = await this.googlePlay.verifyPurchase({ productId: sku, purchaseToken });
-      let providerTxn: string | undefined = re.transactionId;
+      // Giao dịch đã bị huỷ: verify trả purchaseState=1 kèm raw.orderId — dùng luôn, khỏi quét.
+      let providerTxn: string | undefined = re.transactionId ?? ((re.raw as any)?.orderId || undefined);
       if (!providerTxn) {
         // Fallback: scan recent GOOGLE_PLAY payments for one whose providerData
         // contains this purchaseToken. Bounded scan to avoid scanning all rows.
@@ -1136,6 +1137,12 @@ export class PaymentsService {
           JSON.stringify(p.providerData ?? {}).includes(purchaseToken),
         );
         providerTxn = hit?.providerTxn ?? undefined;
+      }
+      if (!providerTxn && !re.valid && re.purchaseState === undefined && String(re.error ?? '').startsWith('Google verify exception')) {
+        // Google API lỗi tạm thời (mạng/5xx) VÀ không tìm thấy giao dịch theo cách khác → để Pub/Sub gửi lại,
+        // đừng nuốt sự kiện hoàn tiền.
+        this.logger.error(`Google CANCEL: verify lỗi tạm thời, yêu cầu gửi lại webhook (${re.error})`);
+        throw Object.assign(new Error(String(re.error)), { retryWebhook: true });
       }
       if (!providerTxn) {
         this.logger.warn(`Google CANCEL: cannot resolve orderId for token ${purchaseToken.slice(0, 12)}…`);

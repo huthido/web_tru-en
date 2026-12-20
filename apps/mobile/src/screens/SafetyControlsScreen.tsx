@@ -129,6 +129,19 @@ export const SafetyControlsScreen: React.FC = () => {
 
             {/* Tiêu chuẩn + kênh báo cáo an toàn trẻ em — ngay trong ứng dụng. */}
             <View style={styles.group}>
+                {isAuthenticated ? (
+                    <Pressable
+                        style={[styles.row, styles.rowDivider]}
+                        onPress={() => nav.navigate('BlockedUsers')}
+                    >
+                        <Ionicons name="person-remove-outline" size={22} color={colors.onSurfaceVariant} />
+                        <View style={styles.rowBody}>
+                            <Text style={styles.rowTitle}>Người đã chặn</Text>
+                            <Text style={styles.rowDesc}>Xem danh sách và bỏ chặn.</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+                    </Pressable>
+                ) : null}
                 <Pressable
                     style={[styles.row, styles.rowDivider]}
                     onPress={() => nav.navigate('ChildSafety')}
