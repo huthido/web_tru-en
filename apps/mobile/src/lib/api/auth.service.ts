@@ -79,7 +79,9 @@ export const AuthApi = {
             // envelope, then the `.user` nesting (fall back defensively).
             const payload = (res.data.data ?? res.data) as { user?: AuthUser } | AuthUser;
             return ((payload as { user?: AuthUser })?.user ?? (payload as AuthUser)) ?? null;
-        } catch {
+        } catch (e: any) {
+            // Không phân biệt được "chưa đăng nhập" với "server bận" ở giá trị trả về; ghi log để debug.
+            console.warn('AuthApi.me failed', e?.response?.status ?? e?.code ?? e?.message);
             return null;
         }
     },

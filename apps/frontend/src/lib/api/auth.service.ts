@@ -124,7 +124,8 @@ export const authService = {
   },
 
   getMe: async (): Promise<ApiResponse<{ user: AuthResponse['user'] }>> => {
-    const response = await apiClient.get<{ user: AuthResponse['user'] }>('/auth/me');
+    // Timeout ngắn: server treo thì báo sớm (thử lại/nút "Thử lại") thay vì giữ màn chờ ~30s mỗi lượt.
+    const response = await apiClient.get<{ user: AuthResponse['user'] }>('/auth/me', { timeout: 8000 });
     return asApiResponse(response.data);
   },
 

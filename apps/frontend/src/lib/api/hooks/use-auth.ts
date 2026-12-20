@@ -57,7 +57,7 @@ export const useAuth = () => {
     retry: (failureCount, err: any) => {
       const status = err?.response?.status;
       const transient = status === undefined || status >= 500 || status === 429;
-      return transient && failureCount < 3;
+      return transient && failureCount < 2;
     },
     retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
     retryOnMount: false,

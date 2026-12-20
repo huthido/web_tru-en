@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { AuthApi, AuthUser } from '@/lib/api/auth.service';
 import { registerAuthFailureHandler, tokenStorage } from '@/lib/api/client';
 import { signInWithOAuth, type OAuthProvider } from '@/lib/api/oauth.service';
@@ -30,6 +31,19 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<AuthUser | null>(null);
     const [isBooting, setIsBooting] = useState(true);
+    const userRef = useRef<AuthUser | null>(null);
+    userRef.current = user;
+
+    // Quay lại foreground mà còn token nhưng chưa có user (lần khởi động gặp server bận): thử lại /auth/me.
+    useEffect(() => {
+        const sub = AppState.addEventListener('change', async (state) => {
+            if (state !== 'active' || userRef.current) return;
+            if (!(await tokenStorage.getAccess())) return;
+            const me = await AuthApi.me(10000);
+            if (me) setUser(me);
+        });
+        return () => sub.remove();
+    }, []);
 
     // On forced logout from the API client (refresh failed), clear state.
     useEffect(() => {
