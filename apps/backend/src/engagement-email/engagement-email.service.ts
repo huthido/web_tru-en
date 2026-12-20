@@ -678,8 +678,13 @@ export class EngagementEmailService {
       // Chặn chạy đôi (nhiều instance / restart đúng giờ cron).
       const key = `email:author-report:${new Date().toISOString().slice(0, 10)}`;
       // Báo cáo tác giả KHÔNG có mốc chống trùng theo người → Redis lỗi (null) thì bỏ lượt (báo error), tránh gửi đôi.
-      if ((await this.redis.tryLock(key, 6 * 60 * 60)) !== true) {
-        this.logger.error('Báo cáo tuần tác giả: bỏ lượt (nơi khác đã giữ khoá hoặc Redis lỗi).');
+      const lock = await this.redis.tryLock(key, 6 * 60 * 60);
+      if (lock === false) {
+        this.logger.log('Báo cáo tuần tác giả: nơi khác đã giữ khoá, bỏ qua lượt này.');
+        return;
+      }
+      if (lock === null) {
+        this.logger.error('Báo cáo tuần tác giả: Redis lỗi nên CHƯA gửi báo cáo tuần này (cron chạy lại tuần sau; gửi bù bằng cách chạy lại thủ công khi Redis ổn).');
         return;
       }
       const res = await this.runAuthorReport(false);

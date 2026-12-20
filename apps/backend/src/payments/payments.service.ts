@@ -1147,7 +1147,7 @@ export class PaymentsService {
       if (!providerTxn) {
         this.logger.error(
           `Google CANCEL: CẦN ĐỐI SOÁT TAY — không tìm được giao dịch (sku=${sku}, token=${purchaseToken.slice(0, 12)}…, ` +
-            `eventTime=${decoded?.eventTimeMillis}, verify=${re.error ?? 'không lỗi'}). Tra Google Play Console theo token rồi thu hồi xu thủ công nếu là hoàn tiền thật.`,
+            `eventTime=${decoded?.eventTimeMillis}, verify=${re.error ?? 'không lỗi'}). Console không tra được theo purchase token: đối chiếu thời điểm + sku với đơn hoàn tiền trong Play Console (Order management) rồi thu hồi xu thủ công nếu là hoàn tiền thật.`,
         );
         return { ok: true };
       }
