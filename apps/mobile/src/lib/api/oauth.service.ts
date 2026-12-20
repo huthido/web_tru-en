@@ -13,6 +13,13 @@ const APP_REDIRECT = 'webtruyen://auth';
 
 const ERROR_MESSAGES: Record<string, string> = {
     oauth_failed: 'Đăng nhập OAuth thất bại. Vui lòng thử lại.',
+    provider_email_unconfirmed:
+        'Email này đã có tài khoản nhưng nhà cung cấp không xác nhận bạn là chủ email. Hãy đăng nhập bằng cách bạn đã dùng trước đó.',
+    account_disabled: 'Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên.',
+    email_unverified:
+        'Email này gắn với một tài khoản chưa xác minh. Hãy đăng nhập bằng cách bạn đã dùng trước đó.',
+    oauth_conflict:
+        'Email này đã có tài khoản đăng ký bằng mật khẩu. Hãy đăng nhập bằng email và mật khẩu.',
     verification_required:
         'Tài khoản chưa xác minh email. Vui lòng kiểm tra hộp thư rồi thử lại.',
     email_required:

@@ -343,6 +343,11 @@ export class AuthService {
         const { password: _, ...result } = user;
         return { user: result };
       } else {
+        // Đã xác minh email mà vẫn không đăng nhập được = bị admin khoá: không tự mở khoá, không gửi thư.
+        if (user.emailVerified && !user.isActive) {
+          this.logger.warn(`OAuth refused: tài khoản bị khoá ${user.email} (${user.id})`);
+          return { conflict: 'account_disabled', email: user.email } as any;
+        }
         // ⚠️ User chưa active hoặc chưa verify → Gửi lại email verification (nếu required)
         if (requireEmailVerification) {
           this.logger.warn(`OAuth user not verified: ${user.email} (${user.id}) - Resending verification`);
@@ -395,7 +400,7 @@ export class AuthService {
             this.logger.warn(
               `OAuth link refused: ${oauthUser.provider} không xác nhận email ${oauthUser.email} của tài khoản đã có`,
             );
-            return { conflict: 'email_unverified', email: oauthUser.email } as any;
+            return { conflict: 'provider_email_unconfirmed', email: oauthUser.email } as any;
           }
 
           // 🔒 Email của tài khoản này chưa ai chứng minh (vd. người dùng Facebook/Zalo tự điền
@@ -571,7 +576,9 @@ export class AuthService {
           ? 'Email này đã có tài khoản đăng ký bằng mật khẩu, hãy đăng nhập bằng email và mật khẩu'
           : appleResult.conflict === 'account_disabled'
             ? 'Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên'
-            : 'Email này gắn với một tài khoản chưa xác minh, hãy đăng nhập bằng cách đã dùng trước đó',
+            : appleResult.conflict === 'provider_email_unconfirmed'
+              ? 'Email này đã có tài khoản nhưng Apple không xác nhận bạn là chủ email, hãy đăng nhập bằng cách đã dùng trước đó'
+              : 'Email này gắn với một tài khoản chưa xác minh, hãy đăng nhập bằng cách đã dùng trước đó',
       );
     }
     const { user } = appleResult;
@@ -646,7 +653,13 @@ export class AuthService {
   private async revokeUntrustedCredentials(userId: string) {
     // Access token (JWT, sống tối đa 1 giờ) không tra DB được → ghi mốc thu hồi để
     // JwtStrategy từ chối token cấp trước mốc này. TTL dài hơn tuổi thọ token.
-    await this.redis.set(`auth:revoked:${userId}`, String(Math.floor(Date.now() / 1000)), 2 * 60 * 60);
+    const revokedKey = `auth:revoked:${userId}`;
+    await this.redis.set(revokedKey, String(Math.floor(Date.now() / 1000)), 2 * 60 * 60);
+    if (!(await this.redis.existsStrict(revokedKey).catch(() => false))) {
+      this.logger.error(
+        `Không ghi được mốc thu hồi access token của user ${userId} (Redis tắt/lỗi): access token cũ còn dùng được tối đa 1 giờ`,
+      );
+    }
     await Promise.all([
       (this.prisma as any).userPushToken.deleteMany({ where: { userId } }),
       (this.prisma as any).webPushSubscription.deleteMany({ where: { userId } }),
@@ -1162,6 +1175,15 @@ export class AuthService {
       if (verificationToken.expiresAt < new Date()) {
         await (this.prisma as any).emailVerificationToken.delete({ where: { id: verificationToken.id } });
         throw new BadRequestException('Token đã hết hạn. Vui lòng yêu cầu gửi lại email xác thực');
+      }
+
+      // Link xác minh cấp trước lúc bị khoá không được dùng để mở khoá tài khoản.
+      const current = await this.prisma.user.findUnique({
+        where: { id: verificationToken.userId },
+        select: { emailVerified: true, isActive: true },
+      });
+      if (current && current.emailVerified && !current.isActive) {
+        throw new ForbiddenException('Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên');
       }
 
       // 🔥 UPDATE: Activate user account

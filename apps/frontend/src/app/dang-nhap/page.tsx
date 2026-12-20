@@ -32,6 +32,7 @@ export default function LoginPage() {
         'Tài khoản Zalo này chưa được liên kết. Hãy đăng ký/đăng nhập bằng Google, Facebook hoặc email trước, rồi vào Tài khoản → "Liên kết Zalo".',
       oauth_conflict: 'Email này đã có tài khoản đăng ký bằng mật khẩu. Hãy đăng nhập bằng email và mật khẩu.',
       email_unverified: 'Email này gắn với một tài khoản chưa được xác minh. Hãy đăng nhập bằng cách bạn đã dùng trước đó, hoặc dùng Google/Apple (có xác nhận email).',
+      provider_email_unconfirmed: 'Email này đã có tài khoản nhưng nhà cung cấp đăng nhập không xác nhận bạn là chủ email. Hãy đăng nhập bằng cách bạn đã dùng trước đó (Google/Apple/email).',
       account_disabled: 'Tài khoản này đang bị khoá. Vui lòng liên hệ quản trị viên.',
       oauth_failed: 'Đăng nhập thất bại, vui lòng thử lại.',
     };
