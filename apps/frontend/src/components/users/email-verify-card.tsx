@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
 import { apiClient } from '@/lib/api/client';
 
 /** Nhắc xác minh email + gửi lại thư, chỉ hiện khi tài khoản có email thật chưa xác minh. */
 export function EmailVerifyCard() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -17,8 +19,12 @@ export function EmailVerifyCard() {
     setSending(true);
     setMessage('');
     try {
+      // Có thể đã xác minh ở thiết bị khác: tải lại trạng thái trước, thẻ tự ẩn nếu đã xong.
+      await queryClient.refetchQueries({ queryKey: ['auth', 'me'] });
+      const fresh: any = queryClient.getQueryData(['auth', 'me']);
+      if (fresh?.emailVerified === true) return;
       await apiClient.post('/auth/resend-verification', { email });
-      setMessage('Đã yêu cầu gửi lại. Hãy kiểm tra hộp thư (cả mục thư rác) sau vài phút.');
+      setMessage('Đã yêu cầu gửi thư. Hãy kiểm tra hộp thư (cả mục thư rác) sau vài phút; nếu vẫn không thấy, hãy liên hệ hỗ trợ.');
     } catch (err: any) {
       setMessage(
         err?.response?.status === 429
