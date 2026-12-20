@@ -932,7 +932,8 @@ export class PaymentsService {
         // Xác thực lỗi (giả mạo, hoặc logic kiểm x5c của mình sai/Apple đổi chuỗi): trả 5xx để Apple gửi lại
         // sau khi sửa (đó là cơ chế đối soát). KHÔNG log payload thô: người gọi chưa xác thực quyết định nội dung log.
         const raw = String(signedPayload);
-        const clean = (v: unknown) => String(v ?? '').replace(/[^\w.\-:/ ]/g, '?').slice(0, 80);
+        const clean = (v: unknown) =>
+          typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[^\w.\-:/ ]/g, '?').slice(0, 80) : '?';
         const peek = (jws: unknown): any => {
           try {
             const part = String(jws).split('.')[1] ?? '';

@@ -13,6 +13,23 @@ import { AppLoggerService } from '../logger/logger.service';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+  /** Che giá trị theo TÊN trường (mật khẩu, token, mã...) ở mọi đường, rồi cắt 500 ký tự. */
+  private static redactBody(body: unknown): string {
+    const SENSITIVE = /pass(word)?|secret|token|authorization|otp|code|signedpayload|private|apikey|api_key/i;
+    const walk = (v: any, depth: number): any => {
+      if (depth > 4 || v === null || typeof v !== 'object') return v;
+      if (Array.isArray(v)) return v.slice(0, 20).map((x) => walk(x, depth + 1));
+      const out: Record<string, any> = {};
+      for (const [k, val] of Object.entries(v)) out[k] = SENSITIVE.test(k) ? '[ĐÃ CHE]' : walk(val, depth + 1);
+      return out;
+    };
+    try {
+      return JSON.stringify(walk(body, 0)).substring(0, 500);
+    } catch {
+      return '[không đọc được body]';
+    }
+  }
+
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
   constructor(
@@ -60,7 +77,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       // và đăng nhập/đăng ký/đặt lại mật khẩu (body chứa mật khẩu, token).
       body:
         request.body && !/\/(payments|auth|wallet)\//i.test(request.url ?? '')
-          ? JSON.stringify(request.body).substring(0, 500)
+          ? AllExceptionsFilter.redactBody(request.body)
           : undefined,
     };
 
