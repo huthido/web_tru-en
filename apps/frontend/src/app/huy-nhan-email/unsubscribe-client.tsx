@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiClient } from '@/lib/api/client';
 
-type State = 'confirm' | 'working' | 'unsubscribed' | 'resubscribed' | 'error';
+type State = 'confirm' | 'working' | 'unsubscribed' | 'resubscribed' | 'error' | 'retry';
 
 /**
  * Trang đích của link "Huỷ nhận email cập nhật" trong thư. Không cần đăng nhập
@@ -17,21 +17,33 @@ export function UnsubscribeClient() {
   const u = params?.get('u') || '';
   const t = params?.get('t') || '';
   const [state, setState] = useState<State>(u && t ? 'confirm' : 'error');
+  // Giá trị "email cập nhật" trước khi huỷ — để "Nhận lại" không bật email người dùng đã tự tắt.
+  const [previous, setPrevious] = useState(true);
+  const [lastAction, setLastAction] = useState<'unsubscribe' | 'resubscribe'>('unsubscribe');
+
+  // 400 = liên kết sai/hết hạn; lỗi mạng, 429, 5xx = tạm thời, cho thử lại.
+  const failed = (err: any) => setState(err?.response?.status === 400 ? 'error' : 'retry');
 
   const unsubscribe = () => {
+    setLastAction('unsubscribe');
     setState('working');
     apiClient
       .post('/email-preferences/unsubscribe', { u, t })
-      .then(() => setState('unsubscribed'))
-      .catch(() => setState('error'));
+      .then((res: any) => {
+        const prev = res?.data?.previousEmailUpdates;
+        setPrevious(typeof prev === 'boolean' ? prev : true);
+        setState('unsubscribed');
+      })
+      .catch(failed);
   };
 
   const resubscribe = () => {
+    setLastAction('resubscribe');
     setState('working');
     apiClient
-      .post('/email-preferences/resubscribe', { u, t })
+      .post('/email-preferences/resubscribe', { u, t, emailUpdates: previous })
       .then(() => setState('resubscribed'))
-      .catch(() => setState('error'));
+      .catch(failed);
   };
 
   return (
@@ -43,7 +55,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Huỷ nhận email cập nhật?</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Bạn sẽ không còn nhận email về chương mới hay báo cáo tuần. Email quan trọng về tài khoản (xác minh, đặt lại mật khẩu) vẫn được gửi.
+              Bạn sẽ không còn nhận email về chương mới, báo cáo tuần, và cả email quảng bá (thư có nhãn [QC]). Email quan trọng về tài khoản (xác minh, đặt lại mật khẩu) vẫn được gửi.
             </p>
             <button
               type="button"
@@ -59,7 +71,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Đã huỷ nhận email cập nhật</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Bạn sẽ không còn nhận email về chương mới hay báo cáo tuần.
+              Bạn sẽ không còn nhận email về chương mới, báo cáo tuần hay email quảng bá. "Nhận lại" chỉ bật lại email cập nhật; muốn nhận lại email quảng bá, hãy bật ở Cài đặt tài khoản.
             </p>
             <button
               type="button"
@@ -74,7 +86,27 @@ export function UnsubscribeClient() {
         {state === 'resubscribed' && (
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Đã bật lại email cập nhật</h1>
-            <p className="text-sm text-on-surface-variant mb-6">Bạn sẽ tiếp tục nhận email khi truyện đang đọc có chương mới.</p>
+            <p className="text-sm text-on-surface-variant mb-6">
+              {previous
+                ? 'Bạn sẽ tiếp tục nhận email khi truyện đang đọc có chương mới. Email quảng bá vẫn tắt.'
+                : 'Đã khôi phục như trước khi huỷ (email cập nhật vẫn tắt theo lựa chọn của bạn). Email quảng bá vẫn tắt.'}
+            </p>
+          </>
+        )}
+
+        {state === 'retry' && (
+          <>
+            <h1 className="text-xl font-bold text-on-surface mb-2">Chưa xử lý được</h1>
+            <p className="text-sm text-on-surface-variant mb-6">
+              Có lỗi tạm thời (mạng hoặc máy chủ đang bận). Yêu cầu của bạn CHƯA được lưu, vui lòng thử lại.
+            </p>
+            <button
+              type="button"
+              onClick={lastAction === 'unsubscribe' ? unsubscribe : resubscribe}
+              className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-medium hover:bg-primary/90"
+            >
+              Thử lại
+            </button>
           </>
         )}
 
@@ -82,7 +114,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Liên kết không hợp lệ</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Liên kết huỷ nhận đã hỏng hoặc không đầy đủ. Bạn có thể đăng nhập và tắt email cập nhật trong phần Cài đặt tài khoản.
+              Liên kết huỷ nhận đã hỏng hoặc không đầy đủ. Bạn có thể đăng nhập và tắt cả "Nhận email cập nhật" lẫn "Nhận email quảng bá" trong phần Cài đặt tài khoản.
             </p>
           </>
         )}

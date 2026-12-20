@@ -162,20 +162,33 @@ export class EngagementEmailService {
 
   /**
    * Bật/tắt nhận email qua link trong thư (không cần đăng nhập). Huỷ nhận = rút luôn
-   * đồng ý email quảng bá; "Hoàn tác" chỉ bật lại email cập nhật, KHÔNG tự bật quảng bá
+   * đồng ý email quảng bá và trả về giá trị "email cập nhật" trước đó. "Hoàn tác" đặt lại
+   * đúng giá trị đó (`restoreEmailUpdates`, mặc định true) và KHÔNG tự bật quảng bá
    * (quảng bá phải do người dùng đồng ý chủ động).
    */
-  async setByToken(userId: string, token: string, enabled: boolean) {
+  async setByToken(userId: string, token: string, enabled: boolean, restoreEmailUpdates = true) {
     this.verifyToken(userId, token);
-    const before = await this.prisma.user.findUnique({ where: { id: userId }, select: { promoEmailOptIn: true } });
+    const before = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { promoEmailOptIn: true, emailUpdatesEnabled: true },
+    });
     const res = await this.prisma.user.updateMany({
       where: { id: userId },
-      data: enabled ? { emailUpdatesEnabled: true } : { emailUpdatesEnabled: false, promoEmailOptIn: false },
+      data: enabled
+        ? { emailUpdatesEnabled: restoreEmailUpdates }
+        : { emailUpdatesEnabled: false, promoEmailOptIn: false },
     });
     if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
-    await this.logConsent(userId, 'EMAIL_UPDATES', enabled, 'email_link');
+    const finalValue = enabled ? restoreEmailUpdates : false;
+    if (!enabled || before?.emailUpdatesEnabled !== finalValue) {
+      await this.logConsent(userId, 'EMAIL_UPDATES', finalValue, 'email_link');
+    }
     if (!enabled && before?.promoEmailOptIn) await this.logConsent(userId, 'PROMO_EMAIL', false, 'email_link');
-    return { emailUpdatesEnabled: enabled };
+    return {
+      emailUpdatesEnabled: finalValue,
+      // Giá trị trước khi huỷ, để trang "Hoàn tác" đặt lại đúng (không bật email người dùng đã tự tắt).
+      previousEmailUpdates: before?.emailUpdatesEnabled ?? true,
+    };
   }
 
   /** Ghi nhật ký đồng ý/từ chối. Lỗi ghi log không làm hỏng thao tác của người dùng. */
@@ -239,7 +252,7 @@ export class EngagementEmailService {
         <tr><td style="padding:18px 32px 24px;border-top:1px solid #eeeeee;">
           <p style="margin:0;font-size:12px;line-height:1.6;color:#999999;">
             Bạn nhận email này vì có tài khoản tại <a href="${esc(this.frontendUrl)}" style="color:#999999;">yeuyeu.net</a>.
-            Không muốn nhận nữa? <a href="${esc(unsub)}" style="color:#999999;text-decoration:underline;">Huỷ nhận email cập nhật</a>.
+            Không muốn nhận nữa? <a href="${esc(unsub)}" style="color:#999999;text-decoration:underline;">Huỷ nhận email cập nhật và quảng bá</a>.
           </p>
         </td></tr>
       </table>
@@ -266,7 +279,7 @@ export class EngagementEmailService {
         to: user.email,
         subject,
         html,
-        text: `${text}\n\nHuỷ nhận email cập nhật: ${unsub}`,
+        text: `${text}\n\nHuỷ nhận email cập nhật và quảng bá: ${unsub}`,
         headers: { 'List-Unsubscribe': `<${unsub}>` },
       });
       state.streak = 0;

@@ -248,7 +248,10 @@ describe('EngagementEmailService — huỷ nhận', () => {
     const { service } = makeService(prisma);
     const token = (service as any).unsubscribeToken('u1');
 
-    await expect(service.setByToken('u1', token, false)).resolves.toEqual({ emailUpdatesEnabled: false });
+    await expect(service.setByToken('u1', token, false)).resolves.toEqual({
+      emailUpdatesEnabled: false,
+      previousEmailUpdates: true,
+    });
     expect(prisma.user.updateMany).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { emailUpdatesEnabled: false, promoEmailOptIn: false },
@@ -292,7 +295,9 @@ describe('EngagementEmailService — email quảng bá (ND 330 Điều 37)', () 
   });
 
   it('huỷ nhận qua link rút luôn đồng ý quảng bá và ghi nhật ký; hoàn tác không tự bật lại quảng bá', async () => {
-    const prisma = makePrisma({ user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true }) } });
+    const prisma = makePrisma({
+      user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true, emailUpdatesEnabled: false }) },
+    });
     const { service } = makeService(prisma);
     const token = (service as any).unsubscribeToken('u1');
 
@@ -301,8 +306,10 @@ describe('EngagementEmailService — email quảng bá (ND 330 Điều 37)', () 
       data: { userId: 'u1', type: 'PROMO_EMAIL', granted: false, source: 'email_link', version: null },
     });
 
-    await service.setByToken('u1', token, true);
-    expect(prisma.user.updateMany).toHaveBeenLastCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: true } });
+    // Người dùng đã tự tắt email cập nhật trước khi huỷ → hoàn tác trả đúng về false.
+    await expect(service.setByToken('u1', token, false)).resolves.toMatchObject({ previousEmailUpdates: false });
+    await service.setByToken('u1', token, true, false);
+    expect(prisma.user.updateMany).toHaveBeenLastCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: false } });
   });
 });
 

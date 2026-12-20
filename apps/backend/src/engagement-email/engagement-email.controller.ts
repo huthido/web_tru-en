@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
-import { IsBoolean, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { EngagementEmailService } from './engagement-email.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -16,6 +16,13 @@ class TokenDto {
   @IsString()
   @MaxLength(64)
   t!: string;
+}
+
+class ResubscribeDto extends TokenDto {
+  /** Giá trị "email cập nhật" trước khi huỷ (từ phản hồi của unsubscribe). */
+  @IsOptional()
+  @IsBoolean()
+  emailUpdates?: boolean;
 }
 
 class PreferenceDto {
@@ -39,8 +46,8 @@ export class EngagementEmailController {
   @Public()
   @Post('resubscribe')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
-  resubscribe(@Body() dto: TokenDto) {
-    return this.service.setByToken(dto.u, dto.t, true);
+  resubscribe(@Body() dto: ResubscribeDto) {
+    return this.service.setByToken(dto.u, dto.t, true, dto.emailUpdates ?? true);
   }
 
   @Get('me')
