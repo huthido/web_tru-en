@@ -1286,9 +1286,13 @@ export class AuthService {
   }
 
   async resendEmailVerification(userId: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
+    let user;
+    try {
+      user = await this.prisma.user.findUnique({ where: { id: userId } });
+    } catch (err: any) {
+      this.logger.error(`resendEmailVerification: lỗi DB đọc user ${userId}: ${err.message}`, err.stack);
+      throw new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.');
+    }
 
     if (!user) {
       throw new BadRequestException('User không tồn tại');
@@ -1302,9 +1306,12 @@ export class AuthService {
     }
 
     // Delete old tokens
-    await (this.prisma as any).emailVerificationToken.deleteMany({
-      where: { userId },
-    });
+    try {
+      await (this.prisma as any).emailVerificationToken.deleteMany({ where: { userId } });
+    } catch (err: any) {
+      this.logger.error(`resendEmailVerification: lỗi DB xoá token cũ của ${userId}: ${err.message}`, err.stack);
+      throw new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.');
+    }
 
     // Send new verification (strict: báo lỗi SMTP thật cho người đang đăng nhập)
     await this.sendEmailVerification(userId, user.email, user.displayName || user.username, true);

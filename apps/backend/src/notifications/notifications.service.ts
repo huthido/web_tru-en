@@ -302,7 +302,8 @@ export class NotificationsService implements OnModuleInit {
         });
 
         // Build target filter once.
-        const whereClause: any = { isActive: true, emailVerified: true };
+        // Thông báo trong app gửi cho mọi tài khoản đang hoạt động; chỉ EMAIL mới đòi email đã xác minh (xem sendNotificationEmails)
+        const whereClause: any = { isActive: true };
         if (dto.targetRole) {
             whereClause.role = dto.targetRole;
         }
@@ -321,7 +322,7 @@ export class NotificationsService implements OnModuleInit {
         while (true) {
             const batch = await this.prisma.user.findMany({
                 where: whereClause,
-                select: { id: true, email: true, displayName: true, username: true },
+                select: { id: true, email: true, emailVerified: true, displayName: true, username: true },
                 orderBy: { id: 'asc' },
                 take: BATCH_SIZE,
                 ...(cursor ? { cursor, skip: 1 } : {}),
@@ -357,7 +358,7 @@ export class NotificationsService implements OnModuleInit {
     }
 
     private async sendNotificationEmails(notification: any, users: any[]) {
-        const emailPromises = users.map(user =>
+        const emailPromises = users.filter((user) => user.emailVerified).map(user =>
             this.emailService.sendSystemNotification(
                 user.email,
                 user.displayName || user.username,

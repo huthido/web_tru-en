@@ -41,7 +41,8 @@ export class EmailService {
      * the queue when REDIS_URL is configured.
      */
     async deliverNow(options: EmailOptions): Promise<void> {
-        return this.sendEmailSync(options);
+        // Ném lỗi để BullMQ thử lại (attempts/backoff); trước đây lỗi SMTP bị nuốt nên job luôn "completed".
+        return this.sendEmailSync(options, true);
     }
 
     /**
