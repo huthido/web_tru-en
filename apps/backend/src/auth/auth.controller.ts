@@ -12,6 +12,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   Logger,
+  HttpException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
@@ -325,9 +326,9 @@ export class AuthController {
         message: 'Email updated successfully',
       });
     } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof BadRequestException) {
-        throw error;
-      }
+      // Giữ nguyên lỗi đã có thông báo rõ (403 đã có email, 409 email đã dùng, ...)
+      if (error instanceof HttpException) throw error;
+      this.logger?.error?.(`complete-email lỗi: ${(error as any)?.message}`, (error as any)?.stack);
       throw new UnauthorizedException('Failed to complete email');
     }
   }

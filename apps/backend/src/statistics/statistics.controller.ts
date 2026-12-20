@@ -147,7 +147,7 @@ export class PublicStatisticsController {
   ) {
     return this.statisticsService.getPopularStories(
       timeframe || 'all',
-      Math.min(limit ? parseInt(limit) || 20 : 20, 100),
+      Math.min(Math.max(parseInt(limit ?? '', 10) || 20, 1), 100),
       user?.role === 'ADMIN' || user?.allowAdultContent === true,
     );
   }
@@ -156,7 +156,7 @@ export class PublicStatisticsController {
   @Get('trending')
   async getTrendingStories(@Query('limit') limit?: string, @CurrentUser() user?: any) {
     return this.statisticsService.getTrendingStories(
-      Math.min(limit ? parseInt(limit) || 20 : 20, 100),
+      Math.min(Math.max(parseInt(limit ?? '', 10) || 20, 1), 100),
       user?.role === 'ADMIN' || user?.allowAdultContent === true,
     );
   }

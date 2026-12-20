@@ -549,7 +549,7 @@ export class AuthService {
     // Update email
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
-      data: { email: newEmail },
+      data: { email: newEmail, emailVerified: false },
       select: {
         id: true,
         email: true,
@@ -559,6 +559,13 @@ export class AuthService {
         role: true,
       },
     });
+
+    // Email vừa điền chưa ai chứng minh là của mình → bắt xác minh (chống nhận trước email của người khác)
+    try {
+      await this.sendEmailVerification(userId, newEmail, currentUser.displayName || currentUser.username);
+    } catch (err: any) {
+      this.logger.error(`updateEmail: không gửi được thư xác minh cho user ${userId}: ${err?.message}`);
+    }
 
     return {
       success: true,
@@ -632,6 +639,8 @@ export class AuthService {
       return u;
     });
 
+    // sendEmailVerification đi qua hàng đợi/nuốt lỗi SMTP nên không biết chắc thư đã gửi:
+    // chỉ báo "đã gửi" khi không có lỗi nào lộ ra, và luôn chỉ cách gửi lại.
     let mailed = true;
     try {
       await this.sendEmailVerification(userId, newEmail, user.displayName || user.username);
@@ -643,7 +652,7 @@ export class AuthService {
     return {
       success: true,
       message: mailed
-        ? 'Đã đổi email. Vui lòng xác minh email mới qua thư vừa gửi (nếu chưa thấy, dùng "Gửi lại email xác minh").'
+        ? 'Đã đổi email. Thư xác minh đang được gửi tới email mới; nếu chưa thấy sau vài phút, hãy dùng "Gửi lại email xác minh".'
         : 'Đã đổi email nhưng chưa gửi được thư xác minh. Hãy dùng "Gửi lại email xác minh".',
       data: { user: updatedUser },
       timestamp: new Date().toISOString(),

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoryMaturity, StoryStatus } from '@prisma/client';
 import { storyInclude } from '../prisma/prisma.helpers';
@@ -12,6 +12,7 @@ interface CacheEntry<T> {
 
 @Injectable()
 export class SearchService {
+  private readonly logger = new Logger(SearchService.name);
   // Simple in-memory cache (consider Redis for production)
   private searchCache = new Map<string, CacheEntry<any>>();
   private suggestionsCache = new Map<string, CacheEntry<any>>();
@@ -292,7 +293,8 @@ export class SearchService {
           hasPrev: page > 1,
         },
       };
-    } catch {
+    } catch (err: any) {
+      this.logger.warn(`Meilisearch lỗi, rơi về Postgres: ${err?.message}`);
       return null;
     }
   }
