@@ -930,9 +930,11 @@ export class PaymentsService {
         outer = this.appleIap.decodeNotificationPayload(signedPayload);
       } catch (verifyErr: any) {
         // Xác thực lỗi (giả mạo, hoặc logic kiểm x5c của mình sai/Apple đổi chuỗi): trả 5xx để Apple gửi lại
-        // sau khi sửa, và ghi payload (cắt) ở mức error để giải mã đối soát hoàn tiền bị bỏ lỡ.
+        // sau khi sửa (đó là cơ chế đối soát). KHÔNG log payload thô: người gọi chưa xác thực quyết định nội dung log.
+        const raw = String(signedPayload);
+        const safeMsg = String(verifyErr?.message ?? '').replace(/[\r\n\u0000-\u001f]/g, ' ').slice(0, 200);
         this.logger.error(
-          `Apple webhook xác thực THẤT BẠI: ${verifyErr?.message} | signedPayload=${String(signedPayload).slice(0, 2000)}`,
+          `Apple webhook xác thực THẤT BẠI: ${safeMsg} | len=${raw.length} sha256=${require('crypto').createHash('sha256').update(raw).digest('hex').slice(0, 16)}`,
         );
         throw Object.assign(new Error('Apple webhook verification failed'), { retryWebhook: true });
       }
