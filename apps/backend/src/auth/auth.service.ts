@@ -75,8 +75,10 @@ export class AuthService {
     const avatarPlaceholder = this.generateAvatarPlaceholder(username, displayName || username);
 
     // 🔥 NEW: Check if email verification is required
-    const emailVerified = !requireEmailVerification; // If not required, set to true
-    const isActive = !requireEmailVerification; // If not required, set to true
+    // emailVerified LUÔN false lúc đăng ký: chưa ai chứng minh email là của người đăng ký (chặn đăng ký
+    // trước bằng email người khác). isActive vẫn theo cấu hình: không bắt xác minh thì vào dùng được ngay.
+    const emailVerified = false;
+    const isActive = !requireEmailVerification;
 
     const user = await this.prisma.user.create({
       data: {
@@ -115,6 +117,13 @@ export class AuthService {
       // 🔥 Email verification NOT required: Auto-login user
       this.logger.log(`User registered: ${user.email} (${user.id}) - Auto-activated (no email verification required)`);
 
+      // Không chặn đăng ký nếu gửi thư lỗi: người dùng xác minh sau bằng nút "Gửi lại" ở trang Tài khoản.
+      try {
+        await this.sendEmailVerification(user.id, user.email, user.displayName || user.username);
+      } catch (err: any) {
+        this.logger.warn(`Không gửi được thư xác minh cho user mới ${user.id}: ${err?.message}`);
+      }
+
       // Generate tokens for immediate login
       const tokens = await this.generateTokens(
         {
@@ -128,7 +137,7 @@ export class AuthService {
 
       return {
         success: true,
-        message: 'Đăng ký thành công!',
+        message: 'Đăng ký thành công! Hãy mở thư để xác minh email.',
         ...tokens,
         user: {
           id: user.id,
@@ -387,9 +396,12 @@ export class AuthService {
           // 🔒 Security: refuse to silently link an OAuth identity onto a
           // local (password-based) account — prevents account takeover when
           // an attacker controls an OAuth identity sharing the victim's email.
+          // Tài khoản mật khẩu CHƯA xác minh email không được chặn chủ email thật: nhà cung cấp OAuth
+          // xác nhận email thì đi tiếp vào nhánh tiếp quản bên dưới (gỡ mật khẩu của người đăng ký trước).
           const isLocalAccount =
             existingUser.password !== null &&
-            (!existingUser.provider || existingUser.provider === 'local');
+            (!existingUser.provider || existingUser.provider === 'local') &&
+            existingUser.emailVerified;
           if (isLocalAccount) {
             this.logger.warn(
               `OAuth link refused: ${oauthUser.email} is a local account (${oauthUser.provider})`,
