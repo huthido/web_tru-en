@@ -399,7 +399,7 @@ export class AuthService {
               providerId: oauthUser.providerId,
               avatar: existingUser.avatar || oauthUser.avatar,
               displayName: existingUser.displayName || oauthUser.displayName,
-              ...(takeOver ? { password: null, emailVerified: true } : {}),
+              ...(takeOver ? { password: null, zaloId: null, emailVerified: true } : {}),
             } as Prisma.UserUncheckedUpdateInput,
           });
 
@@ -425,8 +425,12 @@ export class AuthService {
 
           // Email chưa được xác minh nên mật khẩu/phiên đang có là của người chưa chứng minh sở hữu
           // email (đăng ký trước hoặc tự điền email) — bỏ đi, chủ email thật dùng OAuth để vào.
-          await this.revokeUntrustedCredentials(existingUser.id);
-          updateData.password = null;
+          // Chỉ khi email chưa xác minh: tài khoản đã xác minh nhưng bị khoá thì giữ nguyên mật khẩu.
+          if (!existingUser.emailVerified) {
+            await this.revokeUntrustedCredentials(existingUser.id);
+            updateData.password = null;
+            updateData.zaloId = null;
+          }
 
           user = await this.prisma.user.update({
             where: { id: existingUser.id },
@@ -591,8 +595,14 @@ export class AuthService {
 
   /** Huỷ mọi phiên refresh và link đặt lại mật khẩu đang có của một tài khoản. */
   private async revokeUntrustedCredentials(userId: string) {
-    await (this.prisma as any).refreshToken.deleteMany({ where: { userId } });
-    await (this.prisma as any).passwordResetToken.deleteMany({ where: { userId } });
+    const [refresh, reset, codes] = await Promise.all([
+      (this.prisma as any).refreshToken.deleteMany({ where: { userId } }),
+      (this.prisma as any).passwordResetToken.deleteMany({ where: { userId } }),
+      (this.prisma as any).oAuthCode.deleteMany({ where: { userId } }),
+    ]);
+    this.logger.warn(
+      `Thu hồi thông tin đăng nhập chưa tin cậy của user ${userId}: ${refresh.count} refresh token, ${reset.count} link đặt lại, ${codes.count} mã OAuth; mật khẩu và liên kết Zalo bị gỡ`,
+    );
   }
 
   /**
