@@ -684,7 +684,7 @@ export class EngagementEmailService {
         return;
       }
       if (lock === null) {
-        this.logger.error('Báo cáo tuần tác giả: Redis lỗi nên CHƯA gửi báo cáo tuần này (cron chạy lại tuần sau; gửi bù bằng cách chạy lại thủ công khi Redis ổn).');
+        this.logger.error('Báo cáo tuần tác giả: Redis lỗi nên CHƯA gửi báo cáo tuần này (hiện chưa có công cụ gửi bù; lượt kế tiếp là 09:00 thứ Hai tuần sau).');
         return;
       }
       const res = await this.runAuthorReport(false);
