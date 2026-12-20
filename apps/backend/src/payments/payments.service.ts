@@ -925,7 +925,17 @@ export class PaymentsService {
         this.logger.warn('Apple webhook missing signedPayload');
         return { ok: true };
       }
-      const outer = this.appleIap.decodeNotificationPayload(signedPayload);
+      let outer: any;
+      try {
+        outer = this.appleIap.decodeNotificationPayload(signedPayload);
+      } catch (verifyErr: any) {
+        // Xác thực lỗi (giả mạo, hoặc logic kiểm x5c của mình sai/Apple đổi chuỗi): trả 5xx để Apple gửi lại
+        // sau khi sửa, và ghi payload (cắt) ở mức error để giải mã đối soát hoàn tiền bị bỏ lỡ.
+        this.logger.error(
+          `Apple webhook xác thực THẤT BẠI: ${verifyErr?.message} | signedPayload=${String(signedPayload).slice(0, 2000)}`,
+        );
+        throw Object.assign(new Error('Apple webhook verification failed'), { retryWebhook: true });
+      }
       const notificationType: string = outer?.notificationType;
       const subtype: string | undefined = outer?.subtype;
       const signedTransactionInfo: string | undefined = outer?.data?.signedTransactionInfo;
@@ -1083,12 +1093,18 @@ export class PaymentsService {
       if (!providerTxn) {
         // Fallback: scan recent GOOGLE_PLAY payments for one whose providerData
         // contains this purchaseToken. Bounded scan to avoid scanning all rows.
-        const recent = await this.prisma.payment.findMany({
-          where: { provider: PaymentProvider.GOOGLE_PLAY, status: PaymentStatus.COMPLETED },
-          orderBy: { paidAt: 'desc' },
-          take: 200,
-          select: { providerTxn: true, providerData: true },
-        });
+        const recent = await this.prisma.payment
+          .findMany({
+            where: { provider: PaymentProvider.GOOGLE_PLAY, status: PaymentStatus.COMPLETED },
+            orderBy: { paidAt: 'desc' },
+            take: 200,
+            select: { providerTxn: true, providerData: true },
+          })
+          .catch((dbErr: any) => {
+            // DB lỗi tạm thời: để Pub/Sub gửi lại thay vì mất sự kiện hoàn tiền.
+            this.logger.error(`Google CANCEL: tra payment lỗi DB: ${dbErr?.message}`);
+            throw Object.assign(dbErr instanceof Error ? dbErr : new Error(String(dbErr)), { retryWebhook: true });
+          });
         const hit = recent.find((p) =>
           JSON.stringify(p.providerData ?? {}).includes(purchaseToken),
         );
@@ -1118,16 +1134,32 @@ export class PaymentsService {
     }
   }
 
+  private googleJwks: any;
+
   private async verifyGoogleOidcToken(token: string, audience: string): Promise<boolean> {
     try {
-      const jwksClient = require('jwks-rsa')({
+      // Cấu hình server thiếu ≠ token giả: báo lỗi to và trả 5xx để Pub/Sub giữ lại, gửi lại sau khi đặt env.
+      const expectedSa = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT;
+      if (!expectedSa) {
+        this.logger.error('Google webhook: GOOGLE_PUBSUB_SERVICE_ACCOUNT chưa đặt — từ chối (Pub/Sub sẽ gửi lại).');
+        throw Object.assign(new Error('GOOGLE_PUBSUB_SERVICE_ACCOUNT not configured'), { retryWebhook: true });
+      }
+      this.googleJwks ??= require('jwks-rsa')({
         jwksUri: 'https://www.googleapis.com/oauth2/v3/certs',
         cache: true,
         cacheMaxAge: 600_000,
       });
       const decoded = require('jsonwebtoken').decode(token, { complete: true });
       if (!decoded || typeof decoded === 'string') return false;
-      const key = await jwksClient.getSigningKey(decoded.header.kid);
+      let key: any;
+      try {
+        key = await this.googleJwks.getSigningKey(decoded.header.kid);
+      } catch (keyErr: any) {
+        if (keyErr?.name === 'SigningKeyNotFoundError') return false; // kid lạ = token không hợp lệ
+        // Lỗi mạng/Google 5xx lúc lấy khoá: không phải token giả, để Pub/Sub gửi lại.
+        this.logger.error(`Google JWKS lỗi: ${keyErr?.message}`);
+        throw Object.assign(keyErr instanceof Error ? keyErr : new Error(String(keyErr)), { retryWebhook: true });
+      }
       const claims: any = require('jsonwebtoken').verify(token, key.getPublicKey(), {
         algorithms: ['RS256'],
         issuer: 'https://accounts.google.com',
@@ -1135,13 +1167,9 @@ export class PaymentsService {
       });
       // ID token Google cấp được cho BẤT KỲ service account GCP nào với audience tuỳ ý: phải đúng
       // service account của push subscription, nếu không ai cũng giả được webhook hoàn tiền.
-      const expectedSa = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT;
-      if (!expectedSa) {
-        this.logger.warn('Google webhook bị từ chối: GOOGLE_PUBSUB_SERVICE_ACCOUNT chưa đặt.');
-        return false;
-      }
       return claims?.email_verified === true && claims?.email === expectedSa;
     } catch (e: any) {
+      if (e?.retryWebhook) throw e;
       this.logger.warn(`Google OIDC verify failed: ${e?.message}`);
       return false;
     }

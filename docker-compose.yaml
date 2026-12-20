@@ -217,6 +217,9 @@ services:
       # Google: CHỈ chạy khi đặt GOOGLE_PUBSUB_AUDIENCE (xác thực OIDC của Pub/Sub push) — trống = bỏ qua.
       APPLE_WEBHOOK_CLAWBACK_ENABLED: ${APPLE_WEBHOOK_CLAWBACK_ENABLED:-}
       GOOGLE_PUBSUB_AUDIENCE: ${GOOGLE_PUBSUB_AUDIENCE:-}
+      # Google Play: tên gói (kiểm packageName của webhook) + JSON service account (tra cứu giao dịch).
+      GOOGLE_PLAY_PACKAGE_NAME: ${GOOGLE_PLAY_PACKAGE_NAME:-}
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
       # Email service account ký push của Pub/Sub — BẮT BUỘC cùng audience, thiếu thì từ chối webhook Google.
       GOOGLE_PUBSUB_SERVICE_ACCOUNT: ${GOOGLE_PUBSUB_SERVICE_ACCOUNT:-}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
