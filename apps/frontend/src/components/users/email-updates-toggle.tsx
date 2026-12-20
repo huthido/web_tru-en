@@ -18,7 +18,7 @@ export function EmailUpdatesToggle() {
     queryKey: QUERY_KEY,
     queryFn: async () => {
       const res = await apiClient.get('/email-preferences/me');
-      return res.data as any as { emailUpdatesEnabled: boolean };
+      return res.data as any as { emailUpdatesEnabled: boolean; promoEmailOptIn: boolean };
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -34,9 +34,23 @@ export function EmailUpdatesToggle() {
     onError: () => showToast('Không lưu được, thử lại sau', 'error'),
   });
 
+  const promoMutation = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const res = await apiClient.patch('/email-preferences/me/promo', { enabled });
+      return res.data as any as { promoEmailOptIn: boolean };
+    },
+    onSuccess: (result) => {
+      queryClient.setQueryData(QUERY_KEY, (old: any) => ({ ...(old || {}), ...result }));
+      showToast(result.promoEmailOptIn ? 'Đã đồng ý nhận email quảng bá' : 'Đã tắt email quảng bá', 'success');
+    },
+    onError: () => showToast('Không lưu được, thử lại sau', 'error'),
+  });
+
   const enabled = data?.emailUpdatesEnabled ?? true;
+  const promo = data?.promoEmailOptIn ?? false;
 
   return (
+    <>
     <div className="bg-surface-container rounded-2xl shadow-lg p-6 md:p-8 flex items-center justify-between gap-4">
       <div>
         <h2 className="text-base md:text-lg font-bold text-on-surface">Nhận email cập nhật</h2>
@@ -53,5 +67,22 @@ export function EmailUpdatesToggle() {
         className="w-5 h-5 shrink-0 text-primary border-outline-variant rounded focus:ring-primary"
       />
     </div>
+    <div className="bg-surface-container rounded-2xl shadow-lg p-6 md:p-8 flex items-center justify-between gap-4 mt-4">
+      <div>
+        <h2 className="text-base md:text-lg font-bold text-on-surface">Nhận email quảng bá</h2>
+        <p className="text-sm text-on-surface-variant mt-1">
+          Gợi ý truyện được đọc nhiều trong tuần (thư có nhãn [QC]). Mặc định tắt; chỉ gửi khi bạn bật.
+        </p>
+      </div>
+      <input
+        type="checkbox"
+        aria-label="Nhận email quảng bá"
+        checked={promo}
+        disabled={isLoading || promoMutation.isPending}
+        onChange={(e) => promoMutation.mutate(e.target.checked)}
+        className="w-5 h-5 shrink-0 text-primary border-outline-variant rounded focus:ring-primary"
+      />
+    </div>
+    </>
   );
 }

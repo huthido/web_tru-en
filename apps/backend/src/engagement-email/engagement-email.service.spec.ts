@@ -22,6 +22,7 @@ function makePrisma(over: Record<string, any> = {}) {
     rating: { groupBy: jest.fn().mockResolvedValue([]) },
     comment: { findMany: jest.fn().mockResolvedValue([]) },
     authorFollow: { groupBy: jest.fn().mockResolvedValue([]) },
+    consentLog: { create: jest.fn().mockResolvedValue({}) },
   };
   for (const [model, methods] of Object.entries(over)) Object.assign(prisma[model], methods);
   return prisma;
@@ -250,9 +251,38 @@ describe('EngagementEmailService — huỷ nhận', () => {
     await expect(service.setByToken('u1', token, false)).resolves.toEqual({ emailUpdatesEnabled: false });
     expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: false } });
 
+    expect(prisma.consentLog.create).toHaveBeenCalledWith({
+      data: { userId: 'u1', type: 'EMAIL_UPDATES', granted: false, source: 'email_link', version: null },
+    });
+
     await expect(service.setByToken('u2', token, false)).rejects.toThrow('Liên kết không hợp lệ');
     await expect(service.setByToken('u1', 'x'.repeat(40), false)).rejects.toThrow('Liên kết không hợp lệ');
     await expect(service.setByToken('u1', '', false)).rejects.toThrow('Liên kết không hợp lệ');
+  });
+});
+
+describe('EngagementEmailService — email quảng bá (ND 330 Điều 37)', () => {
+  it('đồng ý quảng bá được ghi nhật ký; lỗi ghi log không làm hỏng thao tác', async () => {
+    const prisma = makePrisma();
+    const { service } = makeService(prisma);
+    await expect(service.setPromoPreference('u1', true)).resolves.toEqual({ promoEmailOptIn: true });
+    expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { promoEmailOptIn: true } });
+    expect(prisma.consentLog.create).toHaveBeenCalledWith({
+      data: { userId: 'u1', type: 'PROMO_EMAIL', granted: true, source: 'account', version: null },
+    });
+
+    prisma.consentLog.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.setPromoPreference('u1', false)).resolves.toEqual({ promoEmailOptIn: false });
+  });
+
+  it('"truyện nổi bật" chỉ tìm người đã đồng ý chủ động', async () => {
+    const prisma = makePrisma();
+    const { service } = makeService(prisma);
+    await service.runReaderDigest(true);
+    const calls = prisma.user.findMany.mock.calls.map((c: any[]) => c[0].where);
+    const winback = calls.filter((w: any) => w.createdAt && w.AND);
+    expect(winback.length).toBeGreaterThan(0);
+    for (const w of winback) expect(w.promoEmailOptIn).toBe(true);
   });
 });
 

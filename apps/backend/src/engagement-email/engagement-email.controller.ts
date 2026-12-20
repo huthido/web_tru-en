@@ -53,6 +53,11 @@ export class EngagementEmailController {
     return this.service.setPreference(user.id, dto.enabled);
   }
 
+  @Patch('me/promo')
+  setPromo(@CurrentUser() user: { id: string }, @Body() dto: PreferenceDto) {
+    return this.service.setPromoPreference(user.id, dto.enabled);
+  }
+
   /** Admin: nếu bật thì lượt chạy kế tiếp gửi bao nhiêu email (không gửi gì). */
   @Get('admin/preview')
   @UseGuards(RolesGuard)

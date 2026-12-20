@@ -106,6 +106,12 @@ export class AuthService {
       },
     });
 
+    if (acceptTerms === true) {
+      await this.prisma.consentLog
+        .create({ data: { userId: user.id, type: 'TERMS', granted: true, version: TERMS_VERSION, source: 'register' } })
+        .catch((e: any) => this.logger.error(`Không ghi được nhật ký đồng ý điều khoản (${user.id}): ${e?.message}`));
+    }
+
     if (requireEmailVerification) {
       // 🔥 Email verification required: Send email and return verification message
       this.logger.log(`User registered: ${user.email} (${user.id}) - Pending email verification`);
@@ -543,6 +549,11 @@ export class AuthService {
             termsVersion: `${TERMS_VERSION}:notice`,
           } as unknown as Prisma.UserUncheckedCreateInput,
         });
+
+        const newUserId = user.id;
+        await this.prisma.consentLog
+          .create({ data: { userId: newUserId, type: 'TERMS', granted: true, version: `${TERMS_VERSION}:notice`, source: 'oauth' } })
+          .catch((e: any) => this.logger.error(`Không ghi được nhật ký đồng ý điều khoản (${newUserId}): ${e?.message}`));
 
         if (requireEmailVerification) {
           this.logger.log(`New OAuth user created: ${user.email} (${user.id}) - Pending verification`);

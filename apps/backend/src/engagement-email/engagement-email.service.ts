@@ -168,20 +168,41 @@ export class EngagementEmailService {
       data: { emailUpdatesEnabled: enabled },
     });
     if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
+    await this.logConsent(userId, 'EMAIL_UPDATES', enabled, 'email_link');
     return { emailUpdatesEnabled: enabled };
+  }
+
+  /** Ghi nhật ký đồng ý/từ chối. Lỗi ghi log không làm hỏng thao tác của người dùng. */
+  async logConsent(userId: string, type: string, granted: boolean, source: string, version?: string) {
+    try {
+      await this.prisma.consentLog.create({ data: { userId, type, granted, source, version: version ?? null } });
+    } catch (e: any) {
+      this.logger.error(`Không ghi được nhật ký đồng ý (${type}, user ${userId}): ${e?.message ?? e}`);
+    }
   }
 
   async getPreference(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { emailUpdatesEnabled: true },
+      select: { emailUpdatesEnabled: true, promoEmailOptIn: true },
     });
-    return { emailUpdatesEnabled: user?.emailUpdatesEnabled ?? true };
+    return {
+      emailUpdatesEnabled: user?.emailUpdatesEnabled ?? true,
+      promoEmailOptIn: user?.promoEmailOptIn ?? false,
+    };
   }
 
   async setPreference(userId: string, enabled: boolean) {
     await this.prisma.user.update({ where: { id: userId }, data: { emailUpdatesEnabled: enabled } });
+    await this.logConsent(userId, 'EMAIL_UPDATES', enabled, 'account');
     return { emailUpdatesEnabled: enabled };
+  }
+
+  /** Đồng ý / từ chối email quảng bá (chủ động, mặc định từ chối). */
+  async setPromoPreference(userId: string, enabled: boolean) {
+    await this.prisma.user.update({ where: { id: userId }, data: { promoEmailOptIn: enabled } });
+    await this.logConsent(userId, 'PROMO_EMAIL', enabled, 'account');
+    return { promoEmailOptIn: enabled };
   }
 
   // ─── Khung HTML dùng chung ────────────────────────────────────────────
@@ -615,6 +636,8 @@ export class EngagementEmailService {
     const candidates: Recipient[] = await this.prisma.user.findMany({
       where: {
         ...this.recipientWhere(),
+        // Email quảng bá: chỉ người đã đồng ý chủ động (ND 330/2026 Điều 37).
+        promoEmailOptIn: true,
         id: { notIn: [...exclude] },
         createdAt: { lt: new Date(now.getTime() - WINBACK_MIN_ACCOUNT_AGE_DAYS * DAY_MS) },
         AND: [
@@ -654,14 +677,14 @@ export class EngagementEmailService {
       const html = this.layout({
         userId: user.id,
         heading: 'Truyện đang được đọc nhiều tuần này',
-        intro: `Chào ${esc(name)}, đây là những truyện được đọc nhiều nhất trên YÊU trong 7 ngày qua.`,
+        intro: `[QC] Chào ${esc(name)}, đây là những truyện được đọc nhiều nhất trên YÊU trong 7 ngày qua. Bạn nhận thư quảng bá này vì đã đồng ý nhận; tắt bất cứ lúc nào ở link bên dưới.`,
         body: rows,
         cta: { label: 'Xem bảng xếp hạng', url: `${this.frontendUrl}/bang-xep-hang` },
       });
       const text =
-        `Chào ${name},\n\nTruyện được đọc nhiều tuần này trên YÊU:\n` +
+        `[QC] Chào ${name},\n\nTruyện được đọc nhiều tuần này trên YÊU:\n` +
         stories.map((s) => `- ${s.title} — ${this.frontendUrl}/truyen/${s.slug}`).join('\n');
-      if (!(await this.send(state, user, 'Truyện đang được đọc nhiều tuần này trên YÊU', html, text))) {
+      if (!(await this.send(state, user, '[QC] Truyện đang được đọc nhiều tuần này trên YÊU', html, text))) {
         await this.releaseDigest(user, now);
         continue;
       }

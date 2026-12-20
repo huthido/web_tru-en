@@ -61,6 +61,9 @@ model User {
   /// báo cáo tuần cho tác giả). Tắt qua link "Huỷ nhận" trong email hoặc trang
   /// tài khoản. Email giao dịch (xác minh, đặt lại mật khẩu…) không phụ thuộc cờ này.
   emailUpdatesEnabled      Boolean        @default(true)
+  /// Đồng ý CHỦ ĐỘNG nhận email quảng bá ("truyện nổi bật tuần"). Mặc định false
+  /// (ND 330/2026 Điều 37: email quảng cáo cần được đồng ý trước).
+  promoEmailOptIn          Boolean        @default(false)
   /// Lần gần nhất gửi email "chương mới" cho người này — giãn cách giữa 2 lần gửi.
   lastDigestEmailAt        DateTime?
   /// Soft-delete timestamp. Khi user tự xoá tài khoản trong app (Apple
@@ -1996,4 +1999,22 @@ model UserIdentity {
   @@unique([provider, providerId])
   @@index([userId])
   @@map("user_identities")
+}
+
+/// Nhật ký đồng ý/từ chối (ND 330/2026 Điều 43 k1.g, Điều 37 k2.b: lưu ≥ 1 năm).
+/// Không có khoá ngoại để bản ghi vẫn còn khi tài khoản bị xoá mềm/xoá hẳn.
+model ConsentLog {
+  id        String   @id @default(cuid())
+  userId    String
+  /// TERMS | EMAIL_UPDATES | PROMO_EMAIL
+  type      String
+  granted   Boolean
+  /// Phiên bản văn bản được đồng ý (vd TERMS_VERSION), nếu có.
+  version   String?
+  /// register | oauth | account | email_link
+  source    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, type, createdAt])
+  @@map("consent_logs")
 }
