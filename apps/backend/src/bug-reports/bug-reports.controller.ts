@@ -39,8 +39,9 @@ export class BugReportsController {
   @Public()
   @Post('guest')
   @Throttle({ default: { limit: 3, ttl: 10 * 60 * 1000 } })
-  createGuest(@Body() dto: CreateBugReportDto) {
-    return this.service.create(null, dto);
+  createGuest(@CurrentUser() user: any, @Body() dto: CreateBugReportDto) {
+    // Route @Public vẫn đọc token: người đã đăng nhập nhưng app chưa tải xong hồ sơ vẫn được gắn tài khoản (nhận được trả lời).
+    return this.service.create(user?.id ?? null, dto);
   }
 
   @Get('mine')

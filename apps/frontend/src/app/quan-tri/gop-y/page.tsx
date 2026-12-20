@@ -68,7 +68,7 @@ export default function AdminFeedbackPage() {
   const sendReply = async (id: string, content: string) => {
     const res = await adminBugReportsService.reply(id, content);
     if (res?.notifyError === 'NO_REPORTER') {
-      showToast('Đã lưu trả lời — tài khoản người gửi đã xoá nên không có ai nhận thông báo', 'warning');
+      showToast('Đã lưu trả lời — người gửi là khách ẩn danh hoặc đã xoá tài khoản nên không có ai nhận thông báo', 'warning');
     } else if (res?.notifyError === 'SEND_FAILED') {
       // Đừng gửi lại — sẽ ra tin trùng; xem log backend.
       showToast('Đã lưu trả lời nhưng gửi thông báo bị lỗi — xem log backend, đừng gửi lại', 'warning');
@@ -165,7 +165,7 @@ export default function AdminFeedbackPage() {
                     {r.reporter.displayName || r.reporter.username}
                   </Link>
                 ) : (
-                  <span>Tài khoản đã xoá</span>
+                  <span>Khách (gửi ẩn danh) hoặc tài khoản đã xoá</span>
                 )}
               </div>
               <p className="font-semibold break-words">{r.title}</p>

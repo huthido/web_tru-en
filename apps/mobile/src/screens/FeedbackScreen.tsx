@@ -84,7 +84,14 @@ export const FeedbackScreen: React.FC = () => {
     const [loadError, setLoadError] = useState(false);
     // Lỗi tải thì GIỮ danh sách cũ + báo lỗi kèm nút thử lại (nơi duy nhất đọc trả lời).
     const loadMine = useCallback(() => {
-        if (!isAuthenticated) return; // khách chưa có hộp thư riêng
+        if (!isAuthenticated) {
+            // Khách / bị buộc đăng xuất: xoá sạch hộp thư của tài khoản trước (người dùng chung máy).
+            setMine([]);
+            setLoadError(false);
+            setOpenId(null);
+            setReplyText('');
+            return;
+        }
         FeedbackApi.listMine()
             .then((list) => {
                 setMine(list);
@@ -111,7 +118,12 @@ export const FeedbackScreen: React.FC = () => {
             await FeedbackApi.create(category, message, !isAuthenticated);
         } catch (e) {
             setSubmitting(false);
-            Alert.alert('Không gửi được', describeError(e));
+            Alert.alert(
+                'Không gửi được',
+                (e as any)?.response?.status === 429
+                    ? 'Bạn gửi quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau khoảng 10 phút (nội dung đã nhập vẫn được giữ).'
+                    : describeError(e),
+            );
             return;
         }
         setSubmitting(false);
@@ -119,9 +131,10 @@ export const FeedbackScreen: React.FC = () => {
         loadMine();
         Alert.alert(
             'Đã gửi',
-            category === 'CHILD_SAFETY'
+            (category === 'CHILD_SAFETY'
                 ? 'Cảm ơn bạn. Báo cáo về an toàn trẻ em được ưu tiên xử lý.'
-                : 'Cảm ơn bạn! Đội ngũ YÊU sẽ xem xét sớm nhất.',
+                : 'Cảm ơn bạn! Đội ngũ YÊU sẽ xem xét sớm nhất.') +
+                (isAuthenticated ? '' : '\n\nBạn đang gửi ẩn danh nên sẽ không nhận được trả lời. Đăng nhập nếu muốn theo dõi phản hồi.'),
         );
     };
 
@@ -138,7 +151,7 @@ export const FeedbackScreen: React.FC = () => {
             >
                 <Text style={styles.intro}>
                     Gửi góp ý, thắc mắc hoặc báo cáo vi phạm tới đội ngũ YÊU ngay tại đây. Mọi phản
-                    hồi đều được đọc và bạn theo dõi được trạng thái xử lý ở cuối trang.
+                    hồi đều được đọc{isAuthenticated ? ' và bạn theo dõi được trạng thái xử lý ở cuối trang' : ' (đăng nhập nếu muốn nhận trả lời)'}.
                 </Text>
 
                 <Text style={styles.label}>Bạn muốn gửi về việc gì?</Text>

@@ -10,7 +10,7 @@ import { CreateChapterDto } from './dto/create-chapter.dto';
 import { UpdateChapterDto } from './dto/update-chapter.dto';
 import { generateSlug, generateUniqueSlug } from '../common/utils/slug.util';
 import { chapterWithStoryInclude } from '../prisma/prisma.helpers';
-import { UserRole, ApprovalType, ApprovalStatus } from '@prisma/client';
+import { Prisma, UserRole, ApprovalType, ApprovalStatus } from '@prisma/client';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { getPaginationParams, createPaginatedResult } from '../common/utils/pagination.util';
@@ -64,25 +64,31 @@ export class ChaptersService {
             where.isPublished = true;
         }
 
-        const chapters = await this.prisma.chapter.findMany({
-            where,
-            include: {
-                uploader: {
-                    select: {
-                        id: true,
-                        username: true,
-                        displayName: true,
-                        avatar: true,
-                    },
+        // Người đọc KHÔNG cần nội dung trong danh sách (đọc chương qua findOne, có khoá trả phí + teaser):
+        // trả full content mọi chương là vài MB/lần và còn bị nhúng vào HTML trang truyện. Chỉ chủ truyện/admin
+        // (trang quản lý có tìm theo nội dung) mới nhận content đầy đủ.
+        const privileged = await this.isPrivileged(userId, story.authorId);
+        const uploaderSelect = { select: { id: true, username: true, displayName: true, avatar: true } };
+        const chapters: any[] = privileged
+            ? await this.prisma.chapter.findMany({
+                where,
+                include: { uploader: uploaderSelect },
+                orderBy: { order: 'asc' },
+            })
+            : await this.prisma.chapter.findMany({
+                where,
+                select: {
+                    ...(Object.fromEntries(
+                        Object.keys(Prisma.ChapterScalarFieldEnum)
+                            .filter((k) => k !== 'content')
+                            .map((k) => [k, true]),
+                    ) as Record<string, true>),
+                    uploader: uploaderSelect,
                 },
-            },
-            orderBy: { order: 'asc' },
-        });
+                orderBy: { order: 'asc' },
+            }).then((rows) => rows.map((r: any) => ({ ...r, content: '' })));
 
-        // Danh sách chương cũng phải khoá nội dung trả phí như findOne() bên
-        // dưới — trước đây thiếu bước này nên ai gọi thẳng API danh sách là
-        // đọc được full text chương đã đặt giá coin, kể cả khi truyện FREEMIUM.
-        if (await this.isPrivileged(userId, story.authorId)) {
+        if (privileged) {
             return chapters;
         }
 

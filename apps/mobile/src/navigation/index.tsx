@@ -117,7 +117,9 @@ export const RootNavigator: React.FC = () => {
         if (wasAuthed.current === isAuthenticated) return;
         wasAuthed.current = isAuthenticated;
         if (!isAuthenticated) {
-            queryClient.clear();
+            // resetQueries (không phải clear): báo cho các màn đang mở bỏ dữ liệu cũ ngay, không chờ render lại.
+            queryClient.removeQueries({ type: 'inactive' });
+            queryClient.resetQueries();
             return;
         }
         queryClient.invalidateQueries();
