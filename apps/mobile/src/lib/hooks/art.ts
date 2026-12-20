@@ -38,9 +38,9 @@ export function useArtComments(postId: string, enabled = true) {
 export function useCreateArtPost() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (params: { file: RNFileLike; caption?: string; width?: number; height?: number }) => {
+        mutationFn: async (params: { file: RNFileLike; caption?: string; width?: number; height?: number; maturity?: 'ALL' | 'MATURE' }) => {
             const { url } = await ArtApi.uploadImage(params.file);
-            return ArtApi.createPost({ imageUrl: url, caption: params.caption, width: params.width, height: params.height });
+            return ArtApi.createPost({ imageUrl: url, caption: params.caption, width: params.width, height: params.height, maturity: params.maturity });
         },
         onSuccess: () => qc.invalidateQueries({ queryKey: artKeys.feed }),
     });

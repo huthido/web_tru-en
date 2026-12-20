@@ -63,7 +63,7 @@ export const ArtApi = {
         return unwrap<FeedResponse>(res) ?? { items: [], hasMore: false };
     },
 
-    async createPost(data: { imageUrl: string; caption?: string; width?: number; height?: number }): Promise<ArtPost> {
+    async createPost(data: { imageUrl: string; caption?: string; width?: number; height?: number; maturity?: 'ALL' | 'MATURE' }): Promise<ArtPost> {
         const res = await apiClient.post<ArtPost>('/art/posts', data);
         return unwrap<ArtPost>(res);
     },

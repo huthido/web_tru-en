@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Delete,
+  Patch,
   Body,
   Param,
   Query,
@@ -23,6 +24,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { imageMulterFilter } from '../common/image/multer-filter';
+import { canViewAdult } from '../common/adult-content';
 
 @Controller('art')
 export class ArtController {
@@ -41,13 +43,23 @@ export class ArtController {
     @Query('userId') userId?: string,
     @CurrentUser() user?: any,
   ) {
-    return this.artService.getFeed(cursor, limit, user?.id, userId);
+    return this.artService.getFeed(cursor, limit, user?.id, userId, canViewAdult(user));
   }
 
   @Post('posts')
   @UseGuards(JwtAuthGuard)
   async createPost(@CurrentUser() user: any, @Body() dto: CreateArtPostDto) {
     return this.artService.createPost(user.id, dto);
+  }
+
+  @Patch('posts/:id/maturity')
+  @UseGuards(JwtAuthGuard)
+  async setPostMaturity(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @Body('maturity') maturity: string,
+  ) {
+    return this.artService.setPostMaturity(id, user.id, user.role === 'ADMIN', maturity === 'MATURE' ? 'MATURE' : 'ALL');
   }
 
   @Delete('posts/:id')
@@ -86,7 +98,7 @@ export class ArtController {
   @Post('posts/:id/like')
   @UseGuards(JwtAuthGuard)
   async toggleLike(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.artService.toggleLike(id, user.id);
+    return this.artService.toggleLike(id, user.id, canViewAdult(user));
   }
 
   // ── Comments ──────────────────────────────────────────────────────────────
@@ -99,7 +111,7 @@ export class ArtController {
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit?: number,
     @CurrentUser() user?: any,
   ) {
-    return this.artService.getComments(id, cursor, limit, user?.id);
+    return this.artService.getComments(id, cursor, limit, user?.id, canViewAdult(user));
   }
 
   @Post('posts/:id/comments')
@@ -109,7 +121,7 @@ export class ArtController {
     @CurrentUser() user: any,
     @Body() dto: CreateArtCommentDto,
   ) {
-    return this.artService.addComment(id, user.id, dto);
+    return this.artService.addComment(id, user.id, dto, canViewAdult(user));
   }
 
   @Delete('comments/:id')
@@ -123,7 +135,7 @@ export class ArtController {
   @Public()
   @Get('stories')
   async getStories(@CurrentUser() user?: any) {
-    return this.artService.getActiveStories(user?.id);
+    return this.artService.getActiveStories(user?.id, canViewAdult(user));
   }
 
   @Post('stories')
@@ -138,9 +150,10 @@ export class ArtController {
   async createStory(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: any,
+    @Body('maturity') maturity?: string,
   ) {
     const url = await this.cloudinaryService.uploadImage(file, 'art-stories', user.id);
-    return this.artService.createStory(user.id, url);
+    return this.artService.createStory(user.id, url, maturity);
   }
 
   @Post('stories/:id/view')

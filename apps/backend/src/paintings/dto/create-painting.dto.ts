@@ -5,6 +5,7 @@ import {
   IsInt,
   IsObject,
   IsUrl,
+  IsIn,
   MinLength,
   MaxLength,
   Min,
@@ -46,6 +47,11 @@ export class CreatePaintingDto {
   @IsInt()
   @Min(0)
   price?: number;
+
+  /** Tự gắn nhãn 18+ (ẩn với người chưa bật xem nội dung người lớn). */
+  @IsOptional()
+  @IsIn(['ALL', 'MATURE'])
+  maturity?: 'ALL' | 'MATURE';
 
   // ValidateNested + Type là bắt buộc: thiếu chúng thì class-validator không
   // đệ xuống ContactInfoDto — @IsUrl/@MaxLength bên trong sẽ không chạy và

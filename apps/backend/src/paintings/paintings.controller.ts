@@ -21,6 +21,7 @@ import { UpdatePaintingDto } from './dto/update-painting.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { canViewAdult } from '../common/adult-content';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { imageMulterFilter } from '../common/image/multer-filter';
 import { ImageNormalizePipe } from '../common/pipes/image-normalize.pipe';
@@ -41,13 +42,13 @@ export class PaintingsController {
     @Query('authorId') authorId?: string,
     @CurrentUser() user?: any,
   ) {
-    return this.paintingsService.getList({ page, limit, status, authorId }, user?.id);
+    return this.paintingsService.getList({ page, limit, status, authorId }, user?.id, canViewAdult(user));
   }
 
   @Public()
   @Get(':id')
   async getOne(@Param('id') id: string, @CurrentUser() user?: any) {
-    return this.paintingsService.getOne(id, user?.id);
+    return this.paintingsService.getOne(id, user?.id, canViewAdult(user));
   }
 
   @Public()
@@ -59,7 +60,7 @@ export class PaintingsController {
   @Post(':id/like')
   @UseGuards(JwtAuthGuard)
   async toggleLike(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.paintingsService.toggleLike(id, user.id);
+    return this.paintingsService.toggleLike(id, user.id, canViewAdult(user));
   }
 
   @Post('upload-image')
@@ -103,7 +104,7 @@ export class PaintingsController {
     @CurrentUser() user: any,
     @Body() dto: UpdatePaintingDto,
   ) {
-    return this.paintingsService.update(id, user.id, dto);
+    return this.paintingsService.update(id, user.id, dto, user.role === 'ADMIN');
   }
 
   @Delete(':id')

@@ -6,6 +6,7 @@ import {
     Modal,
     Platform,
     Pressable,
+    Switch,
     StyleSheet,
     Text,
     TextInput,
@@ -33,6 +34,7 @@ export function ArtUploadModal({ onClose }: Props) {
     const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
     const [caption, setCaption] = useState('');
     const [pendingPost, setPendingPost] = useState(false);
+    const [isAdult, setIsAdult] = useState(false);
     const [storyLink, setStoryLink] = useState('');
 
     // Link truyện được lưu thành một dòng riêng cuối caption (khớp web).
@@ -69,6 +71,7 @@ export function ArtUploadModal({ onClose }: Props) {
             {
                 file: { uri: image.uri, name: 'art.jpg', type: image.mimeType ?? 'image/jpeg' },
                 caption: postCaption || undefined,
+                maturity: isAdult ? 'MATURE' : 'ALL',
                 width: image.width,
                 height: image.height,
             },
@@ -122,6 +125,14 @@ export function ArtUploadModal({ onClose }: Props) {
                             numberOfLines={3}
                         />
                         <Text style={styles.charCount}>{postCaption.length}/500</Text>
+
+                        {/* Nhãn 18+ */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                            <Text style={[styles.linkLabel, { flex: 1 }]}>
+                                Ảnh có nội dung 18+ <Text style={styles.linkOptional}>(chỉ hiện với người đã bật xem nội dung người lớn)</Text>
+                            </Text>
+                            <Switch value={isAdult} onValueChange={setIsAdult} />
+                        </View>
 
                         {/* Link truyện */}
                         <View style={{ gap: spacing.xs }}>

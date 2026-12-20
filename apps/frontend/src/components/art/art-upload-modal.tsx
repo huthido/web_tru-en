@@ -14,6 +14,7 @@ export function ArtUploadModal({ onClose }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
   const [storyLink, setStoryLink] = useState('');
+  const [isAdult, setIsAdult] = useState(false);
   const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
@@ -54,6 +55,7 @@ export function ArtUploadModal({ onClose }: Props) {
       caption: postCaption || undefined,
       width: imgDims?.w,
       height: imgDims?.h,
+      maturity: isAdult ? 'MATURE' : 'ALL',
     });
     onClose();
   };
@@ -88,6 +90,17 @@ export function ArtUploadModal({ onClose }: Props) {
             />
             <div className="text-right text-xs text-on-surface-variant">{postCaption.length}/500</div>
           </div>
+          <label className="flex items-start gap-2 text-sm text-on-surface cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isAdult}
+              onChange={(e) => setIsAdult(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--md-sys-color-primary,#000)]"
+            />
+            <span>
+              Ảnh có nội dung 18+ <span className="text-on-surface-variant">(chỉ hiện với người đã bật xem nội dung người lớn)</span>
+            </span>
+          </label>
           <div>
             <label htmlFor="art-story-link" className="block mb-1 text-sm font-medium text-on-surface">
               Chèn link truyện <span className="font-normal text-on-surface-variant">(tuỳ chọn)</span>

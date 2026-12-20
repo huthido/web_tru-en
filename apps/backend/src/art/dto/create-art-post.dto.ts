@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, IsPositive, MaxLength } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsPositive, MaxLength, IsIn } from 'class-validator';
 
 export class CreateArtPostDto {
   @IsString()
@@ -18,4 +18,9 @@ export class CreateArtPostDto {
   @IsInt()
   @IsPositive()
   height?: number;
+
+  /** Tự gắn nhãn 18+ (ẩn với người chưa bật xem nội dung người lớn). */
+  @IsOptional()
+  @IsIn(['ALL', 'MATURE'])
+  maturity?: 'ALL' | 'MATURE';
 }

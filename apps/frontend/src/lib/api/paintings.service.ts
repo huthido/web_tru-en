@@ -24,6 +24,7 @@ export interface Painting {
   viewCount: number;
   likeCount: number;
   likedByMe?: boolean;
+  maturity?: 'ALL' | 'MATURE';
   createdAt: string;
   author: PaintingAuthor;
 }
@@ -69,6 +70,7 @@ export const paintingsService = {
     imageUrl: string;
     price?: number;
     contactInfo?: ContactInfo;
+    maturity?: 'ALL' | 'MATURE';
   }): Promise<Painting> => {
     const r = await apiClient.post<Painting>('/paintings', data);
     return r.data as unknown as Painting;

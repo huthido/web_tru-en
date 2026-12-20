@@ -25,6 +25,7 @@ export function PaintingUploadModal({ onClose }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
+  const [isAdult, setIsAdult] = useState(false);
   const [phone, setPhone] = useState('');
   const [zalo, setZalo] = useState('');
   const [facebook, setFacebook] = useState('');
@@ -73,6 +74,7 @@ export function PaintingUploadModal({ onClose }: Props) {
         imageUrl: url,
         price: Number.isNaN(priceNumber) ? undefined : priceNumber,
         contactInfo: Object.keys(contactInfo).length > 0 ? contactInfo : undefined,
+        maturity: isAdult ? 'MATURE' : 'ALL',
       });
     } catch (err) {
       showToast(errorMessage(err, 'Đăng tranh thất bại. Thử lại nhé.'), 'error');
@@ -171,6 +173,18 @@ export function PaintingUploadModal({ onClose }: Props) {
               className="w-full bg-surface-container rounded-xl px-4 py-2.5 text-sm text-on-surface outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
+
+          <label className="flex items-start gap-2 text-sm text-on-surface cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isAdult}
+              onChange={(e) => setIsAdult(e.target.checked)}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              Tranh có nội dung 18+ <span className="text-on-surface-variant">(chỉ hiện với người đã bật xem nội dung người lớn)</span>
+            </span>
+          </label>
 
           {/* Liên hệ */}
           <div className="space-y-2">

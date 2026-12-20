@@ -15,19 +15,19 @@ datasource db {
 }
 
 model User {
-  id                       String    @id @default(cuid())
-  email                    String    @unique
-  username                 String    @unique
+  id                       String         @id @default(cuid())
+  email                    String         @unique
+  username                 String         @unique
   /// Slug tuỳ chỉnh cho URL chia sẻ trang cá nhân /u/[slug]. Người dùng tự đặt
   /// (chữ thường/số/gạch ngang). NULL = dùng username. Resolve /u/[x] ưu tiên
   /// khớp username rồi tới profileSlug; đặt slug phải không trùng username /
   /// profileSlug của người khác.
-  profileSlug              String?   @unique
+  profileSlug              String?        @unique
   password                 String? // Nullable cho OAuth users
   avatar                   String?
   displayName              String?
-  bio                      String?   @db.Text
-  role                     UserRole  @default(USER)
+  bio                      String?        @db.Text
+  role                     UserRole       @default(USER)
   /// Mẫu giọng đọc của tác giả (clip 3–10s, lưu Garage) — VieNeu-TTS clone
   /// giọng này khi sinh audio AI cho chương thuộc truyện của họ. Ưu tiên hơn
   /// ttsVoicePreset. NULL = không clone.
@@ -39,25 +39,25 @@ model User {
   /// NULL hoặc quá khứ = chưa có gói → không tự tạo audio AI được khi admin
   /// đặt Settings.ttsSubscriptionCoinCost > 0.
   ttsSubscriptionExpiresAt DateTime?
-  isActive                 Boolean   @default(true)
-  emailVerified            Boolean   @default(false)
+  isActive                 Boolean        @default(true)
+  emailVerified            Boolean        @default(false)
   /// Cho phép tài khoản xem nội dung người lớn (MATURE) — quyền do phụ huynh/
   /// người giám hộ cấp cho tài khoản trẻ, hoặc tự xác nhận 18+. Mặc định tắt.
-  allowAdultContent        Boolean   @default(false)
+  allowAdultContent        Boolean        @default(false)
   /// Mã mời bạn bè (sinh khi user mở trang Nhiệm vụ lần đầu). NULL = chưa có.
-  referralCode             String?   @unique
+  referralCode             String?        @unique
   /// Người đã mời user này (gắn lúc đăng ký qua ?ref=MA).
   referredById             String?
   /// Đã trả thưởng mời bạn cho cặp (người mời, user này) — chỉ trả 1 lần.
   referralRewardedAt       DateTime?
   /// Thể loại yêu thích chọn lúc mới vào (id Category) — gợi ý "Dành cho bạn".
-  favoriteCategoryIds      String[]  @default([])
+  favoriteCategoryIds      String[]       @default([])
   /// Đã qua bước chọn thể loại (chọn xong hoặc bỏ qua) — không hỏi lại.
   genreOnboardedAt         DateTime?
   /// Nhận email cập nhật KHÔNG bắt buộc (chương mới của truyện đang theo dõi,
   /// báo cáo tuần cho tác giả). Tắt qua link "Huỷ nhận" trong email hoặc trang
   /// tài khoản. Email giao dịch (xác minh, đặt lại mật khẩu…) không phụ thuộc cờ này.
-  emailUpdatesEnabled      Boolean   @default(true)
+  emailUpdatesEnabled      Boolean        @default(true)
   /// Lần gần nhất gửi email "chương mới" cho người này — giãn cách giữa 2 lần gửi.
   lastDigestEmailAt        DateTime?
   /// Soft-delete timestamp. Khi user tự xoá tài khoản trong app (Apple
@@ -75,11 +75,11 @@ model User {
   provider                 String? // 'local', 'google', 'facebook'
   providerId               String? // OAuth provider user ID
   /// Id Zalo đã liên kết (đăng nhập Zalo vào đúng tài khoản này dù tài khoản tạo bằng Google/email)
-  zaloId                   String?   @unique
+  zaloId                   String?        @unique
   /// Mọi danh tính OAuth đã liên kết (Google/Facebook/Apple/...). provider/providerId ở trên chỉ là danh tính chính (tương thích cũ).
   identities               UserIdentity[]
-  createdAt                DateTime  @default(now())
-  updatedAt                DateTime  @updatedAt
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
 
   // Relations
   uploadedChapters         Chapter[]                @relation("ChapterUploader")
@@ -1705,18 +1705,20 @@ model UserBlock {
 // ─── Art Feed (mục Nghệ thuật / Khám phá) ───────────────────────────────────
 
 model ArtPost {
-  id           String   @id @default(cuid())
+  id           String        @id @default(cuid())
   userId       String
   imageUrl     String
-  caption      String?  @db.Text
+  caption      String?       @db.Text
   /// Dimensions gợi ý (px) — frontend dùng để tính masonry height trước khi ảnh tải.
   width        Int?
   height       Int?
-  likeCount    Int      @default(0)
-  commentCount Int      @default(0)
-  viewCount    Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  likeCount    Int           @default(0)
+  commentCount Int           @default(0)
+  viewCount    Int           @default(0)
+  /// 18+ : người đăng tự gắn nhãn (hoặc admin gắn). Ẩn khỏi người chưa bật xem nội dung người lớn.
+  maturity     StoryMaturity @default(ALL)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   likes    ArtLike[]
@@ -1756,12 +1758,13 @@ model ArtComment {
 
 /// Stories 24h — ảnh tạm thời, hết hạn sau expiresAt.
 model ArtStory {
-  id        String   @id @default(cuid())
+  id        String        @id @default(cuid())
   userId    String
   imageUrl  String
   expiresAt DateTime
-  viewCount Int      @default(0)
-  createdAt DateTime @default(now())
+  viewCount Int           @default(0)
+  maturity  StoryMaturity @default(ALL)
+  createdAt DateTime      @default(now())
 
   user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   views ArtStoryView[]
@@ -1809,24 +1812,24 @@ enum BugSeverity {
 }
 
 model BugReport {
-  id          String          @id @default(cuid())
-  title       String          @db.VarChar(200)
-  description String          @db.Text
-  platform    BugPlatform     @default(WEB)
-  severity    BugSeverity     @default(MEDIUM)
-  status      BugReportStatus @default(OPEN)
+  id          String             @id @default(cuid())
+  title       String             @db.VarChar(200)
+  description String             @db.Text
+  platform    BugPlatform        @default(WEB)
+  severity    BugSeverity        @default(MEDIUM)
+  status      BugReportStatus    @default(OPEN)
   /// URL trang web hoặc tên màn hình mobile nơi gặp lỗi.
-  pageUrl     String?         @db.VarChar(500)
+  pageUrl     String?            @db.VarChar(500)
   /// userAgent (web) hoặc model máy + OS version (mobile).
-  deviceInfo  String?         @db.VarChar(500)
-  appVersion  String?         @db.VarChar(50)
+  deviceInfo  String?            @db.VarChar(500)
+  appVersion  String?            @db.VarChar(50)
   /// Ghi chú xử lý của admin hoặc AI agent.
-  adminNote   String?         @db.Text
+  adminNote   String?            @db.Text
   reporterId  String?
-  reporter    User?           @relation("BugReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reporter    User?              @relation("BugReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   resolvedAt  DateTime?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   /// Trao đổi qua lại giữa admin và người gửi (admin trả lời → người gửi nhận thông báo).
   messages    BugReportMessage[]
 
@@ -1869,6 +1872,7 @@ model Painting {
   status      PaintingStatus @default(AVAILABLE)
   viewCount   Int            @default(0)
   likeCount   Int            @default(0)
+  maturity    StoryMaturity  @default(ALL)
   authorId    String
   author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
   likes       PaintingLike[]

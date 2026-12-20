@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, PaintingStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertAdultVisible, maturityFilter, resolveMaturity } from '../common/adult-content';
 import { CreatePaintingDto } from './dto/create-painting.dto';
 import { UpdatePaintingDto } from './dto/update-painting.dto';
 
@@ -19,6 +20,7 @@ const PAINTING_SELECT = {
   status: true,
   viewCount: true,
   likeCount: true,
+  maturity: true,
   createdAt: true,
   author: {
     select: {
@@ -39,7 +41,7 @@ export class PaintingsService {
     limit?: number;
     status?: string;
     authorId?: string;
-  }, currentUserId?: string) {
+  }, currentUserId?: string, allowAdult = false) {
     const page = Math.max(1, params.page ?? 1);
     const limit = Math.min(params.limit ?? 20, 50);
     const skip = (page - 1) * limit;
@@ -56,6 +58,7 @@ export class PaintingsService {
       where.status = params.status as PaintingStatus;
     }
     if (params.authorId) where.authorId = params.authorId;
+    Object.assign(where, maturityFilter(allowAdult, 'authorId', currentUserId));
 
     const [items, total] = await Promise.all([
       this.prisma.painting.findMany({
@@ -79,12 +82,13 @@ export class PaintingsService {
     };
   }
 
-  async getOne(id: string, currentUserId?: string) {
+  async getOne(id: string, currentUserId?: string, allowAdult = false) {
     const painting = await this.prisma.painting.findUnique({
       where: { id },
       select: this.selectFor(currentUserId),
     });
     if (!painting) throw new NotFoundException('Không tìm thấy tranh');
+    assertAdultVisible({ maturity: painting.maturity, ownerId: painting.author.id }, allowAdult, currentUserId);
     return this.withLiked(painting);
   }
 
@@ -98,9 +102,10 @@ export class PaintingsService {
     return { success: true };
   }
 
-  async toggleLike(id: string, userId: string) {
-    const exists = await this.prisma.painting.findUnique({ where: { id }, select: { id: true } });
+  async toggleLike(id: string, userId: string, allowAdult = false) {
+    const exists = await this.prisma.painting.findUnique({ where: { id }, select: { id: true, authorId: true, maturity: true } });
     if (!exists) throw new NotFoundException('Không tìm thấy tranh');
+    assertAdultVisible({ maturity: exists.maturity, ownerId: exists.authorId }, allowAdult, userId);
     const key = { userId_paintingId: { userId, paintingId: id } };
     const existing = await this.prisma.paintingLike.findUnique({ where: key });
     if (existing) {
@@ -132,24 +137,26 @@ export class PaintingsService {
   }
 
   async create(authorId: string, dto: CreatePaintingDto) {
-    const { contactInfo, ...rest } = dto;
+    const { contactInfo, maturity, ...rest } = dto;
     return this.prisma.painting.create({
       data: {
         authorId,
         ...rest,
+        maturity: maturity === 'MATURE' ? 'MATURE' : 'ALL',
         ...(contactInfo !== undefined && { contactInfo: contactInfo as Prisma.InputJsonValue }),
       },
       select: PAINTING_SELECT,
     });
   }
 
-  async update(id: string, authorId: string, dto: UpdatePaintingDto) {
-    await this.assertOwner(id, authorId);
-    const { contactInfo, ...rest } = dto;
+  async update(id: string, authorId: string, dto: UpdatePaintingDto, isAdmin = false) {
+    const current = await this.assertOwner(id, authorId, isAdmin);
+    const { contactInfo, maturity, ...rest } = dto;
     return this.prisma.painting.update({
       where: { id },
       data: {
         ...rest,
+        ...(maturity !== undefined && { maturity: resolveMaturity(maturity, current.maturity, isAdmin) }),
         ...(contactInfo !== undefined && { contactInfo: contactInfo as Prisma.InputJsonValue }),
       },
       select: PAINTING_SELECT,
@@ -174,9 +181,10 @@ export class PaintingsService {
     });
   }
 
-  private async assertOwner(id: string, authorId: string) {
-    const painting = await this.prisma.painting.findUnique({ where: { id }, select: { authorId: true } });
+  private async assertOwner(id: string, authorId: string, isAdmin = false) {
+    const painting = await this.prisma.painting.findUnique({ where: { id }, select: { authorId: true, maturity: true } });
     if (!painting) throw new NotFoundException('Không tìm thấy tranh');
-    if (painting.authorId !== authorId) throw new ForbiddenException('Không có quyền thực hiện');
+    if (painting.authorId !== authorId && !isAdmin) throw new ForbiddenException('Không có quyền thực hiện');
+    return painting;
   }
 }
