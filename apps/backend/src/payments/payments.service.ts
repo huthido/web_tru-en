@@ -934,6 +934,13 @@ export class PaymentsService {
         `Apple webhook ${notificationType}${subtype ? '/' + subtype : ''} (bundleId=${outer?.data?.bundleId}, env=${outer?.data?.environment})`,
       );
 
+      // Thông báo phải thuộc đúng app của mình (cùng một chuỗi chứng chỉ Apple ký cho mọi app).
+      const expectedBundle = process.env.APPLE_IAP_BUNDLE_ID;
+      if (!expectedBundle || outer?.data?.bundleId !== expectedBundle) {
+        this.logger.warn(`Apple webhook bỏ qua: bundleId ${outer?.data?.bundleId} không khớp APPLE_IAP_BUNDLE_ID`);
+        return { ok: true };
+      }
+
       const CLAWBACK_TYPES = new Set(['REFUND', 'REVOKE', 'REFUND_REVERSED']);
       if (!CLAWBACK_TYPES.has(notificationType)) {
         return { ok: true };
@@ -958,25 +965,22 @@ export class PaymentsService {
         return { ok: true };
       }
 
-      // FAIL-CLOSED: chưa xác thực chữ ký JWS (x5c) của Apple thì KHÔNG trừ ví.
-      // Endpoint là @Public() — không có guard này, kẻ tấn công tự chế
-      // signedPayload REFUND + transactionId hợp lệ để trừ purchasedBalance của
-      // nạn nhân (griefing tài chính). Chỉ bật sau khi đã wire verify x5c thật.
+      // Chữ ký JWS được xác thực ở decodeNotificationPayload (chuỗi đúng 3 chứng chỉ, root ghim theo
+      // vân tay Apple, intermediate/leaf mang OID riêng của Apple, bundleId khớp). Nhưng logic này CHƯA được
+      // thử với thông báo thật của Apple, nên thu hồi để TẮT mặc định (fail-closed): chỉ đặt
+      // APPLE_WEBHOOK_CLAWBACK_ENABLED=true sau khi "Request a Test Notification" báo xác thực qua.
       if (process.env.APPLE_WEBHOOK_CLAWBACK_ENABLED !== 'true') {
         this.logger.warn(
-          `Apple ${notificationType} txn ${transactionId}: clawback đang TẮT ` +
-            `(chưa xác thực chữ ký) — bỏ qua. Bật APPLE_WEBHOOK_CLAWBACK_ENABLED khi đã verify.`,
+          `Apple ${notificationType} txn ${transactionId}: clawback đang TẮT (đặt APPLE_WEBHOOK_CLAWBACK_ENABLED=true khi đã thử) — bỏ qua, cần đối soát tay.`,
         );
         return { ok: true };
       }
 
-      await this.clawbackPayment({
-        provider: PaymentProvider.APPLE_IAP,
-        providerTxn: transactionId,
-        reason: `Apple ${notificationType}${subtype ? '/' + subtype : ''}`,
-      });
+      await this.clawbackOrRetry(PaymentProvider.APPLE_IAP, transactionId, `Apple ${notificationType}${subtype ? '/' + subtype : ''}`);
       return { ok: true };
     } catch (e: any) {
+      // Lỗi hạ tầng lúc thu hồi (DB/PgBouncer): ném lại để Apple gửi lại, đừng làm mất sự kiện hoàn tiền.
+      if (e?.retryWebhook) throw e;
       this.logger.error(`Apple webhook error: ${e?.message ?? e}`);
       // Always ack — Apple retries up to 5 times. Return 200 so they stop;
       // we have logs to reconcile manually.
@@ -1028,6 +1032,33 @@ export class PaymentsService {
         `Google webhook packageName=${decoded?.packageName} eventTime=${decoded?.eventTimeMillis}`,
       );
 
+      // Hoàn tiền/huỷ qua Play Console hoặc Google tự thu hồi gửi voidedPurchaseNotification
+      // (không phải oneTimeProductNotification CANCELED). productType 2 = sản phẩm mua một lần.
+      const voided = decoded?.voidedPurchaseNotification;
+      if (voided) {
+        if (!audience) {
+          this.logger.warn(
+            `Google voided purchase BỎ QUA vì GOOGLE_PUBSUB_AUDIENCE chưa đặt — cần đối soát tay: orderId=${voided?.orderId} refundType=${voided?.refundType}`,
+          );
+          return { ok: true };
+        }
+        const expectedPkg = process.env.GOOGLE_PLAY_PACKAGE_NAME;
+        if (!expectedPkg || decoded?.packageName !== expectedPkg) {
+          this.logger.warn(`Google voided purchase bỏ qua: packageName ${decoded?.packageName} không khớp.`);
+          return { ok: true };
+        }
+        if (voided.productType !== 2 || !voided.orderId) {
+          this.logger.log(`Google voided purchase bỏ qua (productType=${voided.productType}).`);
+          return { ok: true };
+        }
+        await this.clawbackOrRetry(
+          PaymentProvider.GOOGLE_PLAY,
+          String(voided.orderId),
+          `Google voided purchase (refundType=${voided.refundType ?? '?'})`,
+        );
+        return { ok: true };
+      }
+
       const oneShot = decoded?.oneTimeProductNotification;
       if (!oneShot) {
         // Subscription / test notifications. Just log + ack.
@@ -1078,13 +1109,10 @@ export class PaymentsService {
         return { ok: true };
       }
 
-      await this.clawbackPayment({
-        provider: PaymentProvider.GOOGLE_PLAY,
-        providerTxn,
-        reason: 'Google PURCHASE_CANCELED',
-      });
+      await this.clawbackOrRetry(PaymentProvider.GOOGLE_PLAY, providerTxn, 'Google PURCHASE_CANCELED');
       return { ok: true };
     } catch (e: any) {
+      if (e?.retryWebhook) throw e;
       this.logger.error(`Google webhook error: ${e?.message ?? e}`);
       return { ok: true };
     }
@@ -1100,12 +1128,19 @@ export class PaymentsService {
       const decoded = require('jsonwebtoken').decode(token, { complete: true });
       if (!decoded || typeof decoded === 'string') return false;
       const key = await jwksClient.getSigningKey(decoded.header.kid);
-      require('jsonwebtoken').verify(token, key.getPublicKey(), {
+      const claims: any = require('jsonwebtoken').verify(token, key.getPublicKey(), {
         algorithms: ['RS256'],
         issuer: 'https://accounts.google.com',
         audience,
       });
-      return true;
+      // ID token Google cấp được cho BẤT KỲ service account GCP nào với audience tuỳ ý: phải đúng
+      // service account của push subscription, nếu không ai cũng giả được webhook hoàn tiền.
+      const expectedSa = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT;
+      if (!expectedSa) {
+        this.logger.warn('Google webhook bị từ chối: GOOGLE_PUBSUB_SERVICE_ACCOUNT chưa đặt.');
+        return false;
+      }
+      return claims?.email_verified === true && claims?.email === expectedSa;
     } catch (e: any) {
       this.logger.warn(`Google OIDC verify failed: ${e?.message}`);
       return false;
@@ -1133,6 +1168,16 @@ export class PaymentsService {
     await this.clawbackPaymentRow(payment, opts.reason);
   }
 
+  /** Thu hồi xu; lỗi hạ tầng được gắn cờ để webhook trả 5xx (bên gửi sẽ thử lại), kèm mã giao dịch để đối soát. */
+  private async clawbackOrRetry(provider: PaymentProvider, providerTxn: string, reason: string) {
+    try {
+      await this.clawbackPayment({ provider, providerTxn, reason });
+    } catch (e: any) {
+      this.logger.error(`Clawback LỖI (${provider} ${providerTxn}, ${reason}): ${e?.message ?? e}`, e?.stack);
+      throw Object.assign(e instanceof Error ? e : new Error(String(e)), { retryWebhook: true });
+    }
+  }
+
   /**
    * Lõi clawback, tách riêng để dùng chung cho cả webhook refund (Apple/Google
    * tra theo providerTxn) lẫn admin thu hồi đơn chuyển khoản xác nhận nhầm
@@ -1158,6 +1203,16 @@ export class PaymentsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      // Chiếm giao dịch bằng cập nhật có điều kiện: webhook gửi trùng/song song (Pub/Sub giao ít nhất một
+      // lần) chỉ có một lượt thắng, tránh trừ xu hai lần.
+      const claimed = await tx.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.COMPLETED },
+        data: { status: PaymentStatus.REFUNDED },
+      });
+      if (claimed.count !== 1) {
+        this.logger.log(`Clawback: payment ${payment.id} đã được xử lý bởi lượt khác — skip`);
+        return;
+      }
       const wallet = await tx.userWallet.findUnique({ where: { userId: payment.userId } });
       if (!wallet) {
         this.logger.warn(`Clawback: wallet missing for user ${payment.userId}`);
@@ -1187,10 +1242,6 @@ export class PaymentsService {
           );
         }
       }
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: { status: PaymentStatus.REFUNDED },
-      });
     });
     this.logger.log(`Clawback done: payment ${payment.id} (${reason})`);
   }

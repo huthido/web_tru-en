@@ -12,9 +12,9 @@ import * as crypto from 'node:crypto';
 //   Apple Root CA:      B0:B1:73:0E:...
 const APPLE_ROOT_CA_FINGERPRINTS = new Set([
     // Apple Root CA - G3
-    '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:2D:3F:2B:4E:27:B6:72:2E:4B:3D:1C:EB:9D:6B:C7:F3:D8:5C:36:13:0A',
+    '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79',
     // Apple Root CA
-    'B0:B1:73:0E:CB:C7:FF:45:05:14:2C:49:F1:29:5E:6E:DA:6B:CA:ED:B5:99:B0:44:7C:3D:0C:5E:D2:CC:49:56',
+    'B0:B1:73:0E:CB:C7:FF:45:05:14:2C:49:F1:29:5E:6E:DA:6B:CA:ED:7E:2C:68:C5:BE:91:B5:A1:10:01:F0:24',
 ]);
 
 /**
@@ -134,12 +134,25 @@ export class AppleIapProvider {
         const headerJson = Buffer.from(b64(headerB64), 'base64').toString('utf8');
         const header = JSON.parse(headerJson);
         const x5c: string[] | undefined = header.x5c;
-        if (!x5c || x5c.length < 2) {
-            throw new Error('JWS header missing x5c chain (need at least leaf + intermediate)');
+        // Chuỗi chuẩn của Apple: leaf + intermediate (WWDR) + root. Đúng 3 chứng chỉ.
+        if (!x5c || x5c.length !== 3) {
+            throw new Error('JWS x5c phải có đúng 3 chứng chỉ (leaf, intermediate, root)');
         }
 
         // Build X509Certificate objects from DER (base64-encoded in x5c)
         const certs = x5c.map((derB64) => new crypto.X509Certificate(this.derToPem(derB64)));
+
+        // Chỉ có Apple cấp được chứng chỉ mang OID riêng: leaf 1.2.840.113635.100.6.11.1 (ký App Store)
+        // và intermediate 1.2.840.113635.100.6.2.1 (WWDR). Thiếu bước này thì bất kỳ ai có tài khoản
+        // Apple Developer (chuỗi tới cùng root) tự dựng được leaf giả và ký thông báo REFUND.
+        const OID_LEAF = Buffer.from('2a864886f76364060b01', 'hex');
+        const OID_INTERMEDIATE = Buffer.from('2a864886f76364060201', 'hex');
+        if (!certs[0].raw.includes(OID_LEAF) || certs[0].ca) {
+            throw new Error('x5c leaf không phải chứng chỉ ký App Store của Apple');
+        }
+        if (!certs[1].raw.includes(OID_INTERMEDIATE) || !certs[1].ca) {
+            throw new Error('x5c intermediate không phải CA trung gian của Apple');
+        }
 
         // Verify every cert is currently valid (prevents replay with expired chains)
         const now = new Date();

@@ -213,6 +213,12 @@ services:
       APPLE_IAP_SANDBOX: ${APPLE_IAP_SANDBOX:-false}
       # User id được cộng xu khi mua sandbox trên production (phân cách dấu phẩy).
       APPLE_IAP_SANDBOX_USER_IDS: ${APPLE_IAP_SANDBOX_USER_IDS:-}
+      # Thu hồi xu khi Apple/Google hoàn tiền. Apple: TẮT mặc định, đặt true sau khi thử thông báo thật.
+      # Google: CHỈ chạy khi đặt GOOGLE_PUBSUB_AUDIENCE (xác thực OIDC của Pub/Sub push) — trống = bỏ qua.
+      APPLE_WEBHOOK_CLAWBACK_ENABLED: ${APPLE_WEBHOOK_CLAWBACK_ENABLED:-}
+      GOOGLE_PUBSUB_AUDIENCE: ${GOOGLE_PUBSUB_AUDIENCE:-}
+      # Email service account ký push của Pub/Sub — BẮT BUỘC cùng audience, thiếu thì từ chối webhook Google.
+      GOOGLE_PUBSUB_SERVICE_ACCOUNT: ${GOOGLE_PUBSUB_SERVICE_ACCOUNT:-}
       MEILI_HOST: ${MEILI_HOST:-http://meilisearch:7700}
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
       # SMTP — cần để gửi email xác thực tài khoản & đặt lại mật khẩu.

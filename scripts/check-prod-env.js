@@ -91,6 +91,9 @@ const CATALOG = [
     // ── Google Play Billing (warn — nạp yêu Android không work) ───────
     { name: 'GOOGLE_PLAY_PACKAGE_NAME', level: 'WARN', note: 'com.hungyeu.webtruyen' },
     { name: 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON', level: 'WARN', note: 'JSON service account (Editor role)' },
+    { name: 'GOOGLE_PUBSUB_AUDIENCE', level: 'WARN', note: 'trống = KHÔNG thu hồi xu khi Google hoàn tiền' },
+    { name: 'GOOGLE_PUBSUB_SERVICE_ACCOUNT', level: 'WARN', note: 'email service account của push Pub/Sub; thiếu = từ chối webhook Google' },
+    { name: 'APPLE_WEBHOOK_CLAWBACK_ENABLED', level: 'INFO', note: 'trống = TẮT; true = thu hồi xu khi Apple hoàn tiền (bật sau khi thử thông báo thật)' },
 
     // ── Email SMTP (info — forgot password chỉ log link ra console) ──
     { name: 'EMAIL_HOST', level: 'INFO', note: 'rỗng = không gửi mail thật' },
