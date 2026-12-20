@@ -200,8 +200,12 @@ export class ArtService {
 
   async getActiveStories(currentUserId?: string) {
     const now = new Date();
+    const blockedIds = await getBlockedUserIds(this.prisma, currentUserId);
     const stories = await this.prisma.artStory.findMany({
-      where: { expiresAt: { gt: now } },
+      where: {
+        expiresAt: { gt: now },
+        ...(blockedIds.length > 0 ? { userId: { notIn: blockedIds } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,

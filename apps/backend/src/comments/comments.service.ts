@@ -258,6 +258,13 @@ export class CommentsService {
     });
     if (!parent || parent.userId === replierId) return;
 
+    // Người nhận đã chặn người trả lời: không thông báo (bình luận đó cũng bị ẩn với họ).
+    const blocked = await this.prisma.userBlock.findUnique({
+      where: { blockerId_blockedId: { blockerId: parent.userId, blockedId: replierId } },
+      select: { id: true },
+    });
+    if (blocked) return;
+
     let actionUrl: string | undefined;
     if (parent.chapter?.slug && parent.chapter?.story?.slug) {
       actionUrl = `/truyen/${parent.chapter.story.slug}/chuong/${parent.chapter.slug}#comment-${parentId}`;
@@ -486,7 +493,8 @@ export class CommentsService {
         },
         _count: {
           select: {
-            replies: true,
+            // Đếm cùng điều kiện với danh sách trả lời được trả về (đã ẩn người bị chặn).
+            replies: blockedIds.length > 0 ? { where: { userId: { notIn: blockedIds } } } : true,
           },
         },
       },
@@ -511,7 +519,8 @@ export class CommentsService {
         },
         _count: {
           select: {
-            replies: true,
+            // Đếm cùng điều kiện với danh sách trả lời được trả về (đã ẩn người bị chặn).
+            replies: blockedIds.length > 0 ? { where: { userId: { notIn: blockedIds } } } : true,
           },
         },
       },

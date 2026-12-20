@@ -15,7 +15,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { fontSize, radius, spacing, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -219,17 +219,22 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         onError: (err) => Alert.alert('Không gửi được', describeError(err)),
     });
 
+    const queryClient = useQueryClient();
     const blockMutation = useMutation({
         mutationFn: async () => {
             const authorId = story.data?.author?.id ?? story.data?.authorId;
             if (!authorId) throw new Error('Không tìm thấy tác giả');
             await UserBlocksApi.block(authorId);
         },
-        onSuccess: () =>
+        onSuccess: () => {
+            // Server đã lọc theo người xem: làm mới để nội dung của người bị chặn biến mất ngay.
+            queryClient.invalidateQueries({ queryKey: ['story-comments'] });
+            queryClient.invalidateQueries({ queryKey: ['art'] });
             Alert.alert(
                 'Đã chặn tác giả',
                 'Bạn sẽ không thấy bình luận hoặc thông báo từ tác giả này nữa. Có thể bỏ chặn trong Cài đặt sau.',
-            ),
+            );
+        },
         onError: (err) => Alert.alert('Không chặn được', describeError(err)),
     });
 

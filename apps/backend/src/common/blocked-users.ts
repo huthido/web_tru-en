@@ -9,7 +9,6 @@ export async function getBlockedUserIds(prisma: PrismaService, viewerId?: string
   const rows = await prisma.userBlock.findMany({
     where: { blockerId: viewerId },
     select: { blockedId: true },
-    take: 1000,
   });
   return rows.map((r) => r.blockedId);
 }
