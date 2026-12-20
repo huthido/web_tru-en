@@ -64,6 +64,7 @@ export class BugReportsService {
         severity: true,
         status: true,
         createdAt: true,
+        reporterId: true, // app dựa vào đây để báo "đã gắn tài khoản" hay "ẩn danh"
       },
     });
   }

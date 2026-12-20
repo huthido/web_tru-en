@@ -217,6 +217,8 @@ services:
       # Google: CHỈ chạy khi đặt GOOGLE_PUBSUB_AUDIENCE (xác thực OIDC của Pub/Sub push) — trống = bỏ qua.
       APPLE_WEBHOOK_CLAWBACK_ENABLED: ${APPLE_WEBHOOK_CLAWBACK_ENABLED:-}
       GOOGLE_PUBSUB_AUDIENCE: ${GOOGLE_PUBSUB_AUDIENCE:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      TERMS_VERSION: ${TERMS_VERSION:-}
       # Google Play: tên gói (kiểm packageName của webhook) + JSON service account (tra cứu giao dịch).
       GOOGLE_PLAY_PACKAGE_NAME: ${GOOGLE_PLAY_PACKAGE_NAME:-}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}

@@ -21,6 +21,8 @@ export interface BugReport {
     status: BugReportStatus;
     createdAt: string;
     resolvedAt?: string | null;
+    /** Có giá trị = báo cáo đã gắn với tài khoản (nhận được trả lời); null = ẩn danh. */
+    reporterId?: string | null;
     description?: string;
     messages?: BugReportMessage[];
 }
