@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
@@ -20,6 +20,7 @@ export default function RegisterPage() {
     confirmPassword: '',
     displayName: '',
   });
+  const agreeRef = useRef<HTMLInputElement>(null);
   const [agreed, setAgreed] = useState(false);
   const [consentWarn, setConsentWarn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +48,11 @@ export default function RegisterPage() {
   // Đồng ý Điều khoản/Chính sách là điều kiện cho MỌI cách đăng ký (email, Google, Facebook).
   const requireConsent = () => {
     setConsentWarn(!agreed);
+    if (!agreed) {
+      // Đưa người dùng tới ô tích (nút Đăng ký nằm cuối form, cảnh báo ở trên cùng sẽ ngoài khung nhìn).
+      agreeRef.current?.focus();
+      agreeRef.current?.scrollIntoView({ block: 'center' });
+    }
     return agreed;
   };
 
@@ -234,6 +240,7 @@ export default function RegisterPage() {
           <div>
             <label className="flex items-start gap-2.5 text-sm text-on-surface cursor-pointer">
               <input
+                ref={agreeRef}
                 type="checkbox"
                 checked={agreed}
                 onChange={(e) => {

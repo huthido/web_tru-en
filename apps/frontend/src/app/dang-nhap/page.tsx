@@ -272,6 +272,18 @@ export default function LoginPage() {
             </span>
           </button>
 
+          <p className="text-xs text-on-surface-variant text-center">
+            Đăng nhập bằng Google, Facebook hoặc Zalo lần đầu sẽ tạo tài khoản mới, nghĩa là bạn đồng ý với{' '}
+            <Link href="/dieu-khoan" target="_blank" className="text-primary underline">
+              Điều khoản sử dụng
+            </Link>{' '}
+            và{' '}
+            <Link href="/quyen-rieng-tu" target="_blank" className="text-primary underline">
+              Chính sách bảo mật
+            </Link>
+            .
+          </p>
+
           {/* Divider */}
           <div className="relative flex items-center my-2">
             <div className="flex-1 border-t border-outline transition-colors duration-300" />
