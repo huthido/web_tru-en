@@ -12,6 +12,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { RedisService } from '../redis/redis.service';
 import { AppleSignInStrategy } from './strategies/apple.strategy';
 import { Prisma } from '@prisma/client';
 import { Cron } from '@nestjs/schedule';
@@ -30,7 +31,8 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private emailService: EmailService,
-    private appleSignIn: AppleSignInStrategy
+    private appleSignIn: AppleSignInStrategy,
+    private redis: RedisService,
   ) { }
 
   async register(registerDto: RegisterDto): Promise<{
@@ -423,6 +425,13 @@ export class AuthService {
           // ⚠️ User tồn tại nhưng chưa active → Gửi lại email (nếu required) hoặc activate
           this.logger.warn(`Existing user not verified: ${existingUser.email} - ${requireEmailVerification ? 'Resending verification' : 'Activating'}`);
 
+          // Tài khoản đã xác minh email mà vẫn không đăng nhập được = bị admin khoá:
+          // OAuth không được tự mở khoá.
+          if (existingUser.emailVerified && !existingUser.isActive) {
+            this.logger.warn(`OAuth refused: tài khoản bị khoá ${existingUser.email}`);
+            return { conflict: 'account_disabled', email: oauthUser.email } as any;
+          }
+
           // Link OAuth data
           const updateData: any = {
             provider: oauthUser.provider,
@@ -620,6 +629,13 @@ export class AuthService {
 
   /** Huỷ mọi phiên refresh và link đặt lại mật khẩu đang có của một tài khoản. */
   private async revokeUntrustedCredentials(userId: string) {
+    // Access token (JWT, sống tối đa 1 giờ) không tra DB được → ghi mốc thu hồi để
+    // JwtStrategy từ chối token cấp trước mốc này. TTL dài hơn tuổi thọ token.
+    await this.redis.set(`auth:revoked:${userId}`, String(Math.floor(Date.now() / 1000)), 2 * 60 * 60);
+    await Promise.all([
+      (this.prisma as any).userPushToken.deleteMany({ where: { userId } }),
+      (this.prisma as any).webPushSubscription.deleteMany({ where: { userId } }),
+    ]);
     const [refresh, reset, codes] = await Promise.all([
       (this.prisma as any).refreshToken.deleteMany({ where: { userId } }),
       (this.prisma as any).passwordResetToken.deleteMany({ where: { userId } }),

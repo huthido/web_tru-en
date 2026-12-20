@@ -4,12 +4,14 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtPayload } from '../dto/auth-response.dto';
+import { RedisService } from '../../redis/redis.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private configService: ConfigService,
-    private prisma: PrismaService
+    private prisma: PrismaService,
+    private redis: RedisService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -25,6 +27,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    // Token cấp trước mốc thu hồi (xem AuthService.revokeUntrustedCredentials) không còn hiệu lực.
+    const revokedAt = Number(await this.redis.get(`auth:revoked:${payload.sub}`));
+    const iat = (payload as any).iat;
+    if (revokedAt && typeof iat === 'number' && iat < revokedAt) {
+      throw new UnauthorizedException('Phiên đăng nhập đã bị thu hồi');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
