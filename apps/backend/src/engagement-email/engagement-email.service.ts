@@ -176,26 +176,37 @@ export class EngagementEmailService {
     // (huỷ lặp, hoặc thử lại sau khi mất phản hồi) thì trước đó là bật.
     let previous = before?.emailUpdatesEnabled ?? true;
     if (!enabled && before?.emailUpdatesEnabled === false) {
-      const last = await this.prisma.consentLog.findFirst({
-        where: { userId, type: 'EMAIL_UPDATES' },
-        orderBy: { createdAt: 'desc' },
-        select: { granted: true, source: true },
-      });
-      if (last?.source === 'email_link' && last.granted === false) previous = true;
+      // Chỉ phục vụ nút "Hoàn tác": lỗi đọc nhật ký không được chặn việc rút đồng ý.
+      // Không biết chắc thì giữ false (không tự bật lại email).
+      try {
+        const last = await this.prisma.consentLog.findFirst({
+          where: { userId, type: 'EMAIL_UPDATES' },
+          orderBy: { createdAt: 'desc' },
+          select: { granted: true, source: true },
+        });
+        if (last?.source === 'email_link' && last.granted === false) previous = true;
+      } catch (e: any) {
+        this.logger.error(`Không đọc được nhật ký đồng ý để xác định giá trị hoàn tác (user ${userId}): ${e?.message ?? e}`);
+      }
     }
-    const res = await this.prisma.user.updateMany({
-      where: { id: userId },
-      data: enabled
-        ? { emailUpdatesEnabled: restoreEmailUpdates }
-        : { emailUpdatesEnabled: false, promoEmailOptIn: false },
-    });
-    if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
     const finalValue = enabled ? restoreEmailUpdates : false;
+    const log = (type: string, granted: boolean) =>
+      this.prisma.consentLog.create({ data: { userId, type, granted, source: 'email_link', version: null } });
     // Chỉ ghi nhật ký khi trạng thái thực sự đổi (huỷ lặp / thử lại không tạo dòng thừa).
-    if (before?.emailUpdatesEnabled !== finalValue) {
-      await this.logConsent(userId, 'EMAIL_UPDATES', finalValue, 'email_link');
-    }
-    if (!enabled && before?.promoEmailOptIn) await this.logConsent(userId, 'PROMO_EMAIL', false, 'email_link');
+    const writes: any[] = [
+      this.prisma.user.updateMany({
+        where: { id: userId },
+        data: enabled
+          ? { emailUpdatesEnabled: restoreEmailUpdates }
+          : { emailUpdatesEnabled: false, promoEmailOptIn: false },
+      }),
+    ];
+    if (before?.emailUpdatesEnabled !== finalValue) writes.push(log('EMAIL_UPDATES', finalValue));
+    if (!enabled && before?.promoEmailOptIn) writes.push(log('PROMO_EMAIL', false));
+    // Cùng một giao dịch: không có chuyện đã đổi cờ mà thiếu nhật ký (hoặc ngược lại);
+    // lỗi thì cả hai không áp dụng và trang cho người dùng thử lại.
+    const [res] = await this.prisma.$transaction(writes);
+    if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
     return { emailUpdatesEnabled: finalValue, previousEmailUpdates: previous };
   }
 

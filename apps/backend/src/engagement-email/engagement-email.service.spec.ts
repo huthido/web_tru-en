@@ -24,6 +24,7 @@ function makePrisma(over: Record<string, any> = {}) {
     authorFollow: { groupBy: jest.fn().mockResolvedValue([]) },
     consentLog: { create: jest.fn().mockResolvedValue({}), findFirst: jest.fn().mockResolvedValue(null) },
   };
+  prisma.$transaction = jest.fn(async (ops: any[]) => Promise.all(ops));
   for (const [model, methods] of Object.entries(over)) Object.assign(prisma[model], methods);
   return prisma;
 }
@@ -337,6 +338,36 @@ describe('EngagementEmailService — huỷ lặp / mất phản hồi', () => {
     const { service } = makeService(prisma);
     const token = (service as any).unsubscribeToken('u1');
     await expect(service.setByToken('u1', token, false)).resolves.toMatchObject({ previousEmailUpdates: false });
+  });
+});
+
+describe('EngagementEmailService — huỷ nhận: lỗi nhật ký', () => {
+  it('lỗi đọc nhật ký không chặn việc rút đồng ý quảng bá; previous giữ false', async () => {
+    const prisma = makePrisma({
+      user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true, emailUpdatesEnabled: false }) },
+      consentLog: { findFirst: jest.fn().mockRejectedValue(new Error('timeout')) },
+    });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+    await expect(service.setByToken('u1', token, false)).resolves.toEqual({
+      emailUpdatesEnabled: false,
+      previousEmailUpdates: false,
+    });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { emailUpdatesEnabled: false, promoEmailOptIn: false },
+    });
+  });
+
+  it('ghi cờ + nhật ký trong cùng một giao dịch', async () => {
+    const prisma = makePrisma({
+      user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true, emailUpdatesEnabled: true }) },
+    });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+    await service.setByToken('u1', token, false);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3); // updateMany + EMAIL_UPDATES + PROMO_EMAIL
   });
 });
 
