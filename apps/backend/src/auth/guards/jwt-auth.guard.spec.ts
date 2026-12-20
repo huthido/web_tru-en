@@ -1,4 +1,4 @@
-import { Controller, Get, Post, INestApplication, Injectable } from '@nestjs/common';
+import { Controller, Get, Post, INestApplication, Injectable, UnauthorizedException } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
@@ -22,6 +22,8 @@ class TestJwtStrategy extends PassportStrategy(Strategy) {
     });
   }
   validate(payload: any) {
+    if (payload.sub === 'boom') throw new Error('prisma: connection refused'); // lỗi hạ tầng
+    if (payload.sub === 'banned') throw new UnauthorizedException('Tài khoản bị khoá'); // server chủ ý từ chối
     return { id: payload.sub };
   }
 }
@@ -100,6 +102,18 @@ describe('JwtAuthGuard trên route công khai (passport thật)', () => {
 
   it('token hết hạn nhưng không có khả năng refresh → khách', async () => {
     const r = await call('/pub', { headers: { Authorization: `Bearer ${expired()}` } });
+    expect(r.status).toBe(200);
+  });
+
+  it('lỗi hạ tầng khi xác thực (DB sập) → 503, không âm thầm thành khách', async () => {
+    const t = jwt.sign({ sub: 'boom' }, { expiresIn: '1h' });
+    const r = await call('/pub', { headers: { Authorization: `Bearer ${t}` } });
+    expect(r.status).toBe(503);
+  });
+
+  it('server chủ ý từ chối (tài khoản bị khoá) → vẫn là khách', async () => {
+    const t = jwt.sign({ sub: 'banned' }, { expiresIn: '1h' });
+    const r = await call('/pub', { headers: { Authorization: `Bearer ${t}` } });
     expect(r.status).toBe(200);
   });
 

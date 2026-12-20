@@ -1,4 +1,4 @@
-import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { HttpException, Injectable, ExecutionContext, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
@@ -20,6 +20,8 @@ const isAuthRoute = (req: any): boolean => /(^|\/)auth(\/|\?|$)/.test(String(req
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
+  private readonly logger = new Logger(JwtAuthGuard.name);
+
   constructor(private reflector: Reflector) {
     super();
   }
@@ -39,13 +41,14 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         const result = super.canActivate(context);
         if (result instanceof Promise) {
           return result.catch((e) => {
-            if (e instanceof RecoverableAuthException) throw e; // client cần refresh
+            // client cần refresh / hạ tầng lỗi (5xx) thì phải tới được client
+            if (e instanceof RecoverableAuthException || e instanceof ServiceUnavailableException) throw e;
             return true; // Allow access even if token is invalid
           });
         }
         return result;
       } catch (e) {
-        if (e instanceof RecoverableAuthException) throw e;
+        if (e instanceof RecoverableAuthException || e instanceof ServiceUnavailableException) throw e;
         return true; // Allow access even if token parsing fails
       }
     }
@@ -64,6 +67,13 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       // Return user if token is valid, or undefined if not (don't throw error)
       if (err || !user) {
         const req = context.switchToHttp().getRequest();
+        // Lỗi HẠ TẦNG khi xác thực (DB/PgBouncer đang khởi động lại...) ≠ "token không hợp lệ": coi là khách sẽ âm thầm
+        // đổi kết quả (lộ lại nội dung đã chặn, mất quyền 18+) mà không ai biết. Trả 503 + log để client thử lại.
+        // (HttpException = server chủ ý từ chối, vd tài khoản bị khoá → vẫn là khách.)
+        if (err && !(err instanceof HttpException) && !isAuthRoute(req)) {
+          this.logger.warn(`Xác thực lỗi hạ tầng trên route công khai: ${(err as Error)?.message ?? err}`);
+          throw new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.');
+        }
         if (!isAuthRoute(req)) {
           // Client còn khả năng làm mới phiên: cookie refresh_token (web) hoặc app mobile gửi Bearer.
           const hadSession = !!req?.cookies?.['refresh_token'] || req?.headers?.['x-client-type'] === 'mobile';
