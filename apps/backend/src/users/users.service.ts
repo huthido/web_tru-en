@@ -69,6 +69,8 @@ export class UsersService {
       });
       // Xoá refresh tokens — buộc logout mọi thiết bị.
       await (tx as any).refreshToken.deleteMany({ where: { userId } });
+      // Gỡ mọi danh tính OAuth để không đăng nhập lại vào tài khoản đã xoá.
+      await (tx as any).userIdentity.deleteMany({ where: { userId } });
       // Khoá ví — không cho chi tiêu sau khi xoá; số dư earn còn lại cần
       // được admin xử lý (rút thay hoặc thu hồi tuỳ chính sách).
       try {

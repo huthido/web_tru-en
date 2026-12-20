@@ -302,10 +302,13 @@ export class AuthService {
     const requireEmailVerification = settings?.requireEmailVerification ?? false;
 
     // 🔥 STEP 1: Find existing user by provider and providerId
+    // Danh tính nằm ở bảng user_identities; cột provider/providerId cũ vẫn được dò để tương thích.
     let user = await this.prisma.user.findFirst({
       where: {
-        provider: oauthUser.provider,
-        providerId: oauthUser.providerId,
+        OR: [
+          { identities: { some: { provider: oauthUser.provider, providerId: oauthUser.providerId } } },
+          { provider: oauthUser.provider, providerId: oauthUser.providerId },
+        ],
       } as Prisma.UserWhereInput,
     });
 
@@ -422,8 +425,7 @@ export class AuthService {
           user = await this.prisma.user.update({
             where: { id: existingUser.id },
             data: {
-              provider: oauthUser.provider,
-              providerId: oauthUser.providerId,
+              ...this.identityLinkData(existingUser, oauthUser, takeOver),
               avatar: existingUser.avatar || oauthUser.avatar,
               displayName: existingUser.displayName || oauthUser.displayName,
               ...(takeOver ? { password: null, zaloId: null, emailVerified: true } : {}),
@@ -446,8 +448,7 @@ export class AuthService {
 
           // Link OAuth data
           const updateData: any = {
-            provider: oauthUser.provider,
-            providerId: oauthUser.providerId,
+            ...this.identityLinkData(existingUser, oauthUser, !existingUser.emailVerified),
             avatar: existingUser.avatar || oauthUser.avatar,
             displayName: existingUser.displayName || oauthUser.displayName,
           };
@@ -512,6 +513,7 @@ export class AuthService {
             avatar,
             provider: oauthUser.provider,
             providerId: oauthUser.providerId,
+            identities: { create: { provider: oauthUser.provider, providerId: oauthUser.providerId } },
             emailVerified,
             isActive,
             role: 'USER',
@@ -530,6 +532,30 @@ export class AuthService {
         return { user: result, needsVerification: requireEmailVerification, email: user.email };
       }
     }
+  }
+
+  /**
+   * Dữ liệu gắn danh tính OAuth vào tài khoản có sẵn: thêm một dòng user_identities (không ghi đè
+   * danh tính cũ). Cột provider/providerId chỉ đổi khi tài khoản chưa có nhà cung cấp OAuth nào
+   * hoặc đang bị tiếp quản.
+   */
+  private identityLinkData(
+    existing: { provider: string | null },
+    oauthUser: { provider: string; providerId: string },
+    takeOver: boolean,
+  ) {
+    const hasOAuthPrimary = !!existing.provider && existing.provider !== 'local';
+    return {
+      ...(hasOAuthPrimary && !takeOver
+        ? {}
+        : { provider: oauthUser.provider, providerId: oauthUser.providerId }),
+      identities: {
+        connectOrCreate: {
+          where: { provider_providerId: { provider: oauthUser.provider, providerId: oauthUser.providerId } },
+          create: { provider: oauthUser.provider, providerId: oauthUser.providerId },
+        },
+      },
+    };
   }
 
   private generateUsernameFromEmail(email: string): string {
@@ -653,6 +679,9 @@ export class AuthService {
     // JwtStrategy từ chối token cấp trước mốc này. TTL dài hơn tuổi thọ token.
     // Access token (JWT) không tra DB theo từng token → ghi mốc thu hồi, JwtStrategy so với iat.
     await this.prisma.user.update({ where: { id: userId }, data: { tokensRevokedAt: new Date() } });
+    // Người điền email trước có thể đã liên kết nhà cung cấp OAuth của họ → gỡ hết,
+    // danh tính của chủ email thật sẽ được thêm lại ngay sau đó.
+    await (this.prisma as any).userIdentity.deleteMany({ where: { userId } });
     await Promise.all([
       (this.prisma as any).userPushToken.deleteMany({ where: { userId } }),
       (this.prisma as any).webPushSubscription.deleteMany({ where: { userId } }),
