@@ -138,7 +138,11 @@ class ApiClient {
 
           // Không có cờ phiên ⇒ chắc chắn là khách: bỏ qua refresh để tránh
           // thêm một request /auth/refresh 401 nữa trong console.
-          if (!hasSessionHint()) {
+          // Ngoại lệ: server báo rõ "hãy làm mới token" (route công khai thấy cookie refresh_token nhưng access token
+          // đã hết hạn) → vẫn refresh dù cờ phiên đã mất (vd. xoá localStorage).
+          const d = error.response?.data;
+          const recoverable = JSON.stringify(d ?? '').includes('hãy làm mới token');
+          if (!hasSessionHint() && !recoverable) {
             return Promise.reject(error);
           }
 
@@ -157,6 +161,7 @@ class ApiClient {
 
               if (refreshResponse.data?.success) {
                 this.isRefreshing = false;
+                setSessionHint(true);
                 // Notify all subscribers
                 this.onRefreshSuccess();
                 // Retry original request
