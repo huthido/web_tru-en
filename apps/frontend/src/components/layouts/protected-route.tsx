@@ -11,7 +11,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, isUnavailable, retryAuth, user } = useAuth();
   const router = useRouter();
   const hasRedirected = useRef(false);
   const checkTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -39,6 +39,11 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         return;
       }
 
+      // Server đang bận (vd. deploy): chưa biết đã đăng nhập hay chưa → không đẩy ra trang đăng nhập.
+      if (!isAuthenticated && isUnavailable) {
+        return;
+      }
+
       // Chỉ redirect khi đã chắc chắn không có auth (sau khi auth check hoàn thành)
       if (!isAuthenticated) {
         hasRedirected.current = true;
@@ -62,7 +67,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         clearTimeout(checkTimeoutRef.current);
       }
     };
-  }, [isAuthenticated, isLoading, user, requiredRole, router]);
+  }, [isAuthenticated, isLoading, isUnavailable, user, requiredRole, router]);
 
   // Trước khi mount (kể cả HTML server) hoặc khi auth đang tải → luôn render
   // spinner giống hệt nhau ⇒ hydrate khớp, không lỗi #418/#423.
@@ -72,6 +77,23 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-on-surface-variant">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && isUnavailable) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-on-surface">Máy chủ đang bận nên chưa xác nhận được phiên đăng nhập của bạn.</p>
+          <button
+            type="button"
+            onClick={() => retryAuth()}
+            className="mt-4 px-5 h-11 rounded-[10px] bg-primary text-on-primary font-medium"
+          >
+            Thử lại
+          </button>
         </div>
       </div>
     );

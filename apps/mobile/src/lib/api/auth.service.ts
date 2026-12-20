@@ -72,9 +72,9 @@ export const AuthApi = {
         };
     },
 
-    async me(): Promise<AuthUser | null> {
+    async me(timeoutMs?: number): Promise<AuthUser | null> {
         try {
-            const res = await apiClient.get<{ user: AuthUser }>('/auth/me');
+            const res = await apiClient.get<{ user: AuthUser }>('/auth/me', timeoutMs ? { timeout: timeoutMs } : undefined);
             // GET /auth/me wraps the profile as { data: { user } } — unwrap the
             // envelope, then the `.user` nesting (fall back defensively).
             const payload = (res.data.data ?? res.data) as { user?: AuthUser } | AuthUser;

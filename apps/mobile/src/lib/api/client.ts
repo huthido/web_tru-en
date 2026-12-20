@@ -102,7 +102,7 @@ export function registerAuthFailureHandler(handler: () => void) {
 class ApiClient {
     private client: AxiosInstance;
     private isRefreshing = false;
-    private refreshSubscribers: Array<(token: string | null) => void> = [];
+    private refreshSubscribers: Array<(token: string | null, err?: unknown) => void> = [];
 
     constructor() {
         this.client = axios.create({
@@ -143,8 +143,9 @@ class ApiClient {
                 if (this.isRefreshing) {
                     // Queue until the in-flight refresh resolves.
                     return new Promise((resolve, reject) => {
-                        this.refreshSubscribers.push((newToken) => {
-                            if (!newToken) return reject(error);
+                        this.refreshSubscribers.push((newToken, refreshErr) => {
+                            // Refresh lỗi tạm thời → trả đúng lỗi đó (không phải 401) để không bị hiểu là hết phiên.
+                            if (!newToken) return reject(refreshErr ?? error);
                             originalRequest.headers.Authorization = `Bearer ${newToken}`;
                             resolve(this.client(originalRequest));
                         });
@@ -179,7 +180,7 @@ class ApiClient {
                     originalRequest.headers.Authorization = `Bearer ${newAccess}`;
                     return this.client(originalRequest);
                 } catch (refreshError) {
-                    this.notifyRefreshed(null);
+                    this.notifyRefreshed(null, refreshError);
                     // Chỉ đăng xuất khi server từ chối phiên. Mất mạng / 5xx / 429 (vd. đang deploy)
                     // thì giữ token để lần sau refresh lại.
                     const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : 401;
@@ -196,8 +197,8 @@ class ApiClient {
         );
     }
 
-    private notifyRefreshed(token: string | null) {
-        this.refreshSubscribers.forEach((cb) => cb(token));
+    private notifyRefreshed(token: string | null, err?: unknown) {
+        this.refreshSubscribers.forEach((cb) => cb(token, err));
         this.refreshSubscribers = [];
     }
 

@@ -944,7 +944,13 @@ export class AuthService {
       return { accessToken };
     } catch (error) {
       this.logger.error(`Refresh token error: ${error.message}`);
-      throw new UnauthorizedException('Refresh token không hợp lệ');
+      // Chỉ lỗi xác thực mới là 401 (client sẽ xoá phiên). Lỗi hạ tầng (DB/PgBouncer đang khởi động lại
+      // lúc deploy) phải là 5xx để client giữ phiên và thử lại, không đăng xuất oan.
+      if (error instanceof UnauthorizedException) throw error;
+      if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error?.name)) {
+        throw new UnauthorizedException('Refresh token không hợp lệ');
+      }
+      throw new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.');
     }
   }
 

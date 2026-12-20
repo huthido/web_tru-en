@@ -53,7 +53,13 @@ export const useAuth = () => {
         throw error;
       }
     },
-    retry: false, // Don't retry on error
+    // Lỗi tạm thời (mạng/5xx/429, vd. đang deploy) thì thử lại có backoff; lỗi khác (401 đã xử lý ở trên) không.
+    retry: (failureCount, err: any) => {
+      const status = err?.response?.status;
+      const transient = status === undefined || status >= 500 || status === 429;
+      return transient && failureCount < 3;
+    },
+    retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
     retryOnMount: false,
     refetchOnWindowFocus: false, // Don't refetch on window focus
     refetchOnReconnect: false, // Don't refetch on reconnect
@@ -146,6 +152,9 @@ export const useAuth = () => {
     isLoading,
     error,
     isAuthenticated: !!userData,
+    // /auth/me lỗi tạm thời (mạng/5xx sau khi đã thử lại): chưa biết đăng nhập hay chưa, KHÔNG phải khách.
+    isUnavailable: !userData && !!error,
+    retryAuth: () => queryClient.refetchQueries({ queryKey: ['auth', 'me'] }),
     register: registerMutation.mutate,
     registerAsync: registerMutation.mutateAsync,
     isRegistering: registerMutation.isPending,

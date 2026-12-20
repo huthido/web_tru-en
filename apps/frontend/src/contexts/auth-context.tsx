@@ -25,6 +25,9 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** Không xác định được phiên vì lỗi tạm thời (server bận/mạng) — đừng coi là khách. */
+  isUnavailable: boolean;
+  retryAuth: () => Promise<unknown>;
   login: (emailOrUsername: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: () => Promise<void>;
   register: (data: {
@@ -47,6 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     isLoading,
     isAuthenticated,
+    isUnavailable,
+    retryAuth,
     loginAsync: loginFn,
     logoutAsync: logoutFn,
     registerAsync: registerFn,
@@ -84,6 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: user as User | null,
         isAuthenticated,
         isLoading,
+        isUnavailable,
+        retryAuth,
         login,
         logout,
         register,
