@@ -852,7 +852,10 @@ function EditUserModal({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await onSave(formData);
+        // Chỉ gửi isActive khi admin thực sự đổi ô này: backend coi isActive=false là lệnh KHOÁ
+        // (đặt bannedAt), nên gửi lại giá trị cũ của tài khoản chờ kích hoạt sẽ khoá nhầm.
+        const { isActive, ...rest } = formData;
+        await onSave(isActive !== user.isActive ? { ...rest, isActive } : rest);
     };
 
     return (
