@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
-import { useToast } from '@/components/ui/toast';
+import { useToastContext } from '@/components/providers/toast-provider';
 
 const QUERY_KEY = ['users', 'me', 'adult-content'];
 
@@ -12,8 +12,8 @@ const QUERY_KEY = ['users', 'me', 'adult-content'];
  */
 export function AdultContentToggle() {
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const { data, isLoading } = useQuery({
+  const { showToast } = useToastContext();
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: async () => {
       const res = await apiClient.get('/users/me/adult-content');
@@ -49,12 +49,18 @@ export function AdultContentToggle() {
         <p className="text-sm text-on-surface-variant mt-1">
           Hiện truyện, ảnh và tranh được gắn nhãn 18+. Chỉ bật nếu bạn đã đủ 18 tuổi.
         </p>
+        {isError && (
+          <p className="text-sm text-red-500 mt-1">
+            Không đọc được cài đặt.{' '}
+            <button type="button" onClick={() => refetch()} className="underline">Thử lại</button>
+          </p>
+        )}
       </div>
       <input
         type="checkbox"
         aria-label="Xem nội dung người lớn (18+)"
         checked={enabled}
-        disabled={isLoading || mutation.isPending}
+        disabled={isLoading || isError || mutation.isPending}
         onChange={(e) => onChange(e.target.checked)}
         className="w-5 h-5 shrink-0 text-primary border-outline-variant rounded focus:ring-primary"
       />

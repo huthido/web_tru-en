@@ -8,6 +8,7 @@ import { useCreateArtStory } from '@/lib/api/hooks/use-art';
 import { artService } from '@/lib/api/art.service';
 import { useQueryClient } from '@tanstack/react-query';
 import { artKeys } from '@/lib/api/hooks/use-art';
+import { useToastContext } from '@/components/providers/toast-provider';
 
 interface Props {
   stories: ArtStory[];
@@ -29,12 +30,21 @@ export function ArtStoryRing({ stories, isLoggedIn }: Props) {
   const { mutate: createStory, isPending } = useCreateArtStory();
   const [viewing, setViewing] = useState<ArtStory | null>(null);
   const [adultStory, setAdultStory] = useState(false);
+  const { showToast } = useToastContext();
   const qc = useQueryClient();
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    createStory({ file, maturity: adultStory ? 'MATURE' : 'ALL' });
+    createStory(
+      { file, maturity: adultStory ? 'MATURE' : 'ALL' },
+      {
+        onError: (err: any) => {
+          const raw = err?.response?.data?.error ?? err?.response?.data?.message;
+          showToast(typeof raw === 'string' ? raw : 'Không đăng được story. Thử lại nhé.', 'error');
+        },
+      },
+    );
     e.target.value = '';
   };
 

@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { radius, spacing, type ThemeColors } from '@/theme';
+import { describeError } from '@/lib/error';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
@@ -111,6 +112,12 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
         setPendingStory(true);
     };
 
+    const postStory = (file: { uri: string; name: string; type: string }, maturity: 'ALL' | 'MATURE') =>
+        createStory(
+            { file, maturity },
+            { onError: (e) => Alert.alert('Không đăng được story', describeError(e)) },
+        );
+
     const doAddStory = async () => {
         setPendingStory(false);
         // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
@@ -122,8 +129,8 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
             const asset = result.assets[0];
             const file = { uri: asset.uri, name: 'story.jpg', type: asset.mimeType ?? 'image/jpeg' };
             Alert.alert('Story có nội dung 18+?', 'Story 18+ chỉ hiện với người đã bật xem nội dung người lớn.', [
-                { text: 'Không', onPress: () => createStory({ file, maturity: 'ALL' }) },
-                { text: 'Có, đây là 18+', style: 'destructive', onPress: () => createStory({ file, maturity: 'MATURE' }) },
+                { text: 'Không', onPress: () => postStory(file, 'ALL') },
+                { text: 'Có, đây là 18+', style: 'destructive', onPress: () => postStory(file, 'MATURE') },
             ]);
         }
     };

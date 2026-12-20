@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
-import { useToast } from '@/components/ui/toast';
+import { useToastContext } from '@/components/providers/toast-provider';
 
 const QUERY_KEY = ['email-preferences', 'me'];
 
@@ -13,7 +13,7 @@ const QUERY_KEY = ['email-preferences', 'me'];
  */
 export function EmailUpdatesToggle() {
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
+  const { showToast } = useToastContext();
   const { data, isLoading } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: async () => {

@@ -30,7 +30,9 @@ export function PaintingTab({ currentUserId, isLoggedIn }: Props) {
         const status = err?.response?.status;
         showToast(
           status === 403
-            ? 'Tranh này có nội dung 18+. Bật "Xem nội dung người lớn" trong Tài khoản để xem.'
+            ? isLoggedIn
+              ? 'Tranh này có nội dung 18+. Bật "Xem nội dung người lớn" trong Tài khoản để xem.'
+              : 'Tranh này có nội dung 18+. Đăng nhập rồi bật "Xem nội dung người lớn" trong Tài khoản để xem.'
             : status === 404
               ? 'Tranh này không còn nữa.'
               : 'Không mở được tranh. Thử lại sau nhé.',
