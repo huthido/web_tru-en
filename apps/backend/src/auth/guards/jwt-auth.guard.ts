@@ -71,7 +71,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         // đổi kết quả (lộ lại nội dung đã chặn, mất quyền 18+) mà không ai biết. Trả 503 + log để client thử lại.
         // (HttpException = server chủ ý từ chối, vd tài khoản bị khoá → vẫn là khách.)
         if (err && !(err instanceof HttpException) && !isAuthRoute(req)) {
-          this.logger.warn(`Xác thực lỗi hạ tầng trên route công khai: ${(err as Error)?.message ?? err}`);
+          this.logger.error('Xác thực lỗi hạ tầng trên route công khai', (err as Error)?.stack ?? String(err));
           throw new ServiceUnavailableException('Hệ thống đang bận, vui lòng thử lại sau.');
         }
         if (!isAuthRoute(req)) {
