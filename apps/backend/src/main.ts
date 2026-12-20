@@ -23,7 +23,9 @@ sharp.cache(false);
 sharp.concurrency(1);
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // forceCloseConnections: SSE (/notifications/stream) không bao giờ tự kết thúc; thiếu cờ này
+  // httpServer.close() chờ mãi khi tắt app và BullMQ worker không được đóng (Nest chỉ đóng nó ở bước cuối).
+  const app = await NestFactory.create(AppModule, { forceCloseConnections: true });
 
   const configService = app.get(ConfigService);
 
@@ -114,8 +116,9 @@ async function bootstrap() {
   const port = configService.get('PORT') || 3001;
   const host = '0.0.0.0'; // 🔥 Required for Render/Docker to detect the open port
 
-  // SIGTERM (Coolify redeploy) → đóng gọn: dừng nhận request, để BullMQ worker/Prisma/Redis đóng,
-  // job đang chạy không bị cắt giữa chừng.
+  // SIGTERM (Coolify redeploy) → Nest chạy vòng đời tắt: dừng nhận request, đóng worker BullMQ/Prisma/Redis.
+  // Giới hạn: Docker chỉ chờ ~10s trước SIGKILL, nên chỉ job NGẮN mới kịp xong; job TTS (tới 20 phút) vẫn
+  // có thể bị cắt → sau deploy vẫn chạy tts-requeue-failed.js.
   app.enableShutdownHooks();
   await app.listen(port, host);
 

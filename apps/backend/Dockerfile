@@ -104,4 +104,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
 # Apply pending Prisma migrations on boot, then start the server.
 # Use `npx prisma migrate deploy` (not `dev`) so it only applies, never generates.
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+# exec: để node là tiến trình nhận SIGTERM từ tini (không thì chỉ `sh` nhận và node bị SIGKILL)
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node dist/main.js"]
