@@ -14,7 +14,7 @@ const QUERY_KEY = ['email-preferences', 'me'];
 export function EmailUpdatesToggle() {
   const queryClient = useQueryClient();
   const { showToast } = useToastContext();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: async () => {
       const res = await apiClient.get('/email-preferences/me');
@@ -28,7 +28,7 @@ export function EmailUpdatesToggle() {
       return res.data as any as { emailUpdatesEnabled: boolean };
     },
     onSuccess: (result) => {
-      queryClient.setQueryData(QUERY_KEY, result);
+      queryClient.setQueryData(QUERY_KEY, (old: any) => ({ ...(old || {}), ...result }));
       showToast(result.emailUpdatesEnabled ? 'Đã bật email cập nhật' : 'Đã tắt email cập nhật', 'success');
     },
     onError: () => showToast('Không lưu được, thử lại sau', 'error'),
@@ -48,6 +48,18 @@ export function EmailUpdatesToggle() {
 
   const enabled = data?.emailUpdatesEnabled ?? true;
   const promo = data?.promoEmailOptIn ?? false;
+  const unavailable = isLoading || isError || !data;
+
+  if (isError) {
+    return (
+      <div className="bg-surface-container rounded-2xl shadow-lg p-6 md:p-8 flex items-center justify-between gap-4">
+        <p className="text-sm text-on-surface-variant">Không tải được tuỳ chọn email.</p>
+        <button type="button" onClick={() => refetch()} className="text-sm font-semibold text-primary underline">
+          Thử lại
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -62,7 +74,7 @@ export function EmailUpdatesToggle() {
         type="checkbox"
         aria-label="Nhận email cập nhật"
         checked={enabled}
-        disabled={isLoading || mutation.isPending}
+        disabled={unavailable || mutation.isPending}
         onChange={(e) => mutation.mutate(e.target.checked)}
         className="w-5 h-5 shrink-0 text-primary border-outline-variant rounded focus:ring-primary"
       />
@@ -71,14 +83,14 @@ export function EmailUpdatesToggle() {
       <div>
         <h2 className="text-base md:text-lg font-bold text-on-surface">Nhận email quảng bá</h2>
         <p className="text-sm text-on-surface-variant mt-1">
-          Gợi ý truyện được đọc nhiều trong tuần (thư có nhãn [QC]). Mặc định tắt; chỉ gửi khi bạn bật.
+          Gợi ý truyện được đọc nhiều trong tuần (thư có nhãn [QC]). Mặc định tắt; chỉ gửi khi bạn bật, độc lập với công tắc phía trên. Huỷ nhận trong thư sẽ tắt cả hai.
         </p>
       </div>
       <input
         type="checkbox"
         aria-label="Nhận email quảng bá"
         checked={promo}
-        disabled={isLoading || promoMutation.isPending}
+        disabled={unavailable || promoMutation.isPending}
         onChange={(e) => promoMutation.mutate(e.target.checked)}
         className="w-5 h-5 shrink-0 text-primary border-outline-variant rounded focus:ring-primary"
       />

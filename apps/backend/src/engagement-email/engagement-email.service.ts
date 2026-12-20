@@ -160,15 +160,21 @@ export class EngagementEmailService {
     }
   }
 
-  /** Bật/tắt nhận email qua link trong thư (không cần đăng nhập). */
+  /**
+   * Bật/tắt nhận email qua link trong thư (không cần đăng nhập). Huỷ nhận = rút luôn
+   * đồng ý email quảng bá; "Hoàn tác" chỉ bật lại email cập nhật, KHÔNG tự bật quảng bá
+   * (quảng bá phải do người dùng đồng ý chủ động).
+   */
   async setByToken(userId: string, token: string, enabled: boolean) {
     this.verifyToken(userId, token);
+    const before = await this.prisma.user.findUnique({ where: { id: userId }, select: { promoEmailOptIn: true } });
     const res = await this.prisma.user.updateMany({
       where: { id: userId },
-      data: { emailUpdatesEnabled: enabled },
+      data: enabled ? { emailUpdatesEnabled: true } : { emailUpdatesEnabled: false, promoEmailOptIn: false },
     });
     if (res.count !== 1) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
     await this.logConsent(userId, 'EMAIL_UPDATES', enabled, 'email_link');
+    if (!enabled && before?.promoEmailOptIn) await this.logConsent(userId, 'PROMO_EMAIL', false, 'email_link');
     return { emailUpdatesEnabled: enabled };
   }
 
@@ -636,7 +642,9 @@ export class EngagementEmailService {
     const candidates: Recipient[] = await this.prisma.user.findMany({
       where: {
         ...this.recipientWhere(),
-        // Email quảng bá: chỉ người đã đồng ý chủ động (ND 330/2026 Điều 37).
+        // Email quảng bá: chỉ người đã đồng ý chủ động (ND 330/2026 Điều 37), độc lập với
+        // công tắc "email cập nhật" (link huỷ trong thư [QC] tắt cả hai).
+        emailUpdatesEnabled: undefined,
         promoEmailOptIn: true,
         id: { notIn: [...exclude] },
         createdAt: { lt: new Date(now.getTime() - WINBACK_MIN_ACCOUNT_AGE_DAYS * DAY_MS) },

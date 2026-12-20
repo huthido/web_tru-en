@@ -249,7 +249,10 @@ describe('EngagementEmailService — huỷ nhận', () => {
     const token = (service as any).unsubscribeToken('u1');
 
     await expect(service.setByToken('u1', token, false)).resolves.toEqual({ emailUpdatesEnabled: false });
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: false } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { emailUpdatesEnabled: false, promoEmailOptIn: false },
+    });
 
     expect(prisma.consentLog.create).toHaveBeenCalledWith({
       data: { userId: 'u1', type: 'EMAIL_UPDATES', granted: false, source: 'email_link', version: null },
@@ -282,7 +285,24 @@ describe('EngagementEmailService — email quảng bá (ND 330 Điều 37)', () 
     const calls = prisma.user.findMany.mock.calls.map((c: any[]) => c[0].where);
     const winback = calls.filter((w: any) => w.createdAt && w.AND);
     expect(winback.length).toBeGreaterThan(0);
-    for (const w of winback) expect(w.promoEmailOptIn).toBe(true);
+    for (const w of winback) {
+      expect(w.promoEmailOptIn).toBe(true);
+      expect(w.emailUpdatesEnabled).toBeUndefined();
+    }
+  });
+
+  it('huỷ nhận qua link rút luôn đồng ý quảng bá và ghi nhật ký; hoàn tác không tự bật lại quảng bá', async () => {
+    const prisma = makePrisma({ user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true }) } });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+
+    await service.setByToken('u1', token, false);
+    expect(prisma.consentLog.create).toHaveBeenCalledWith({
+      data: { userId: 'u1', type: 'PROMO_EMAIL', granted: false, source: 'email_link', version: null },
+    });
+
+    await service.setByToken('u1', token, true);
+    expect(prisma.user.updateMany).toHaveBeenLastCalledWith({ where: { id: 'u1' }, data: { emailUpdatesEnabled: true } });
   });
 });
 
