@@ -639,14 +639,20 @@ export class UsersService {
     authorId: string,
     page = 1,
     limit = 12,
+    allowAdult = false,
   ) {
+    const where = {
+      authorId,
+      isPublished: true,
+      ...(allowAdult ? {} : { maturity: 'ALL' as const }),
+    };
     const safeLimit = Math.min(50, Math.max(1, limit));
     const safePage = Math.max(1, page);
     const skip = (safePage - 1) * safeLimit;
 
     const [stories, total] = await Promise.all([
       this.prisma.story.findMany({
-        where: { authorId, isPublished: true },
+        where,
         orderBy: [{ lastChapterAt: 'desc' }, { updatedAt: 'desc' }],
         skip,
         take: safeLimit,
@@ -666,7 +672,7 @@ export class UsersService {
           lastChapterAt: true,
         },
       }),
-      this.prisma.story.count({ where: { authorId, isPublished: true } }),
+      this.prisma.story.count({ where }),
     ]);
 
     return {

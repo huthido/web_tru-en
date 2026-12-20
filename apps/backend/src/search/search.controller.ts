@@ -2,6 +2,7 @@ import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { SearchService } from './search.service';
 import { SearchIndexerService } from './search-indexer.service';
 import { Public } from '../auth/decorators/public.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -20,6 +21,7 @@ export class SearchController {
     @Query('categories') categories?: string,
     @Query('status') status?: string,
     @Query('sortBy') sortBy?: string,
+    @CurrentUser() user?: any,
   ) {
     if (!query || query.trim().length < 2) {
       return {
@@ -41,6 +43,7 @@ export class SearchController {
       categories: categories ? categories.split(',').filter(Boolean) : undefined,
       status,
       sortBy,
+      allowAdult: user?.role === 'ADMIN' || user?.allowAdultContent === true,
     });
   }
 
@@ -49,12 +52,17 @@ export class SearchController {
   async getSuggestions(
     @Query('q') query: string,
     @Query('limit') limit?: string,
+    @CurrentUser() user?: any,
   ) {
     if (!query || query.trim().length < 2) {
       return [];
     }
 
-    return this.searchService.getSuggestions(query, limit ? parseInt(limit, 10) : 10);
+    return this.searchService.getSuggestions(
+      query,
+      limit ? parseInt(limit, 10) : 10,
+      user?.role === 'ADMIN' || user?.allowAdultContent === true,
+    );
   }
 }
 

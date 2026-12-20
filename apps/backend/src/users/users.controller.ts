@@ -232,11 +232,18 @@ export class UsersController {
     @Param('id') id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @CurrentUser() caller?: any,
   ) {
+    // Truyện 18+ chỉ hiện cho ADMIN, tài khoản đã bật xem 18+, hoặc chính tác giả.
+    const allowAdult =
+      caller?.role === 'ADMIN' ||
+      caller?.allowAdultContent === true ||
+      caller?.id === id;
     return this.usersService.listPublishedStoriesByAuthor(
       id,
       page ? parseInt(page, 10) : undefined,
       limit ? parseInt(limit, 10) : undefined,
+      allowAdult,
     );
   }
 

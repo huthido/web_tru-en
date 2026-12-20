@@ -88,6 +88,7 @@ export class SearchIndexerService {
       authorName: story.authorName || undefined,
       status: story.status,
       isPublished: story.isPublished,
+      maturity: story.maturity,
       country: story.country || undefined,
       tags: Array.isArray(story.tags) ? story.tags : [],
       categories: (story.storyCategories || []).map((sc: any) => sc.category.name),

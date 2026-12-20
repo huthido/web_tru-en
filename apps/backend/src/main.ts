@@ -11,6 +11,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './auth/interceptors/response.interceptor';
 import { validateEnvironmentVariables } from './common/utils/env-validation';
 import { AppLoggerService } from './common/logger/logger.service';
+import { csrfOriginGuard } from './common/middleware/csrf-origin';
 import { HomepageSectionsService } from './homepage-sections/homepage-sections.service';
 
 // Validate environment variables before starting
@@ -55,6 +56,9 @@ async function bootstrap() {
   if (frontendUrl && !allowedOrigins.includes(frontendUrl)) {
     allowedOrigins.push(frontendUrl);
   }
+
+  // CSRF: đặt trước CORS để trang lạ nhận 403 rõ ràng (cần cookieParser ở trên).
+  app.use(csrfOriginGuard(allowedOrigins));
 
   app.enableCors({
     origin: (origin, callback) => {

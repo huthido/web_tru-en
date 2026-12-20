@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { StoryStatus } from '@prisma/client';
+import { StoryMaturity, StoryStatus } from '@prisma/client';
 import { storyInclude } from '../prisma/prisma.helpers';
 import { MeilisearchService } from './meilisearch.service';
 
@@ -60,8 +60,11 @@ export class SearchService {
     categories?: string[];
     status?: string;
     sortBy?: string;
+    /** Tài khoản được phép xem nội dung 18+ (ADMIN hoặc allowAdultContent). Mặc định: không. */
+    allowAdult?: boolean;
   }) {
     const { page = 1, limit = 20 } = options || {};
+    const allowAdult = options?.allowAdult === true;
     const skip = (page - 1) * limit;
 
     const searchTerm = query.trim();
@@ -98,6 +101,7 @@ export class SearchService {
     const where: any = {
       isPublished: true,
       status: StoryStatus.PUBLISHED,
+      ...(allowAdult ? {} : { maturity: StoryMaturity.ALL }),
       OR: [
         {
           title: {
@@ -155,14 +159,14 @@ export class SearchService {
     return result;
   }
 
-  async getSuggestions(query: string, limit: number = 10) {
+  async getSuggestions(query: string, limit: number = 10, allowAdult = false) {
     const searchTerm = query.trim();
     if (searchTerm.length < 2) {
       return [];
     }
 
     // Check cache
-    const cacheKey = `${searchTerm}:${limit}`;
+    const cacheKey = `${searchTerm}:${limit}:${allowAdult ? 'a' : 's'}`;
     const cached = this.getCached(this.suggestionsCache, cacheKey);
     if (cached) {
       return cached;
@@ -175,6 +179,7 @@ export class SearchService {
         status: {
           not: StoryStatus.DRAFT, // Exclude drafts only
         },
+        ...(allowAdult ? {} : { maturity: StoryMaturity.ALL }),
         title: {
           contains: searchTerm,
           mode: 'insensitive',
@@ -216,7 +221,7 @@ export class SearchService {
    */
   private async searchViaMeili(
     query: string,
-    options?: { page?: number; limit?: number; categories?: string[]; sortBy?: string },
+    options?: { page?: number; limit?: number; categories?: string[]; sortBy?: string; allowAdult?: boolean },
   ) {
     try {
       const index = this.meili.getStoriesIndex();
@@ -260,8 +265,13 @@ export class SearchService {
       }
 
       // Hydrate from Postgres preserving Meili's ranking order
+      // Lọc maturity ở đây (không dựa vào index Meili: tài liệu cũ chưa có trường này).
       const stories = await this.prisma.story.findMany({
-        where: { id: { in: ids } },
+        where: {
+          id: { in: ids },
+          isPublished: true,
+          ...(options?.allowAdult ? {} : { maturity: StoryMaturity.ALL }),
+        },
         include: storyInclude,
       });
       const byId = new Map(stories.map((s) => [s.id, s]));

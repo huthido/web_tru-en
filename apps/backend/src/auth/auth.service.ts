@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -565,6 +566,75 @@ export class AuthService {
       data: {
         user: updatedUser,
       },
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Đổi email qua API công khai (cần đăng nhập). Khác `updateEmail` (nội bộ, dùng
+   * cho bước bổ sung email sau OAuth) ở chỗ có chốt chặn chiếm tài khoản:
+   * - Email giả của OAuth (`@facebook.placeholder`, `@zalo.placeholder`): cho điền
+   *   email lần đầu như cũ (người dùng chưa có email thật để đặt lại mật khẩu).
+   * - Email thật: bắt buộc mật khẩu hiện tại; tài khoản không có mật khẩu (chỉ OAuth)
+   *   không đổi được ở đây. Email mới phải xác minh lại, mọi phiên refresh bị huỷ.
+   */
+  async changeEmail(userId: string, newEmail: string, currentPassword?: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User không tồn tại');
+    }
+
+    const isPlaceholder = /@(facebook|zalo)\.placeholder$/i.test(user.email || '');
+    if (isPlaceholder) {
+      return this.updateEmail(userId, newEmail);
+    }
+
+    if (!user.password) {
+      throw new ForbiddenException(
+        'Tài khoản đăng nhập bằng mạng xã hội không đổi được email tại đây',
+      );
+    }
+    if (!currentPassword) {
+      throw new BadRequestException('Vui lòng nhập mật khẩu hiện tại');
+    }
+    const ok = await bcrypt.compare(currentPassword, user.password);
+    if (!ok) {
+      throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    }
+    if (newEmail.trim().toLowerCase() === (user.email || '').toLowerCase()) {
+      throw new BadRequestException('Email mới trùng email hiện tại');
+    }
+
+    const existing = await this.prisma.user.findUnique({ where: { email: newEmail } });
+    if (existing && existing.id !== userId) {
+      throw new ConflictException('Email đã được sử dụng');
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { email: newEmail, emailVerified: false },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        displayName: true,
+        avatar: true,
+        role: true,
+      },
+    });
+
+    // Huỷ các phiên refresh cũ (kẻ giữ token đánh cắp không dùng tiếp được)
+    await (this.prisma as any).refreshToken.deleteMany({ where: { userId } });
+    await this.sendEmailVerification(
+      userId,
+      newEmail,
+      user.displayName || user.username,
+    );
+
+    return {
+      success: true,
+      message: 'Đã đổi email. Vui lòng xác minh email mới qua thư vừa gửi.',
+      data: { user: updatedUser },
       timestamp: new Date().toISOString(),
     };
   }

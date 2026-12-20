@@ -10,6 +10,7 @@ export interface StoryDocument {
   authorName?: string;
   status: string;
   isPublished: boolean;
+  maturity?: string;
   country?: string;
   tags: string[];
   categories: string[];
@@ -55,7 +56,7 @@ export class MeilisearchService implements OnModuleInit {
       await this.client.createIndex(STORIES_INDEX, { primaryKey: 'id' }).catch(() => undefined);
       await this.storiesIndex.updateSettings({
         searchableAttributes: ['title', 'authorName', 'description', 'tags', 'categories'],
-        filterableAttributes: ['isPublished', 'status', 'country', 'categories', 'tags'],
+        filterableAttributes: ['isPublished', 'status', 'maturity', 'country', 'categories', 'tags'],
         sortableAttributes: ['createdAt', 'lastChapterAt', 'viewCount', 'rating', 'followCount', 'likeCount'],
         rankingRules: ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
       });

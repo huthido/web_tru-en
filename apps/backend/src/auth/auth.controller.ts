@@ -255,7 +255,11 @@ export class AuthController {
     @CurrentUser() user: any,
     @Body() updateEmailDto: UpdateEmailDto
   ) {
-    return this.authService.updateEmail(user.id, updateEmailDto.email);
+    return this.authService.changeEmail(
+      user.id,
+      updateEmailDto.email,
+      updateEmailDto.currentPassword,
+    );
   }
 
   // 🔥 NEW: Email Verification Endpoints
