@@ -110,15 +110,15 @@ export class RedisService implements OnModuleDestroy {
 
     /**
      * Khoá phân tán nguyên tử (SET NX EX): true = giành được khoá. Redis tắt → true (chạy một instance).
-     * Redis lỗi giữa chừng → false (thà bỏ một lượt cron còn hơn chạy đôi, vd gửi email trùng).
+     * Redis lỗi → null: nơi gọi tự quyết (chạy tiếp nếu đã có chốt chống trùng khác, hoặc bỏ lượt).
      */
-    async tryLock(key: string, ttlSec: number): Promise<boolean> {
+    async tryLock(key: string, ttlSec: number): Promise<boolean | null> {
         if (!this.commands) return true;
         try {
             return (await this.commands.set(key, '1', 'EX', ttlSec, 'NX')) === 'OK';
         } catch (e: any) {
             this.logger.warn(`tryLock(${key}) failed: ${e.message}`);
-            return false;
+            return null;
         }
     }
 

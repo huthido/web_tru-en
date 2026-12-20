@@ -1138,7 +1138,7 @@ export class PaymentsService {
         );
         providerTxn = hit?.providerTxn ?? undefined;
       }
-      if (!providerTxn && !re.valid && re.purchaseState === undefined && String(re.error ?? '').startsWith('Google verify exception')) {
+      if (!providerTxn && re.transient) {
         // Google API lỗi tạm thời (mạng/5xx) VÀ không tìm thấy giao dịch theo cách khác → để Pub/Sub gửi lại,
         // đừng nuốt sự kiện hoàn tiền.
         this.logger.error(`Google CANCEL: verify lỗi tạm thời, yêu cầu gửi lại webhook (${re.error})`);

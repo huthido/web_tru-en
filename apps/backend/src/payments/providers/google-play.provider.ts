@@ -8,6 +8,8 @@ export interface GooglePlayVerifyResult {
     transactionId?: string;
     purchaseState?: number;
     raw?: unknown;
+    /** Lỗi tạm thời (đáng gọi lại) — chỉ đặt khi Google API ném lỗi. */
+    transient?: boolean;
     error?: string;
 }
 
@@ -112,7 +114,10 @@ export class GooglePlayProvider {
             };
         } catch (e: any) {
             this.logger.error(`Google verify exception: ${e?.message ?? e}`);
-            return { valid: false, error: `Google verify exception: ${e?.message ?? e}` };
+            // transient: lỗi mạng (không có mã HTTP), 429, 5xx, hoặc 401/403 (cấu hình, sửa được). 400/404/410 là vĩnh viễn.
+            const status = Number(e?.response?.status ?? e?.code);
+            const transient = !(status >= 400 && status < 500) || status === 401 || status === 403 || status === 429;
+            return { valid: false, transient, error: `Google verify exception: ${e?.message ?? e}` };
         }
     }
 }
