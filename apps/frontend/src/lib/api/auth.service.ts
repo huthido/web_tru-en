@@ -123,9 +123,12 @@ export const authService = {
     return asApiResponse(response.data);
   },
 
-  getMe: async (): Promise<ApiResponse<{ user: AuthResponse['user'] }>> => {
-    // Timeout ngắn: server treo thì báo sớm (thử lại/nút "Thử lại") thay vì giữ màn chờ ~30s mỗi lượt.
-    const response = await apiClient.get<{ user: AuthResponse['user'] }>('/auth/me', { timeout: 8000 });
+  // `timeoutMs` chỉ truyền ở query nền của useAuth (có thử lại); nơi gọi trực tiếp giữ timeout mặc định.
+  getMe: async (timeoutMs?: number): Promise<ApiResponse<{ user: AuthResponse['user'] }>> => {
+    const response = await apiClient.get<{ user: AuthResponse['user'] }>(
+      '/auth/me',
+      timeoutMs ? { timeout: timeoutMs } : undefined,
+    );
     return asApiResponse(response.data);
   },
 

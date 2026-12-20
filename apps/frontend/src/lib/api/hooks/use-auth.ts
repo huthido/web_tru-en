@@ -41,7 +41,8 @@ export const useAuth = () => {
     enabled: hasSessionHint(),
     queryFn: async () => {
       try {
-        const response = await authService.getMe();
+        // Timeout ngắn: server treo thì báo sớm (thử lại/nút "Thử lại") thay vì giữ màn chờ ~30s mỗi lượt.
+        const response = await authService.getMe(8000);
         return response.data?.user;
       } catch (error: any) {
         // 401 = cờ phiên cũ nhưng cookie đã hết hạn. Dọn cờ, coi như khách.
