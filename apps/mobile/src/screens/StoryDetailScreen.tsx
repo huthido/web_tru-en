@@ -229,6 +229,7 @@ export const StoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         onSuccess: () => {
             // Server đã lọc theo người xem: làm mới để nội dung của người bị chặn biến mất ngay.
             queryClient.invalidateQueries({ queryKey: ['story-comments'] });
+            queryClient.invalidateQueries({ queryKey: ['chapter-comments'] });
             queryClient.invalidateQueries({ queryKey: ['art'] });
             Alert.alert(
                 'Đã chặn tác giả',
