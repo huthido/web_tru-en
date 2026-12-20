@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useAuth } from '@/contexts/auth-context';
 import { radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { describeError } from '@/lib/error';
@@ -34,6 +35,7 @@ export const FeedbackScreen: React.FC = () => {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
     const nav = useNavigation<RootNavigation>();
+    const { isAuthenticated } = useAuth();
     const route = useRoute<RouteProp<RootStackParamList, 'Feedback'>>();
 
     const [category, setCategory] = useState<FeedbackCategory>(
@@ -82,6 +84,7 @@ export const FeedbackScreen: React.FC = () => {
     const [loadError, setLoadError] = useState(false);
     // Lỗi tải thì GIỮ danh sách cũ + báo lỗi kèm nút thử lại (nơi duy nhất đọc trả lời).
     const loadMine = useCallback(() => {
+        if (!isAuthenticated) return; // khách chưa có hộp thư riêng
         FeedbackApi.listMine()
             .then((list) => {
                 setMine(list);
@@ -91,7 +94,7 @@ export const FeedbackScreen: React.FC = () => {
                 console.warn('Không tải được phản hồi đã gửi', e);
                 setLoadError(true);
             });
-    }, []);
+    }, [isAuthenticated]);
 
     useEffect(loadMine, [loadMine]);
 
@@ -105,7 +108,7 @@ export const FeedbackScreen: React.FC = () => {
         }
         setSubmitting(true);
         try {
-            await FeedbackApi.create(category, message);
+            await FeedbackApi.create(category, message, !isAuthenticated);
         } catch (e) {
             setSubmitting(false);
             Alert.alert('Không gửi được', describeError(e));

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { AuthApi, AuthUser } from '@/lib/api/auth.service';
 import { registerAuthFailureHandler, tokenStorage } from '@/lib/api/client';
 import { signInWithOAuth, type OAuthProvider } from '@/lib/api/oauth.service';
@@ -47,7 +47,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // On forced logout from the API client (refresh failed), clear state.
     useEffect(() => {
-        registerAuthFailureHandler(() => setUser(null));
+        registerAuthFailureHandler(() => {
+            // Bị buộc đăng xuất giữa chừng thì phải nói rõ (app chỉ về chế độ khách, không tự nhảy màn Đăng nhập).
+            if (userRef.current) Alert.alert('Phiên đăng nhập đã hết', 'Vui lòng đăng nhập lại.');
+            userRef.current = null;
+            setUser(null);
+        });
     }, []);
 
     // Boot: if a token exists, try `/auth/me`. Cheap if it succeeds; clears

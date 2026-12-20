@@ -162,7 +162,7 @@ class ApiClient {
 
                 try {
                     const refreshToken = await tokenStorage.getRefresh();
-                    if (!refreshToken) {
+                    if (!refreshToken && !(await tokenStorage.getAccess())) {
                         // Khách: không có phiên để làm mới. Chỉ thao tác GHI do người dùng bấm mới cần nhắc đăng nhập;
                         // GET nền thất bại 401 thì im lặng (không spam hộp thoại).
                         if (String(originalRequest?.method ?? 'get').toLowerCase() !== 'get') onGuestAuthRequiredHandler?.();

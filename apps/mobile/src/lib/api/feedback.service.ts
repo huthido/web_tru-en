@@ -76,18 +76,21 @@ export const FEEDBACK_CATEGORIES: FeedbackCategoryOption[] = [
 export const FEEDBACK_MIN_LENGTH = 10;
 
 export const FeedbackApi = {
-    async create(category: FeedbackCategory, message: string): Promise<BugReport> {
+    async create(category: FeedbackCategory, message: string, guest = false): Promise<BugReport> {
         const option = FEEDBACK_CATEGORIES.find((c) => c.value === category) ?? FEEDBACK_CATEGORIES[0];
         const text = message.trim();
         const firstLine = text.split(/\r?\n/)[0].trim();
         // Backend giới hạn tiêu đề 200 ký tự.
         const title = `[${option.label}] ${firstLine}`.slice(0, 200);
-        return BugReportsApi.create({
-            title,
-            description: text,
-            severity: option.severity,
-            pageUrl: `mobile:feedback/${category.toLowerCase()}`,
-        });
+        return BugReportsApi.create(
+            {
+                title,
+                description: text,
+                severity: option.severity,
+                pageUrl: `mobile:feedback/${category.toLowerCase()}`,
+            },
+            guest,
+        );
     },
 
     listMine: () => BugReportsApi.listMine(),

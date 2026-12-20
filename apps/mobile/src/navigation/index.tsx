@@ -5,6 +5,7 @@ import { flushPendingNavigation, navigationRef } from './navigation-ref';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Alert } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
 import { registerGuestAuthRequiredHandler } from '@/lib/api/client';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -105,14 +106,27 @@ export const RootNavigator: React.FC = () => {
         });
     }, []);
 
-    // Đăng nhập xong (cả OAuth/Apple) → bỏ các màn Đăng nhập/Đăng ký khỏi ngăn xếp, về trang chủ.
-    // Đăng xuất → về trang chủ ở chế độ khách (màn chỉ-đăng-nhập bị gỡ khỏi ngăn xếp).
+    // Đổi trạng thái đăng nhập:
+    //  - Đăng xuất / hết phiên: XOÁ toàn bộ cache truy vấn (lịch sử đọc, thông báo, chương đã mua… của tài khoản cũ
+    //    không được lộ cho người dùng chung máy). Các màn chỉ-đăng-nhập tự bị gỡ khỏi ngăn xếp; màn công khai đang mở giữ nguyên.
+    //  - Đăng nhập (kể cả OAuth/Apple): làm mới cache (quyền 18+, đã thích/theo dõi…) và CHỈ khi đang ở màn Đăng nhập/Đăng ký
+    //    mới reset về trang chủ — khôi phục phiên ngầm (mạng chậm lúc khởi động) không được đá người đang đọc về trang chủ.
+    const queryClient = useQueryClient();
     const wasAuthed = useRef(isAuthenticated);
     useEffect(() => {
         if (wasAuthed.current === isAuthenticated) return;
         wasAuthed.current = isAuthenticated;
-        if (navigationRef.isReady()) navigationRef.resetRoot({ index: 0, routes: [{ name: 'MainTabs' }] });
-    }, [isAuthenticated]);
+        if (!isAuthenticated) {
+            queryClient.clear();
+            return;
+        }
+        queryClient.invalidateQueries();
+        if (!navigationRef.isReady()) return;
+        const current = navigationRef.getCurrentRoute()?.name;
+        if (current === 'Login' || current === 'Register' || current === 'ForgotPassword') {
+            navigationRef.resetRoot({ index: 0, routes: [{ name: 'MainTabs' }] });
+        }
+    }, [isAuthenticated, queryClient]);
 
     const navTheme = isDark
         ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.background, card: colors.surfaceContainerLow } }
@@ -184,6 +198,11 @@ export const RootNavigator: React.FC = () => {
                             name="Register"
                             component={RegisterScreen}
                             options={{ title: 'Đăng ký' }}
+                        />
+                        <Stack.Screen
+                            name="Feedback"
+                            component={FeedbackScreen}
+                            options={{ title: 'Góp ý & Báo cáo' }}
                         />
                 {isAuthenticated ? (
                     <>
@@ -281,11 +300,6 @@ export const RootNavigator: React.FC = () => {
                             name="Library"
                             component={LibraryScreen}
                             options={{ title: 'Thư viện' }}
-                        />
-                        <Stack.Screen
-                            name="Feedback"
-                            component={FeedbackScreen}
-                            options={{ title: 'Góp ý & Báo cáo' }}
                         />
                         <Stack.Screen
                             name="ChangePassword"

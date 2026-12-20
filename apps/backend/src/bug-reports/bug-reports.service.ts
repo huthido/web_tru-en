@@ -45,7 +45,7 @@ export class BugReportsService {
     private notifications: NotificationsService,
   ) {}
 
-  async create(reporterId: string, dto: CreateBugReportDto) {
+  async create(reporterId: string | null, dto: CreateBugReportDto) {
     return this.prisma.bugReport.create({
       data: {
         reporterId,

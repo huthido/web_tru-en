@@ -32,6 +32,17 @@ export class BugReportsController {
     return this.service.create(user.id, dto);
   }
 
+  /**
+   * Gửi báo cáo/góp ý KHÔNG cần tài khoản — kênh phản hồi trong ứng dụng bắt buộc (Google Play Child Safety)
+   * phải dùng được cả khi chưa đăng nhập. Không gắn người gửi; chặn spam bằng giới hạn theo IP.
+   */
+  @Public()
+  @Post('guest')
+  @Throttle({ default: { limit: 3, ttl: 10 * 60 * 1000 } })
+  createGuest(@Body() dto: CreateBugReportDto) {
+    return this.service.create(null, dto);
+  }
+
   @Get('mine')
   listMine(@CurrentUser() user: any) {
     return this.service.listMine(user.id);

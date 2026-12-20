@@ -30,7 +30,7 @@ export function ArtStoryRing({ stories, isLoggedIn, onAddStory }: Props) {
 
     const openStory = (story: ArtStory) => {
         setViewing(story);
-        ArtApi.viewStory(story.id).catch(() => undefined);
+        if (isLoggedIn) ArtApi.viewStory(story.id).catch(() => undefined); // khách không ghi lượt xem (endpoint cần tài khoản)
         qc.setQueryData(artKeys.stories, (old: ArtStory[] | undefined) =>
             old?.map((s) => (s.id === story.id ? { ...s, seenByMe: true } : s)),
         );

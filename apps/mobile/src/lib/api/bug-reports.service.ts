@@ -49,8 +49,9 @@ export const STATUS_LABELS: Record<BugReportStatus, string> = {
 };
 
 export const BugReportsApi = {
-    async create(input: CreateBugReportInput): Promise<BugReport> {
-        const res = await apiClient.post('/bug-reports', {
+    /** `guest` = chưa đăng nhập → endpoint ẩn danh (giới hạn 3 báo cáo / 10 phút / IP). */
+    async create(input: CreateBugReportInput, guest = false): Promise<BugReport> {
+        const res = await apiClient.post(guest ? '/bug-reports/guest' : '/bug-reports', {
             ...input,
             platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
             deviceInfo: `${Platform.OS} ${Platform.Version}`,
