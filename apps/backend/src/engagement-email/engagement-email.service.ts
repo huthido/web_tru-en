@@ -172,12 +172,14 @@ export class EngagementEmailService {
       where: { id: userId },
       select: { promoEmailOptIn: true, emailUpdatesEnabled: true },
     });
-    // Giá trị TRƯỚC lần huỷ đầu tiên. Nếu đang tắt mà lần đổi gần nhất chính là link huỷ
+    // Tài khoản không còn (đã xoá hẳn) → không ghi gì, kể cả nhật ký.
+    if (!before) throw new BadRequestException('Liên kết không hợp lệ hoặc đã hết hạn');
+    // Giá trị TRƯỚC lần huỷ đầu tiên. null = không xác định được (lỗi đọc nhật ký). Nếu đang tắt mà lần đổi gần nhất chính là link huỷ
     // (huỷ lặp, hoặc thử lại sau khi mất phản hồi) thì trước đó là bật.
-    let previous = before?.emailUpdatesEnabled ?? true;
-    if (!enabled && before?.emailUpdatesEnabled === false) {
+    let previous: boolean | null = before.emailUpdatesEnabled;
+    if (!enabled && before.emailUpdatesEnabled === false) {
       // Chỉ phục vụ nút "Hoàn tác": lỗi đọc nhật ký không được chặn việc rút đồng ý.
-      // Không biết chắc thì giữ false (không tự bật lại email).
+      // Không biết chắc thì trả null: trang ẩn nút Hoàn tác, không tự bật lại email.
       try {
         const last = await this.prisma.consentLog.findFirst({
           where: { userId, type: 'EMAIL_UPDATES' },
@@ -186,6 +188,7 @@ export class EngagementEmailService {
         });
         if (last?.source === 'email_link' && last.granted === false) previous = true;
       } catch (e: any) {
+        previous = null;
         this.logger.error(`Không đọc được nhật ký đồng ý để xác định giá trị hoàn tác (user ${userId}): ${e?.message ?? e}`);
       }
     }
@@ -201,8 +204,8 @@ export class EngagementEmailService {
           : { emailUpdatesEnabled: false, promoEmailOptIn: false },
       }),
     ];
-    if (before?.emailUpdatesEnabled !== finalValue) writes.push(log('EMAIL_UPDATES', finalValue));
-    if (!enabled && before?.promoEmailOptIn) writes.push(log('PROMO_EMAIL', false));
+    if (before.emailUpdatesEnabled !== finalValue) writes.push(log('EMAIL_UPDATES', finalValue));
+    if (!enabled && before.promoEmailOptIn) writes.push(log('PROMO_EMAIL', false));
     // Cùng một giao dịch: không có chuyện đã đổi cờ mà thiếu nhật ký (hoặc ngược lại);
     // lỗi thì cả hai không áp dụng và trang cho người dùng thử lại.
     const [res] = await this.prisma.$transaction(writes);

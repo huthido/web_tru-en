@@ -18,7 +18,7 @@ export function UnsubscribeClient() {
   const t = params?.get('t') || '';
   const [state, setState] = useState<State>(u && t ? 'confirm' : 'error');
   // Giá trị "email cập nhật" trước khi huỷ — để "Nhận lại" không bật email người dùng đã tự tắt.
-  const [previous, setPrevious] = useState(true);
+  const [previous, setPrevious] = useState<boolean | null>(true);
   const [lastAction, setLastAction] = useState<'unsubscribe' | 'resubscribe'>('unsubscribe');
 
   // 400 = liên kết sai/hết hạn; lỗi mạng, 429, 5xx = tạm thời, cho thử lại.
@@ -31,7 +31,8 @@ export function UnsubscribeClient() {
       .post('/email-preferences/unsubscribe', { u, t })
       .then((res: any) => {
         const prev = res?.data?.previousEmailUpdates;
-        setPrevious(typeof prev === 'boolean' ? prev : true);
+        // null = server không xác định được trạng thái trước đó → không cho "Nhận lại" (tránh nói sai).
+        setPrevious(prev === null ? null : typeof prev === 'boolean' ? prev : true);
         setState('unsubscribed');
       })
       .catch(failed);
@@ -41,7 +42,7 @@ export function UnsubscribeClient() {
     setLastAction('resubscribe');
     setState('working');
     apiClient
-      .post('/email-preferences/resubscribe', { u, t, emailUpdates: previous })
+      .post('/email-preferences/resubscribe', { u, t, emailUpdates: previous ?? true })
       .then(() => setState('resubscribed'))
       .catch(failed);
   };
@@ -73,13 +74,18 @@ export function UnsubscribeClient() {
             <p className="text-sm text-on-surface-variant mb-6">
               Bạn sẽ không còn nhận email về chương mới, báo cáo tuần hay email quảng bá. "Nhận lại" chỉ bật lại email cập nhật; muốn nhận lại email quảng bá, hãy bật ở Cài đặt tài khoản.
             </p>
-            <button
+            {previous === null && (
+              <p className="text-sm text-on-surface-variant mb-6">
+                Không xác định được trạng thái email cập nhật trước khi huỷ. Nếu muốn nhận lại, hãy bật trong Cài đặt tài khoản.
+              </p>
+            )}
+            {previous !== null && <button
               type="button"
               onClick={resubscribe}
               className="px-5 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-medium hover:bg-surface-container-highest"
             >
               Bấm nhầm? Nhận lại
-            </button>
+            </button>}
           </>
         )}
 

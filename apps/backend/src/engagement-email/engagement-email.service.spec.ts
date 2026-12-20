@@ -14,7 +14,7 @@ function makePrisma(over: Record<string, any> = {}) {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       update: jest.fn(),
-      findUnique: jest.fn(),
+      findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: false, emailUpdatesEnabled: true }),
     },
     story: { findMany: jest.fn().mockResolvedValue([]) },
     viewLog: { groupBy: jest.fn().mockResolvedValue([]) },
@@ -342,7 +342,7 @@ describe('EngagementEmailService — huỷ lặp / mất phản hồi', () => {
 });
 
 describe('EngagementEmailService — huỷ nhận: lỗi nhật ký', () => {
-  it('lỗi đọc nhật ký không chặn việc rút đồng ý quảng bá; previous giữ false', async () => {
+  it('lỗi đọc nhật ký không chặn việc rút đồng ý quảng bá; previous = null (không xác định)', async () => {
     const prisma = makePrisma({
       user: { findUnique: jest.fn().mockResolvedValue({ promoEmailOptIn: true, emailUpdatesEnabled: false }) },
       consentLog: { findFirst: jest.fn().mockRejectedValue(new Error('timeout')) },
@@ -351,12 +351,21 @@ describe('EngagementEmailService — huỷ nhận: lỗi nhật ký', () => {
     const token = (service as any).unsubscribeToken('u1');
     await expect(service.setByToken('u1', token, false)).resolves.toEqual({
       emailUpdatesEnabled: false,
-      previousEmailUpdates: false,
+      previousEmailUpdates: null,
     });
     expect(prisma.user.updateMany).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { emailUpdatesEnabled: false, promoEmailOptIn: false },
     });
+  });
+
+  it('tài khoản không còn: báo link không hợp lệ và không ghi nhật ký', async () => {
+    const prisma = makePrisma({ user: { findUnique: jest.fn().mockResolvedValue(null) } });
+    const { service } = makeService(prisma);
+    const token = (service as any).unsubscribeToken('u1');
+    await expect(service.setByToken('u1', token, false)).rejects.toThrow('Liên kết không hợp lệ');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.consentLog.create).not.toHaveBeenCalled();
   });
 
   it('ghi cờ + nhật ký trong cùng một giao dịch', async () => {
