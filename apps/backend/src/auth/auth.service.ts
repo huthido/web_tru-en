@@ -4,6 +4,7 @@ import {
   ConflictException,
   BadRequestException,
   ForbiddenException,
+  ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -359,7 +360,8 @@ export class AuthService {
             where: { id: user.id },
             data: {
               isActive: true,
-              emailVerified: true,
+              // chỉ coi là đã xác minh khi nhà cung cấp xác nhận email (Facebook thì không)
+              emailVerified: oauthUser.emailVerified === true,
             },
           });
           this.logger.log(`OAuth user activated: ${user.email} (${user.id}) - No verification required`);
@@ -455,7 +457,7 @@ export class AuthService {
 
           if (!requireEmailVerification) {
             updateData.isActive = true;
-            updateData.emailVerified = true;
+            updateData.emailVerified = oauthUser.emailVerified === true;
           }
 
           // Email chưa được xác minh nên mật khẩu/phiên đang có là của người chưa chứng minh sở hữu
@@ -501,7 +503,9 @@ export class AuthService {
         const avatar = oauthUser.avatar || this.generateAvatarPlaceholder(username, oauthUser.displayName || username);
 
         // 🔥 NEW: Set emailVerified and isActive based on requireEmailVerification
-        const emailVerified = !requireEmailVerification;
+        // emailVerified CHỈ true khi nhà cung cấp xác nhận email (Google/Apple); Facebook không xác nhận
+        // → để false, người dùng xác minh bằng thư. Chặn việc dựng sẵn tài khoản "đã xác minh" mang email người khác.
+        const emailVerified = !requireEmailVerification && oauthUser.emailVerified === true;
         const isActive = !requireEmailVerification;
 
         // Create new user
@@ -526,6 +530,14 @@ export class AuthService {
           await this.sendEmailVerification(user.id, user.email, user.displayName || user.username);
         } else {
           this.logger.log(`New OAuth user created: ${user.email} (${user.id}) - Auto-activated (no verification required)`);
+          // Đăng nhập được ngay nhưng email chưa được nhà cung cấp xác nhận → gửi thư để người dùng tự xác minh.
+          if (!emailVerified && !/@(facebook|zalo)\.placeholder$/i.test(user.email)) {
+            try {
+              await this.sendEmailVerification(user.id, user.email, user.displayName || user.username);
+            } catch (err: any) {
+              this.logger.warn(`Không gửi được thư xác minh cho user OAuth mới ${user.id}: ${err?.message}`);
+            }
+          }
         }
 
         const { password: _, ...result } = user;
@@ -658,7 +670,7 @@ export class AuthService {
 
     // Email vừa điền chưa ai chứng minh là của mình → bắt xác minh (chống nhận trước email của người khác)
     try {
-      await this.sendEmailVerification(userId, newEmail, currentUser.displayName || currentUser.username, true);
+      await this.sendEmailVerification(userId, newEmail, currentUser.displayName || currentUser.username);
     } catch (err: any) {
       this.logger.error(`updateEmail: không gửi được thư xác minh cho user ${userId}: ${err?.message}`);
     }
@@ -1149,11 +1161,11 @@ export class AuthService {
 
   // 🔥 UPDATED: Email Verification Methods
   async sendEmailVerification(userId: string, email: string, userName: string, strict = false): Promise<void> {
-    try {
-      // Generate verification token
-      const token = crypto.randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    // Generate verification token
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
+    try {
       // Delete old tokens for this user
       await (this.prisma as any).emailVerificationToken.deleteMany({
         where: { userId },
@@ -1167,14 +1179,21 @@ export class AuthService {
           expiresAt,
         },
       });
+    } catch (error: any) {
+      this.logger.error(`Failed to store email verification token: ${error.message}`, error.stack);
+      throw new BadRequestException('Không thể gửi email xác thực');
+    }
 
+    try {
       // Send email
       await this.emailService.sendVerificationEmail(email, token, userName, strict);
-
       this.logger.log(`Email verification sent to: ${email}`);
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(`Failed to send email verification: ${error.message}`);
-      throw new BadRequestException('Không thể gửi email xác thực');
+      // strict = người dùng đang chờ thư: báo rõ là hệ thống gửi thư đang lỗi (503), khác lỗi dữ liệu
+      throw strict
+        ? new ServiceUnavailableException('Chưa gửi được thư xác minh, vui lòng thử lại sau hoặc liên hệ hỗ trợ.')
+        : new BadRequestException('Không thể gửi email xác thực');
     }
   }
 

@@ -13,7 +13,6 @@ import {
   BadRequestException,
   Logger,
   HttpException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
@@ -286,13 +285,7 @@ export class AuthController {
   @Post('resend-verification/me')
   @HttpCode(HttpStatus.OK)
   async resendVerificationMe(@CurrentUser() user: any) {
-    try {
-      await this.authService.resendEmailVerification(user.id);
-    } catch (error) {
-      if (error instanceof HttpException && !(error instanceof BadRequestException && /gửi email/.test(String(error.message)))) throw error;
-      this.logger.error(`resend-verification/me lỗi: ${(error as any)?.message}`);
-      throw new ServiceUnavailableException('Chưa gửi được thư xác minh, vui lòng thử lại sau hoặc liên hệ hỗ trợ.');
-    }
+    await this.authService.resendEmailVerification(user.id);
     return { success: true, message: 'Đã gửi thư xác minh, hãy kiểm tra hộp thư.' };
   }
 

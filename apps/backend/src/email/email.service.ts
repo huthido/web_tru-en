@@ -94,6 +94,10 @@ export class EmailService {
                 tls: {
                     rejectUnauthorized: false, // Allow self-signed certificates (for development)
                 },
+                // Giới hạn chờ SMTP (mặc định nodemailer tới 2–10 phút) để request đồng bộ không treo quá hạn web (30s)
+                connectionTimeout: 10_000,
+                greetingTimeout: 10_000,
+                socketTimeout: 15_000,
             });
 
             // Verify transporter connection
@@ -128,7 +132,14 @@ export class EmailService {
             text,
         };
         // strict: gửi đồng bộ và ném lỗi SMTP để bên gọi báo đúng cho người dùng (không qua hàng đợi nuốt lỗi)
-        if (strict) return this.sendRaw(message);
+        if (strict) {
+            // Hạn tổng 20s < timeout 30s của web: SMTP treo thì báo lỗi thật thay vì để web tự hết giờ
+            await Promise.race([
+                this.sendRaw(message),
+                new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Gửi thư quá thời gian chờ')), 20_000)),
+            ]);
+            return;
+        }
         await this.sendEmail(message);
     }
 
