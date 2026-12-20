@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 /** Người xem được phép thấy nội dung 18+: admin hoặc tài khoản đã bật (và đăng nhập hợp lệ). */
 export const canViewAdult = (user?: { role?: string; allowAdultContent?: boolean } | null): boolean =>
@@ -29,6 +29,20 @@ export const resolveMaturity = (
   isAdmin: boolean,
 ): 'ALL' | 'MATURE' => {
   if (!requested) return current;
-  if (requested === 'ALL' && current === 'MATURE' && !isAdmin) return 'MATURE';
+  if (requested === 'ALL' && current === 'MATURE' && !isAdmin) {
+    throw new ForbiddenException('Chỉ quản trị viên được gỡ nhãn 18+. Hãy liên hệ admin nếu gắn nhầm.');
+  }
   return requested;
 };
+
+/** Đọc `maturity` từ body/form: sai giá trị → 400 (không im lặng coi là ALL). */
+export function parseMaturity(value: unknown, required: true): 'ALL' | 'MATURE';
+export function parseMaturity(value: unknown, required?: false): 'ALL' | 'MATURE' | undefined;
+export function parseMaturity(value: unknown, required = false): 'ALL' | 'MATURE' | undefined {
+  if (value === undefined || value === null || value === '') {
+    if (required) throw new BadRequestException('Thiếu maturity (ALL hoặc MATURE)');
+    return undefined;
+  }
+  if (value === 'ALL' || value === 'MATURE') return value;
+  throw new BadRequestException('maturity chỉ nhận ALL hoặc MATURE');
+}

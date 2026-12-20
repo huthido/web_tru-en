@@ -28,12 +28,13 @@ export function ArtStoryRing({ stories, isLoggedIn }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { mutate: createStory, isPending } = useCreateArtStory();
   const [viewing, setViewing] = useState<ArtStory | null>(null);
+  const [adultStory, setAdultStory] = useState(false);
   const qc = useQueryClient();
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    createStory(file);
+    createStory({ file, maturity: adultStory ? 'MATURE' : 'ALL' });
     e.target.value = '';
   };
 
@@ -62,6 +63,18 @@ export function ArtStoryRing({ stories, isLoggedIn }: Props) {
             <span className="text-[10px] text-on-surface-variant whitespace-nowrap">Thêm</span>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
           </button>
+        )}
+        {isLoggedIn && (
+          <label className="flex-shrink-0 flex flex-col items-center gap-1 text-[10px] text-on-surface-variant cursor-pointer">
+            <input
+              type="checkbox"
+              checked={adultStory}
+              onChange={(e) => setAdultStory(e.target.checked)}
+              aria-label="Story có nội dung 18+"
+              className="h-4 w-4"
+            />
+            <span className="whitespace-nowrap">Story 18+</span>
+          </label>
         )}
 
         {/* Story bubbles */}

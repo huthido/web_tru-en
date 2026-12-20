@@ -24,6 +24,7 @@ export interface Painting {
     viewCount: number;
     likeCount: number;
     likedByMe?: boolean;
+    maturity?: 'ALL' | 'MATURE';
     createdAt: string;
     author: PaintingAuthor;
 }
@@ -34,6 +35,7 @@ export interface PaintingInput {
     imageUrl: string;
     price?: number | null;
     contactInfo?: PaintingContact;
+    maturity?: 'ALL' | 'MATURE';
 }
 
 export interface PaintingsPage {

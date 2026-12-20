@@ -24,7 +24,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { imageMulterFilter } from '../common/image/multer-filter';
-import { canViewAdult } from '../common/adult-content';
+import { canViewAdult, parseMaturity } from '../common/adult-content';
 
 @Controller('art')
 export class ArtController {
@@ -59,7 +59,7 @@ export class ArtController {
     @CurrentUser() user: any,
     @Body('maturity') maturity: string,
   ) {
-    return this.artService.setPostMaturity(id, user.id, user.role === 'ADMIN', maturity === 'MATURE' ? 'MATURE' : 'ALL');
+    return this.artService.setPostMaturity(id, user.id, user.role === 'ADMIN', parseMaturity(maturity, true));
   }
 
   @Delete('posts/:id')
@@ -152,8 +152,9 @@ export class ArtController {
     @CurrentUser() user: any,
     @Body('maturity') maturity?: string,
   ) {
+    const parsed = parseMaturity(maturity);
     const url = await this.cloudinaryService.uploadImage(file, 'art-stories', user.id);
-    return this.artService.createStory(user.id, url, maturity);
+    return this.artService.createStory(user.id, url, parsed);
   }
 
   @Post('stories/:id/view')

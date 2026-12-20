@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { UserStats } from '@/components/users/user-stats';
 import { EmailUpdatesToggle } from '@/components/users/email-updates-toggle';
+import { AdultContentToggle } from '@/components/users/adult-content-toggle';
 import { EmailVerifyCard } from '@/components/users/email-verify-card';
 import { MobileExtraMenu } from '@/components/layouts/mobile-extra-menu';
 import { ZaloLinkCard } from '@/components/users/zalo-link-card';
@@ -672,6 +673,10 @@ function ProfileContent() {
 
             <div className="mt-6 md:mt-8">
               <EmailUpdatesToggle />
+            </div>
+
+            <div className="mt-6 md:mt-8">
+              <AdultContentToggle />
             </div>
 
             {/* User Stats Section - Desktop full width */}

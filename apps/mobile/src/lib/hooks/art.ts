@@ -108,7 +108,7 @@ export function useAddArtComment(postId: string) {
 export function useCreateArtStory() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (file: RNFileLike) => ArtApi.createStory(file),
+        mutationFn: (p: { file: RNFileLike; maturity?: 'ALL' | 'MATURE' }) => ArtApi.createStory(p.file, p.maturity),
         onSuccess: () => qc.invalidateQueries({ queryKey: artKeys.stories }),
     });
 }

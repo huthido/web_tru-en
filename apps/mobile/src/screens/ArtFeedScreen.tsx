@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
     FlatList,
     Image,
     Pressable,
@@ -119,7 +120,11 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
         });
         if (!result.canceled && result.assets[0]) {
             const asset = result.assets[0];
-            createStory({ uri: asset.uri, name: 'story.jpg', type: asset.mimeType ?? 'image/jpeg' });
+            const file = { uri: asset.uri, name: 'story.jpg', type: asset.mimeType ?? 'image/jpeg' };
+            Alert.alert('Story có nội dung 18+?', 'Story 18+ chỉ hiện với người đã bật xem nội dung người lớn.', [
+                { text: 'Không', onPress: () => createStory({ file, maturity: 'ALL' }) },
+                { text: 'Có, đây là 18+', style: 'destructive', onPress: () => createStory({ file, maturity: 'MATURE' }) },
+            ]);
         }
     };
 

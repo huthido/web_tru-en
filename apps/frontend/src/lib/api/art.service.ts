@@ -109,9 +109,10 @@ export const artService = {
     return (r.data as unknown as ArtStory[]) ?? [];
   },
 
-  createStory: async (file: File): Promise<ArtStory> => {
+  createStory: async (input: { file: File; maturity?: 'ALL' | 'MATURE' }): Promise<ArtStory> => {
     const form = new FormData();
-    form.append('file', file);
+    form.append('maturity', input.maturity ?? 'ALL'); // đặt trước file để multer đọc kịp
+    form.append('file', input.file);
     const r = await apiClient.post<ArtStory>('/art/stories', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

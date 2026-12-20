@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { usePaintings } from '@/lib/api/hooks/use-paintings';
+import { useToastContext } from '@/components/providers/toast-provider';
 import { Painting, paintingsService } from '@/lib/api/paintings.service';
 import { PaintingCard } from './painting-card';
 import { PaintingUploadModal } from './painting-upload-modal';
@@ -16,12 +17,27 @@ interface Props {
 export function PaintingTab({ currentUserId, isLoggedIn }: Props) {
   const [showUpload, setShowUpload] = useState(false);
   const [selected, setSelected] = useState<Painting | null>(null);
+  const { showToast } = useToastContext();
 
   // Link chia sẻ /tranh?tranh=<id> → mở thẳng chi tiết tranh đó.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('tranh');
     if (!id) return;
-    paintingsService.getOne(id).then(setSelected).catch(() => {});
+    paintingsService
+      .getOne(id)
+      .then(setSelected)
+      .catch((err: any) => {
+        const status = err?.response?.status;
+        showToast(
+          status === 403
+            ? 'Tranh này có nội dung 18+. Bật "Xem nội dung người lớn" trong Tài khoản để xem.'
+            : status === 404
+              ? 'Tranh này không còn nữa.'
+              : 'Không mở được tranh. Thử lại sau nhé.',
+          'error',
+        );
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const {

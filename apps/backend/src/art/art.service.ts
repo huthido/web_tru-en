@@ -251,7 +251,7 @@ export class ArtService {
     }));
   }
 
-  async createStory(userId: string, imageUrl: string, maturity?: string) {
+  async createStory(userId: string, imageUrl: string, maturity?: 'ALL' | 'MATURE') {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     return this.prisma.artStory.create({
       data: { userId, imageUrl, expiresAt, maturity: maturity === 'MATURE' ? 'MATURE' : 'ALL' },

@@ -52,6 +52,11 @@ export class UsersController {
    * Quyền do phụ huynh/người giám hộ cấp, hoặc tự xác nhận 18+.
    * POST/PATCH với body `{ allow: true|false }`.
    */
+  @Get('me/adult-content')
+  async getAdultContent(@CurrentUser() user: any) {
+    return { allowAdultContent: user.allowAdultContent === true };
+  }
+
   @Patch('me/adult-content')
   async setAdultContent(@CurrentUser() user: any, @Body() body: { allow?: boolean }) {
     return this.usersService.setAllowAdultContent(user.id, body?.allow === true);

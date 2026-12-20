@@ -9,6 +9,7 @@ import {
     Pressable,
     ScrollView,
     StyleSheet,
+    Switch,
     Text,
     TextInput,
     View,
@@ -43,6 +44,9 @@ export function PaintingFormModal({ painting, onClose, onSaved }: Props) {
     const [zalo, setZalo] = useState(painting?.contactInfo?.zalo ?? '');
     const [facebook, setFacebook] = useState(painting?.contactInfo?.facebook ?? '');
     const [saving, setSaving] = useState(false);
+    const [isAdult, setIsAdult] = useState(painting?.maturity === 'MATURE');
+    // Đã gắn 18+ thì chủ tranh không tự gỡ được (chỉ admin).
+    const adultLocked = painting?.maturity === 'MATURE';
 
     const previewUri = asset?.uri ?? painting?.imageUrl;
 
@@ -87,6 +91,8 @@ export function PaintingFormModal({ painting, onClose, onSaved }: Props) {
                 imageUrl,
                 price: priceDigits ? parseInt(priceDigits, 10) : editing ? null : undefined,
                 contactInfo,
+                // Khi sửa tranh đã 18+ thì không gửi lại maturity (backend từ chối hạ nhãn).
+                ...(adultLocked ? {} : { maturity: isAdult ? ('MATURE' as const) : ('ALL' as const) }),
             };
             const saved = painting
                 ? await PaintingsApi.update(painting.id, input)
@@ -159,6 +165,13 @@ export function PaintingFormModal({ painting, onClose, onSaved }: Props) {
                     </Text>
                     <Text style={styles.label}>Giá (đ) — để trống nếu thương lượng</Text>
                     {input(price, setPrice, 'VD: 500000', { keyboardType: 'number-pad' })}
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm }}>
+                        <Text style={[styles.label, { flex: 1 }]}>
+                            Tranh có nội dung 18+{adultLocked ? ' (đã gắn nhãn — chỉ admin gỡ được)' : ''}
+                        </Text>
+                        <Switch value={isAdult} onValueChange={setIsAdult} disabled={adultLocked} />
+                    </View>
 
                     <Text style={styles.label}>Liên hệ mua tranh</Text>
                     {input(phone, setPhone, 'Số điện thoại', { keyboardType: 'phone-pad', maxLength: 50 })}

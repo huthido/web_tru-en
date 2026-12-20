@@ -105,8 +105,9 @@ export const ArtApi = {
         return unwrap<ArtStory[]>(res) ?? [];
     },
 
-    async createStory(file: RNFileLike): Promise<ArtStory> {
+    async createStory(file: RNFileLike, maturity: 'ALL' | 'MATURE' = 'ALL'): Promise<ArtStory> {
         const form = new FormData();
+        form.append('maturity', maturity);
         form.append('file', { uri: file.uri, name: file.name ?? 'story.jpg', type: file.type ?? 'image/jpeg' } as any);
         const res = await apiClient.post<ArtStory>('/art/stories', form, {
             headers: { 'Content-Type': 'multipart/form-data' },
