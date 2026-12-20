@@ -658,7 +658,7 @@ export class AuthService {
 
     // Email vừa điền chưa ai chứng minh là của mình → bắt xác minh (chống nhận trước email của người khác)
     try {
-      await this.sendEmailVerification(userId, newEmail, currentUser.displayName || currentUser.username);
+      await this.sendEmailVerification(userId, newEmail, currentUser.displayName || currentUser.username, true);
     } catch (err: any) {
       this.logger.error(`updateEmail: không gửi được thư xác minh cho user ${userId}: ${err?.message}`);
     }
@@ -762,11 +762,10 @@ export class AuthService {
       return u;
     });
 
-    // sendEmailVerification đi qua hàng đợi/nuốt lỗi SMTP nên không biết chắc thư đã gửi:
-    // chỉ báo "đã gửi" khi không có lỗi nào lộ ra, và luôn chỉ cách gửi lại.
+    // Gửi đồng bộ (strict) để lỗi SMTP lộ ra và báo đúng cho người dùng.
     let mailed = true;
     try {
-      await this.sendEmailVerification(userId, newEmail, user.displayName || user.username);
+      await this.sendEmailVerification(userId, newEmail, user.displayName || user.username, true);
     } catch (err: any) {
       mailed = false;
       this.logger.error(`changeEmail: không gửi được thư xác minh cho user ${userId}: ${err?.message}`);
@@ -1149,7 +1148,7 @@ export class AuthService {
   }
 
   // 🔥 UPDATED: Email Verification Methods
-  async sendEmailVerification(userId: string, email: string, userName: string): Promise<void> {
+  async sendEmailVerification(userId: string, email: string, userName: string, strict = false): Promise<void> {
     try {
       // Generate verification token
       const token = crypto.randomBytes(32).toString('hex');
@@ -1170,7 +1169,7 @@ export class AuthService {
       });
 
       // Send email
-      await this.emailService.sendVerificationEmail(email, token, userName);
+      await this.emailService.sendVerificationEmail(email, token, userName, strict);
 
       this.logger.log(`Email verification sent to: ${email}`);
     } catch (error) {
@@ -1288,8 +1287,8 @@ export class AuthService {
       where: { userId },
     });
 
-    // Send new verification
-    await this.sendEmailVerification(userId, user.email, user.displayName || user.username);
+    // Send new verification (strict: báo lỗi SMTP thật cho người đang đăng nhập)
+    await this.sendEmailVerification(userId, user.email, user.displayName || user.username, true);
   }
 
   async resendVerificationSafe(email: string): Promise<void> {

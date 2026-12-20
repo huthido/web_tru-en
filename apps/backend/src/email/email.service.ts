@@ -114,19 +114,22 @@ export class EmailService {
     /**
      * Send email verification
      */
-    async sendVerificationEmail(email: string, token: string, userName: string): Promise<void> {
+    async sendVerificationEmail(email: string, token: string, userName: string, strict = false): Promise<void> {
         const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
         const verificationUrl = `${frontendUrl}/auth/verify-email?token=${token}`;
 
         const html = this.getVerificationEmailTemplate(userName, verificationUrl);
         const text = `Xin chào ${userName}!\n\nCảm ơn bạn đã đăng ký tài khoản tại Web Truyện HungYeu.\n\nĐể kích hoạt tài khoản của bạn, vui lòng truy cập link sau:\n${verificationUrl}\n\nLink này sẽ hết hạn sau 24 giờ.\n\nTrân trọng,\nĐội ngũ Web Truyện HungYeu`;
 
-        await this.sendEmail({
+        const message = {
             to: email,
             subject: '🎉 Xác thực tài khoản - Web Truyện HungYeu',
             html,
             text,
-        });
+        };
+        // strict: gửi đồng bộ và ném lỗi SMTP để bên gọi báo đúng cho người dùng (không qua hàng đợi nuốt lỗi)
+        if (strict) return this.sendRaw(message);
+        await this.sendEmail(message);
     }
 
     /**

@@ -23,13 +23,13 @@ export function EmailVerifyCard() {
       await queryClient.refetchQueries({ queryKey: ['auth', 'me'] });
       const fresh: any = queryClient.getQueryData(['auth', 'me']);
       if (fresh?.emailVerified === true) return;
-      await apiClient.post('/auth/resend-verification', { email });
-      setMessage('Đã yêu cầu gửi thư. Hãy kiểm tra hộp thư (cả mục thư rác) sau vài phút; nếu vẫn không thấy, hãy liên hệ hỗ trợ.');
+      await apiClient.post('/auth/resend-verification/me');
+      setMessage('Đã gửi thư xác minh. Hãy kiểm tra hộp thư (cả mục thư rác).');
     } catch (err: any) {
       setMessage(
         err?.response?.status === 429
           ? 'Bạn thử quá nhiều lần, vui lòng đợi 1 phút.'
-          : 'Không gửi được thư, vui lòng thử lại sau.',
+          : err?.response?.data?.error || 'Không gửi được thư, vui lòng thử lại sau hoặc liên hệ hỗ trợ.',
       );
     } finally {
       setSending(false);

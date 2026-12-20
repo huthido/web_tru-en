@@ -13,6 +13,7 @@ import {
   BadRequestException,
   Logger,
   HttpException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
@@ -277,6 +278,22 @@ export class AuthController {
     }
     // This will return tokens + user info, CookieInterceptor will set cookies
     return this.authService.verifyEmail(token);
+  }
+
+  /** Người đã đăng nhập gửi lại thư xác minh cho chính mình; báo lỗi gửi thư thật (khác endpoint công khai). */
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post('resend-verification/me')
+  @HttpCode(HttpStatus.OK)
+  async resendVerificationMe(@CurrentUser() user: any) {
+    try {
+      await this.authService.resendEmailVerification(user.id);
+    } catch (error) {
+      if (error instanceof HttpException && !(error instanceof BadRequestException && /gửi email/.test(String(error.message)))) throw error;
+      this.logger.error(`resend-verification/me lỗi: ${(error as any)?.message}`);
+      throw new ServiceUnavailableException('Chưa gửi được thư xác minh, vui lòng thử lại sau hoặc liên hệ hỗ trợ.');
+    }
+    return { success: true, message: 'Đã gửi thư xác minh, hãy kiểm tra hộp thư.' };
   }
 
   @Public()
