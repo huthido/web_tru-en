@@ -135,7 +135,7 @@ export const FeedbackScreen: React.FC = () => {
             (category === 'CHILD_SAFETY'
                 ? 'Cảm ơn bạn. Báo cáo về an toàn trẻ em được ưu tiên xử lý.'
                 : 'Cảm ơn bạn! Đội ngũ YÊU sẽ xem xét sớm nhất.') +
-                (created?.reporterId ? '' : '\n\nBạn đang gửi ẩn danh nên sẽ không nhận được trả lời. Đăng nhập nếu muốn theo dõi phản hồi.'),
+                ((created?.reporterId === undefined ? isAuthenticated : !!created.reporterId) ? '' : '\n\nBạn đang gửi ẩn danh nên sẽ không nhận được trả lời. Đăng nhập nếu muốn theo dõi phản hồi.'),
         );
     };
 
