@@ -681,6 +681,10 @@ export class AuthService {
     await this.prisma.user.update({ where: { id: userId }, data: { tokensRevokedAt: new Date() } });
     // Người điền email trước có thể đã liên kết nhà cung cấp OAuth của họ → gỡ hết,
     // danh tính của chủ email thật sẽ được thêm lại ngay sau đó.
+    const removedIdentities: { provider: string }[] = await (this.prisma as any).userIdentity.findMany({
+      where: { userId },
+      select: { provider: true },
+    });
     await (this.prisma as any).userIdentity.deleteMany({ where: { userId } });
     await Promise.all([
       (this.prisma as any).userPushToken.deleteMany({ where: { userId } }),
@@ -692,7 +696,7 @@ export class AuthService {
       (this.prisma as any).oAuthCode.deleteMany({ where: { userId } }),
     ]);
     this.logger.warn(
-      `Thu hồi thông tin đăng nhập chưa tin cậy của user ${userId}: ${refresh.count} refresh token, ${reset.count} link đặt lại, ${codes.count} mã OAuth; mật khẩu và liên kết Zalo bị gỡ`,
+      `Thu hồi thông tin đăng nhập chưa tin cậy của user ${userId}: ${refresh.count} refresh token, ${reset.count} link đặt lại, ${codes.count} mã OAuth; mật khẩu và liên kết Zalo bị gỡ; ${removedIdentities.length} danh tính OAuth bị gỡ (${removedIdentities.map((i) => i.provider).join(', ') || 'không'})`,
     );
   }
 
