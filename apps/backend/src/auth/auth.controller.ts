@@ -381,9 +381,9 @@ export class AuthController {
       if (result?.conflict) {
         const email = encodeURIComponent(result.email || '');
         if (isMobile) {
-          return res.redirect(this.mobileAppRedirect({ error: 'oauth_conflict', email: result.email || '' }));
+          return res.redirect(this.mobileAppRedirect({ error: result.conflict === 'local_account_exists' ? 'oauth_conflict' : String(result.conflict), email: result.email || '' }));
         }
-        return res.redirect(`${frontendUrl}/dang-nhap?error=oauth_conflict&email=${email}`);
+        return res.redirect(`${frontendUrl}/dang-nhap?error=${result.conflict === 'local_account_exists' ? 'oauth_conflict' : encodeURIComponent(String(result.conflict))}&email=${email}`);
       }
 
       // Check if needs verification
@@ -561,9 +561,9 @@ export class AuthController {
       if (result?.conflict) {
         const email = encodeURIComponent(result.email || '');
         if (isMobile) {
-          return res.redirect(this.mobileAppRedirect({ error: 'oauth_conflict', email: result.email || '' }));
+          return res.redirect(this.mobileAppRedirect({ error: result.conflict === 'local_account_exists' ? 'oauth_conflict' : String(result.conflict), email: result.email || '' }));
         }
-        return res.redirect(`${frontendUrl}/dang-nhap?error=oauth_conflict&email=${email}`);
+        return res.redirect(`${frontendUrl}/dang-nhap?error=${result.conflict === 'local_account_exists' ? 'oauth_conflict' : encodeURIComponent(String(result.conflict))}&email=${email}`);
       }
 
       if (result.needsVerification) {

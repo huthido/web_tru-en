@@ -389,6 +389,15 @@ export class AuthService {
             return { conflict: 'local_account_exists', email: oauthUser.email } as any;
           }
 
+          // 🔒 Danh tính OAuth khác chỉ được gắn theo email khi nhà cung cấp xác nhận chủ email
+          // (Facebook có thể trả email chưa xác nhận → không gắn vào tài khoản Google/Apple có sẵn).
+          if (existingUser.emailVerified && oauthUser.emailVerified !== true) {
+            this.logger.warn(
+              `OAuth link refused: ${oauthUser.provider} không xác nhận email ${oauthUser.email} của tài khoản đã có`,
+            );
+            return { conflict: 'email_unverified', email: oauthUser.email } as any;
+          }
+
           // 🔒 Email của tài khoản này chưa ai chứng minh (vd. người dùng Facebook/Zalo tự điền
           // email người khác). Nhà cung cấp OAuth vừa xác nhận chủ email thật → chủ thật nhận lại
           // tài khoản: bỏ mật khẩu/phiên của người điền trước, đánh dấu đã xác minh.
@@ -557,7 +566,13 @@ export class AuthService {
       emailVerified: !!claims.email && claims.emailVerified === true,
     });
     if (appleResult?.conflict) {
-      throw new ConflictException('Email này đã gắn với một tài khoản khác chưa xác minh, hãy đăng nhập bằng cách đã dùng trước đó');
+      throw new ConflictException(
+        appleResult.conflict === 'local_account_exists'
+          ? 'Email này đã có tài khoản đăng ký bằng mật khẩu, hãy đăng nhập bằng email và mật khẩu'
+          : appleResult.conflict === 'account_disabled'
+            ? 'Tài khoản này đang bị khoá, vui lòng liên hệ quản trị viên'
+            : 'Email này gắn với một tài khoản chưa xác minh, hãy đăng nhập bằng cách đã dùng trước đó',
+      );
     }
     const { user } = appleResult;
 
