@@ -72,7 +72,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Đã huỷ nhận email cập nhật</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Bạn sẽ không còn nhận email về chương mới, báo cáo tuần hay email quảng bá. "Nhận lại" chỉ bật lại email cập nhật; muốn nhận lại email quảng bá, hãy bật ở Cài đặt tài khoản.
+              Bạn sẽ không còn nhận email về chương mới, báo cáo tuần hay email quảng bá. &ldquo;Nhận lại&rdquo; chỉ bật lại email cập nhật; muốn nhận lại email quảng bá, hãy bật ở Cài đặt tài khoản.
             </p>
             {previous === null && (
               <p className="text-sm text-on-surface-variant mb-6">
@@ -122,7 +122,7 @@ export function UnsubscribeClient() {
           <>
             <h1 className="text-xl font-bold text-on-surface mb-2">Liên kết không hợp lệ</h1>
             <p className="text-sm text-on-surface-variant mb-6">
-              Liên kết huỷ nhận đã hỏng hoặc không đầy đủ. Bạn có thể đăng nhập và tắt cả "Nhận email cập nhật" lẫn "Nhận email quảng bá" trong phần Cài đặt tài khoản.
+              Liên kết huỷ nhận đã hỏng hoặc không đầy đủ. Bạn có thể đăng nhập và tắt cả &ldquo;Nhận email cập nhật&rdquo; lẫn &ldquo;Nhận email quảng bá&rdquo; trong phần Cài đặt tài khoản.
             </p>
           </>
         )}
