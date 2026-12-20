@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ServiceUnavailableException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { WalletService } from '../wallet/wallet.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -932,9 +932,23 @@ export class PaymentsService {
         // Xác thực lỗi (giả mạo, hoặc logic kiểm x5c của mình sai/Apple đổi chuỗi): trả 5xx để Apple gửi lại
         // sau khi sửa (đó là cơ chế đối soát). KHÔNG log payload thô: người gọi chưa xác thực quyết định nội dung log.
         const raw = String(signedPayload);
+        const clean = (v: unknown) => String(v ?? '').replace(/[^\w.\-:/ ]/g, '?').slice(0, 80);
+        const peek = (jws: unknown): any => {
+          try {
+            const part = String(jws).split('.')[1] ?? '';
+            return JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+          } catch {
+            return {};
+          }
+        };
+        // CHƯA XÁC THỰC — chỉ để đối soát tay khi hoàn tiền thật bị lỡ, tuyệt đối không dùng để thu hồi xu.
+        const unverified = peek(raw);
+        const unverifiedTxn = peek(unverified?.data?.signedTransactionInfo);
         const safeMsg = String(verifyErr?.message ?? '').replace(/[\r\n\u0000-\u001f]/g, ' ').slice(0, 200);
         this.logger.error(
-          `Apple webhook xác thực THẤT BẠI: ${safeMsg} | len=${raw.length} sha256=${require('crypto').createHash('sha256').update(raw).digest('hex').slice(0, 16)}`,
+          `Apple webhook xác thực THẤT BẠI: ${safeMsg} | len=${raw.length} sha256=${require('crypto').createHash('sha256').update(raw).digest('hex').slice(0, 16)} ` +
+            `| CHƯA XÁC THỰC: type=${clean(unverified?.notificationType)} uuid=${clean(unverified?.notificationUUID)} ` +
+            `bundle=${clean(unverified?.data?.bundleId)} env=${clean(unverified?.data?.environment)} txn=${clean(unverifiedTxn?.transactionId)}`,
         );
         throw Object.assign(new Error('Apple webhook verification failed'), { retryWebhook: true });
       }
@@ -948,7 +962,11 @@ export class PaymentsService {
 
       // Thông báo phải thuộc đúng app của mình (cùng một chuỗi chứng chỉ Apple ký cho mọi app).
       const expectedBundle = process.env.APPLE_IAP_BUNDLE_ID;
-      if (!expectedBundle || outer?.data?.bundleId !== expectedBundle) {
+      if (!expectedBundle) {
+        this.logger.error('Apple webhook: APPLE_IAP_BUNDLE_ID chưa đặt — từ chối (Apple sẽ gửi lại).');
+        throw Object.assign(new Error('APPLE_IAP_BUNDLE_ID not configured'), { retryWebhook: true });
+      }
+      if (outer?.data?.bundleId !== expectedBundle) {
         this.logger.warn(`Apple webhook bỏ qua: bundleId ${outer?.data?.bundleId} không khớp APPLE_IAP_BUNDLE_ID`);
         return { ok: true };
       }
@@ -992,7 +1010,7 @@ export class PaymentsService {
       return { ok: true };
     } catch (e: any) {
       // Lỗi hạ tầng lúc thu hồi (DB/PgBouncer): ném lại để Apple gửi lại, đừng làm mất sự kiện hoàn tiền.
-      if (e?.retryWebhook) throw e;
+      if (e?.retryWebhook) throw new ServiceUnavailableException('Webhook tạm thời không xử lý được');
       this.logger.error(`Apple webhook error: ${e?.message ?? e}`);
       // Always ack — Apple retries up to 5 times. Return 200 so they stop;
       // we have logs to reconcile manually.
@@ -1055,7 +1073,13 @@ export class PaymentsService {
           return { ok: true };
         }
         const expectedPkg = process.env.GOOGLE_PLAY_PACKAGE_NAME;
-        if (!expectedPkg || decoded?.packageName !== expectedPkg) {
+        if (!expectedPkg) {
+          this.logger.error(
+            `Google voided: GOOGLE_PLAY_PACKAGE_NAME chưa đặt — từ chối (Pub/Sub sẽ gửi lại). orderId=${String(voided?.orderId).slice(0, 40)}`,
+          );
+          throw Object.assign(new Error('GOOGLE_PLAY_PACKAGE_NAME not configured'), { retryWebhook: true });
+        }
+        if (decoded?.packageName !== expectedPkg) {
           this.logger.warn(`Google voided purchase bỏ qua: packageName ${decoded?.packageName} không khớp.`);
           return { ok: true };
         }
@@ -1130,7 +1154,7 @@ export class PaymentsService {
       await this.clawbackOrRetry(PaymentProvider.GOOGLE_PLAY, providerTxn, 'Google PURCHASE_CANCELED');
       return { ok: true };
     } catch (e: any) {
-      if (e?.retryWebhook) throw e;
+      if (e?.retryWebhook) throw new ServiceUnavailableException('Webhook tạm thời không xử lý được');
       this.logger.error(`Google webhook error: ${e?.message ?? e}`);
       return { ok: true };
     }

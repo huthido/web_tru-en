@@ -56,7 +56,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       userAgent: request.get('user-agent'),
       ip: request.ip || request.connection.remoteAddress,
       userId: (request as any).user?.id,
-      body: request.body ? JSON.stringify(request.body).substring(0, 500) : undefined,
+      // Không log body của đường nhạy cảm: webhook thanh toán (người gọi chưa xác thực tự quyết nội dung log)
+      // và đăng nhập/đăng ký/đặt lại mật khẩu (body chứa mật khẩu, token).
+      body:
+        request.body && !/\/(payments|auth|wallet)\//i.test(request.url ?? '')
+          ? JSON.stringify(request.body).substring(0, 500)
+          : undefined,
     };
 
     if (status >= 500) {
