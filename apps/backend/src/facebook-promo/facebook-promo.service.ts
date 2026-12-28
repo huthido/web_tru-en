@@ -8,6 +8,12 @@ import { PUBLIC_STORY_WHERE } from '../stories/stories.service';
 import { containsLink } from './strip-urls';
 
 /**
+ * Nghỉ giữa hai lần đẩy lại bài chưa tải được ảnh. Dưới 1 giờ một chút để đúng lượt cron thứ 6 thì thử lại; không
+ * thử mỗi 10 phút để truyện có ảnh hỏng hẳn không chiếm chỗ (20 truyện/lượt) của truyện mới.
+ */
+const NO_IMAGE_RETRY_SEC = 55 * 60;
+
+/**
  * Tự lên lịch bài giới thiệu truyện MỚI ĐƯỢC DUYỆT lên Trang Facebook qua
  * Meta Page Manager (D:\code\python\meta-page-manager, tool MCP `push_content`
  * với `auto_schedule: true`).
@@ -26,6 +32,9 @@ import { containsLink } from './strip-urls';
  *   ≥ FB_PROMO_MIN_GAP_HOURS giờ, và giãn lại cả hàng đợi khi nhiều truyện
  *   được duyệt cùng lúc. external_id = `story-<id>` nên đẩy lại không tạo trùng.
  * - Truyện đã đẩy xong được nhớ trong Redis (`fbpromo:done:<id>`, 45 ngày).
+ * - Page Manager chưa tải được ảnh bìa thì giữ bài ở bản nháp, không hẹn giờ (`schedule.waiting`): truyện
+ *   KHÔNG được coi là đẩy xong, khoảng 1 giờ sau đẩy lại (`fbpromo:noimg:<id>`) cho tới khi có ảnh, nhân viên
+ *   sửa bài trên Page Manager, hoặc quá FB_PROMO_LOOKBACK_DAYS ngày (khi đó bài nằm chờ ở Lịch đăng).
  *
  * Tắt khi thiếu FB_PROMO_MCP_URL hoặc FB_PROMO_API_KEY.
  */
@@ -130,7 +139,8 @@ export class FacebookPromoService {
             await this.redis.set(key, raw, (this.lookbackDays + 7) * 86400);
             // RedisService.set nuốt lỗi → đọc lại để chắc bản chụp đã lưu.
             if ((await this.redis.get(key)) !== raw) return fail('Redis không lưu được');
-            await this.redis.del(`fbpromo:blocked:${storyId}`);
+            // chụp lại (vd đổi ảnh bìa hỏng): lượt cron tới đẩy luôn, không đợi hết giờ nghỉ của lần tải ảnh lỗi trước
+            await this.redis.del(`fbpromo:blocked:${storyId}`, `fbpromo:noimg:${storyId}`);
             if (await this.redis.existsStrict(`fbpromo:blocked:${storyId}`)) {
                 return fail('không xoá được cờ chặn cũ fbpromo:blocked');
             }
@@ -179,6 +189,7 @@ export class FacebookPromoService {
                     this.logger.debug(`FB promo: bỏ qua truyện ${s.id} — có cờ chặn (xem pendingReason/script).`);
                     continue;
                 }
+                if (await this.isResting(s.id)) continue;
                 const snap = await this.getSnapshot(s.id);
                 if (snap) todo.push({ id: s.id, slug: s.slug, snap });
             }
@@ -207,6 +218,13 @@ export class FacebookPromoService {
             items: todo.map((s) => this.toItem(s)),
         });
 
+        const sch = out.schedule ?? {};
+        // Bài có gửi ảnh mà Page Manager chưa tải được: trả created/updated nhưng còn là nháp, chỉ được hẹn giờ khi
+        // đẩy lại mà tải được ảnh. Các lý do chờ khác không tự hết nhờ đẩy lại nên vẫn tính là xong.
+        const noImage = new Set<string>(
+            (sch.waiting ?? []).filter((w: any) => /chưa tải được ảnh nào/.test(w.reason || ''))
+                .map((w: any) => String(w.external_id)),
+        );
         for (const r of out.items ?? []) {
             const id = String(r.external_id || '').replace(/^story-/, '');
             const retry = r.result === 'error' || (r.result === 'skipped' && /đẩy lại sau/.test(r.reason || ''));
@@ -214,10 +232,18 @@ export class FacebookPromoService {
                 this.logger.warn(`FB promo: truyện ${id} lỗi: ${r.error || r.reason}`);
                 continue;
             }
-            await this.markDone(id);
             for (const w of r.warnings ?? []) this.logger.warn(`FB promo: truyện ${id}: ${w}`);
+            if (noImage.has(String(r.external_id))) {
+                await this.rest(id);
+                this.logger.warn(
+                    `FB promo: truyện ${id} chưa tải được ảnh bìa, bài chưa được hẹn giờ — sẽ đẩy lại sau khoảng 1 giờ. ` +
+                    `Ảnh hỏng hẳn: đổi ảnh bìa rồi chạy node dist/scripts/fb-promo-snapshot.js ${id}, ` +
+                    `hoặc thêm ảnh cho bài ở Lịch đăng của Page Manager`,
+                );
+                continue;
+            }
+            await this.markDone(id);
         }
-        const sch = out.schedule ?? {};
         for (const e of sch.errors ?? []) this.logger.warn(`FB promo: hẹn giờ ${e.external_id} lỗi: ${e.error}`);
         for (const w of sch.waiting ?? []) this.logger.warn(`FB promo: ${w.external_id} còn là nháp: ${w.reason}`);
         this.logger.log(
@@ -340,6 +366,15 @@ export class FacebookPromoService {
     private async isDone(id: string): Promise<boolean> {
         if (this.redis.isEnabled()) return (await this.redis.get(`fbpromo:done:${id}`)) !== null;
         return this.memDone.has(id);
+    }
+
+    /** Đang nghỉ sau lần Page Manager không tải được ảnh bìa. Không có Redis (dev) hoặc Redis lỗi: thử lại ngay lượt sau. */
+    private async isResting(id: string): Promise<boolean> {
+        return this.redis.isEnabled() && (await this.redis.get(`fbpromo:noimg:${id}`)) !== null;
+    }
+
+    private async rest(id: string): Promise<void> {
+        if (this.redis.isEnabled()) await this.redis.set(`fbpromo:noimg:${id}`, '1', NO_IMAGE_RETRY_SEC);
     }
 
     private async markDone(id: string): Promise<void> {
