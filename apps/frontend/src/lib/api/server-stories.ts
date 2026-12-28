@@ -17,6 +17,28 @@ export async function getStoryServer(slug: string): Promise<Story | null> {
   return story && (story as any).id ? story : null;
 }
 
+/** Slug trên URL có thể còn ở dạng mã hoá (%E4…) — giải mã rồi mới so, không thì trang tự chuyển hướng vào chính nó. */
+function sameSlug(urlSlug: string, slug: string): boolean {
+  if (urlSlug === slug) return true;
+  try {
+    return decodeURIComponent(urlSlug) === slug;
+  } catch {
+    return true; // URL hỏng: không chuyển hướng
+  }
+}
+
+/**
+ * Truyện đã đổi tên: API vẫn tìm ra truyện theo đường dẫn cũ, nhưng `story.slug` là đường dẫn đang dùng.
+ * Trả đường dẫn đang dùng (đã mã hoá để ghép vào URL) khi cần chuyển hướng; null = URL đang đúng.
+ */
+export async function getMovedStorySlug(urlSlug: string): Promise<string | null> {
+  const story = await getStoryServer(urlSlug);
+  if (!story || sameSlug(urlSlug, story.slug)) return null;
+  // Hỏi lại, không dùng bản lưu 5 phút: truyện vừa đổi về tên cũ thì hai bản lưu trỏ vào nhau → chuyển hướng vòng.
+  const fresh = await serverGet<Story>(`/stories/${urlSlug}`, { revalidate: 0 });
+  return fresh?.slug && !sameSlug(urlSlug, fresh.slug) ? encodeURIComponent(fresh.slug) : null;
+}
+
 export async function getChaptersServer(slug: string): Promise<Chapter[]> {
   if (!slug) return [];
   const payload = await serverGet<Chapter[] | { data: Chapter[] }>(

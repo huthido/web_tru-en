@@ -1,8 +1,10 @@
 import { Metadata } from 'next';
+import { permanentRedirect } from 'next/navigation';
 import React from 'react';
 import {
   getStoryServer,
   getChapterServer,
+  getMovedStorySlug,
   toPlainText,
   truncate,
 } from '@/lib/api/server-stories';
@@ -61,6 +63,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function ChapterLayout({ children }: { children: React.ReactNode }) {
+/** Link chương của truyện đã đổi tên → 308 sang cùng chương ở đường dẫn đang dùng (xem `(chi-tiet)/layout.tsx`). */
+export default async function ChapterLayout({ children, params }: Props & { children: React.ReactNode }) {
+  const moved = await getMovedStorySlug(params.slug);
+  if (moved) permanentRedirect(`/truyen/${moved}/chuong/${params.chapterSlug}`);
   return <>{children}</>;
 }

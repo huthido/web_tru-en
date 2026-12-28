@@ -11,13 +11,14 @@ import { CreateStoryDto } from './dto/create-story.dto';
 import { UpdateStoryDto } from './dto/update-story.dto';
 import { StoryQueryDto } from './dto/story-query.dto';
 import { generateSlug, generateUniqueSlug } from '../common/utils/slug.util';
+import { findStoryByOldSlug } from '../common/utils/story-old-slug.util';
 import {
   getPaginationParams,
   createPaginatedResult,
 } from '../common/utils/pagination.util';
 import { buildSearchConditions } from '../common/utils/search.util';
 import { storyInclude, storyWithChaptersInclude, safeStorySelect, storyCardSelect } from '../prisma/prisma.helpers';
-import { StoryStatus, StoryMaturity, UserRole } from '@prisma/client';
+import { Prisma, StoryStatus, StoryMaturity, UserRole } from '@prisma/client';
 import { SearchIndexerService } from '../search/search-indexer.service';
 import { WalletService } from '../wallet/wallet.service';
 import { MonetizationService } from '../monetization/monetization.service';
@@ -81,10 +82,58 @@ export class StoriesService {
     void this.facebookPromo?.snapshotApproved(storyId);
   }
 
+  /** Đường dẫn đang là của truyện khác, hoặc là đường dẫn CŨ của truyện khác (dùng lại thì link cũ dẫn nhầm truyện). */
+  private async slugTaken(slug: string, exceptStoryId?: string): Promise<boolean> {
+    const [current, old] = await Promise.all([
+      this.prisma.story.findFirst({
+        where: { slug, ...(exceptStoryId ? { id: { not: exceptStoryId } } : {}) },
+        select: { id: true }, // Only select id to avoid isRecommended column issue
+      }),
+      this.prisma.storyOldSlug.findFirst({
+        where: { slug, ...(exceptStoryId ? { storyId: { not: exceptStoryId } } : {}) },
+        select: { slug: true },
+      }),
+    ]);
+    return !!(current || old);
+  }
+
+  /**
+   * Truyện đổi tên là đổi đường dẫn: nhớ đường dẫn cũ để link đã chia sẻ còn mở được. Chạy CHUNG transaction với
+   * lệnh đổi slug. Chỉ nhớ khi truyện đã từng lên web — bản nháp chưa ai có link, nhớ chỉ tổ giữ chỗ của truyện khác.
+   */
+  private oldSlugOps(
+    story: { id: string; slug: string; isPublished: boolean; publishedAt: Date | null },
+    newSlug?: string,
+  ): Prisma.PrismaPromise<unknown>[] {
+    if (!newSlug || newSlug === story.slug) return [];
+    return [
+      // Đổi về tên cũ của chính nó: đường dẫn đó lại là đường dẫn đang dùng.
+      this.prisma.storyOldSlug.deleteMany({ where: { slug: newSlug } }),
+      ...(story.isPublished || story.publishedAt
+        ? [
+            this.prisma.storyOldSlug.upsert({
+              where: { slug: story.slug },
+              create: { slug: story.slug, storyId: story.id },
+              update: { storyId: story.id },
+            }),
+          ]
+        : []),
+    ];
+  }
+
   // Truyện VIP/FREEMIUM + giá chương mở tự do cho mọi tác giả (tách khỏi
   // "bật kiếm tiền" — mục đó giờ CHỈ áp dụng cho quảng cáo trong truyện, xem
   // MonetizationService). Không còn gate `assertEligibleForAdvancedFeatures`
   // ở đây nữa.
+
+  /** Truyện để mua / xem quyền đọc: nhận slug, id, hoặc đường dẫn cũ (truyện 18+ không tự chuyển hướng được ở server). */
+  private async findForAccess(slugOrId: string) {
+    const select = { id: true, title: true, price: true, accessType: true, authorId: true } as const;
+    return (
+      (await this.prisma.story.findFirst({ where: { OR: [{ slug: slugOrId }, { id: slugOrId }] }, select })) ??
+      (await findStoryByOldSlug(this.prisma, slugOrId, select))
+    );
+  }
 
   /**
    * Buy a VIP whole-story (accessType=VIP). Mirrors ChaptersService.buyChapter:
@@ -92,10 +141,7 @@ export class StoriesService {
    * atomic money movement to WalletService.payForStory.
    */
   async buyStory(userId: string, slugOrId: string) {
-    const story = await this.prisma.story.findFirst({
-      where: { OR: [{ slug: slugOrId }, { id: slugOrId }] },
-      select: { id: true, title: true, price: true, accessType: true, authorId: true },
-    });
+    const story = await this.findForAccess(slugOrId);
 
     if (!story) {
       throw new NotFoundException('Truyện không tồn tại');
@@ -129,10 +175,7 @@ export class StoriesService {
    * its many return paths stay untouched.
    */
   async getAccessInfo(slugOrId: string, userId?: string) {
-    const story = await this.prisma.story.findFirst({
-      where: { OR: [{ slug: slugOrId }, { id: slugOrId }] },
-      select: { id: true, title: true, accessType: true, price: true, authorId: true },
-    });
+    const story = await this.findForAccess(slugOrId);
     if (!story) {
       throw new NotFoundException('Truyện không tồn tại');
     }
@@ -414,6 +457,16 @@ export class StoriesService {
       }
     }
 
+    // Đường dẫn cũ của truyện đã đổi tên
+    if (!storyCheck) {
+      storyCheck = await findStoryByOldSlug(this.prisma, slugOrId, {
+        id: true, authorId: true, isPublished: true, maturity: true,
+      });
+      if (storyCheck) {
+        whereClause = { id: storyCheck.id };
+      }
+    }
+
     if (!storyCheck || !whereClause) {
       // Log for debugging
       console.log(`Story not found: ${slugOrId}, looksLikeId: ${looksLikeId}, length: ${slugOrId.length}`);
@@ -544,15 +597,7 @@ export class StoriesService {
     await this.checkRateLimits(userId, userRole);
     const baseSlug = generateSlug(createStoryDto.title);
 
-    const slugExists = async (slug: string) => {
-      const existing = await this.prisma.story.findUnique({
-        where: { slug },
-        select: { id: true }, // Only select id to avoid isRecommended column issue
-      });
-      return !!existing;
-    };
-
-    const slug = await generateUniqueSlug(baseSlug, slugExists);
+    const slug = await generateUniqueSlug(baseSlug, (s) => this.slugTaken(s));
 
     // Get user info
     const user = await this.prisma.user.findUnique({
@@ -694,15 +739,8 @@ export class StoriesService {
 
     if (updateStoryDto.title) {
       const baseSlug = generateSlug(updateStoryDto.title);
-      const slugExists = async (slug: string) => {
-        const existing = await this.prisma.story.findFirst({
-          where: { slug, id: { not: id } },
-          select: { id: true }, // Only select id to avoid isRecommended column issue
-        });
-        return !!existing;
-      };
       updateData.title = updateStoryDto.title;
-      updateData.slug = await generateUniqueSlug(baseSlug, slugExists);
+      updateData.slug = await generateUniqueSlug(baseSlug, (s) => this.slugTaken(s, id));
     }
 
     if (updateStoryDto.description !== undefined) {
@@ -792,11 +830,14 @@ export class StoriesService {
 
     // Update story fields (excluding isRecommended for now)
     try {
-      const updated = await this.prisma.story.update({
-        where: { id },
-        data: updateData,
-        include: storyInclude,
-      });
+      const [updated] = await this.prisma.$transaction([
+        this.prisma.story.update({
+          where: { id },
+          data: updateData,
+          include: storyInclude,
+        }),
+        ...this.oldSlugOps(story, updateData.slug),
+      ]);
       if (firstPublish) this.notifyFirstPublish(id, story.isPublished, story.publishedAt);
 
       // If isRecommended needs to be updated, try using raw SQL
@@ -854,11 +895,14 @@ export class StoriesService {
         }
 
         try {
-          const updated = await this.prisma.story.update({
-            where: { id },
-            data: safeUpdateData,
-            include: storyInclude,
-          });
+          const [updated] = await this.prisma.$transaction([
+            this.prisma.story.update({
+              where: { id },
+              data: safeUpdateData,
+              include: storyInclude,
+            }),
+            ...this.oldSlugOps(story, safeUpdateData.slug),
+          ]);
           if (firstPublish) this.notifyFirstPublish(id, story.isPublished, story.publishedAt);
 
           // Try to update isRecommended using raw SQL if needed
@@ -907,11 +951,14 @@ export class StoriesService {
           return updated;
         } catch (retryError: any) {
           if (retryError?.message?.includes('isRecommended')) {
-            const updated = await this.prisma.story.update({
-              where: { id },
-              data: safeUpdateData,
-              select: safeStorySelect,
-            });
+            const [updated] = await this.prisma.$transaction([
+              this.prisma.story.update({
+                where: { id },
+                data: safeUpdateData,
+                select: safeStorySelect,
+              }),
+              ...this.oldSlugOps(story, safeUpdateData.slug),
+            ]);
             return updated;
           }
           throw retryError;

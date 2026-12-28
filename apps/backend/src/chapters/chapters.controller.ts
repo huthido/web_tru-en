@@ -30,6 +30,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { ImageNormalizePipe } from '../common/pipes/image-normalize.pipe';
 import { imageMulterFilter } from '../common/image/multer-filter';
 import { audioMulterFilter } from '../common/audio/multer-filter';
+import { findStoryByOldSlug } from '../common/utils/story-old-slug.util';
 
 @Controller('stories/:storySlug/chapters')
 export class ChaptersController {
@@ -42,14 +43,10 @@ export class ChaptersController {
     @Get()
     async findAll(@Param('storySlug') storySlug: string, @CurrentUser() user?: any) {
         // First find story by slug to get ID
-        const story = await this.prisma.story.findUnique({
-            where: { slug: storySlug },
-            select: {
-                id: true,
-                authorId: true,
-                maturity: true,
-            },
-        });
+        const select = { id: true, authorId: true, maturity: true } as const;
+        const story =
+            (await this.prisma.story.findUnique({ where: { slug: storySlug }, select })) ??
+            (await findStoryByOldSlug(this.prisma, storySlug, select)); // truyện đã đổi tên
         if (!story) {
             throw new NotFoundException('Truyện không tồn tại');
         }

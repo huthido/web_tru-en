@@ -294,8 +294,8 @@ export class StoriesController {
     async findOne(@Param('slug') slug: string, @CurrentUser() user?: any) {
         const adult = user?.role === 'ADMIN' || user?.allowAdultContent === true;
         const story = await this.storiesService.findOne(slug, user?.id, adult);
-        // Increment view count (async, don't wait)
-        this.storiesService.incrementViewCount(slug).catch(() => { });
+        // Increment view count (async, don't wait) — theo đường dẫn đang dùng, vì URL có thể là đường dẫn cũ
+        this.storiesService.incrementViewCount(story.slug).catch(() => { });
         return story;
     }
 }

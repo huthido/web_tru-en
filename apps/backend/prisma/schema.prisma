@@ -216,6 +216,7 @@ model Story {
   storyItemPurchases     StoryItemPurchase[]
   homepageSectionStories HomepageSectionStory[]
   promotions             StoryPromotion[]
+  oldSlugs               StoryOldSlug[]
 
   @@index([slug])
   @@index([authorId])
@@ -234,6 +235,18 @@ model Story {
   @@index([isPublished, likeCount, followCount]) // Composite for most liked
   @@index([isRecommended, isPublished, createdAt]) // Composite for recommended
   @@map("stories")
+}
+
+/// Đường dẫn cũ của truyện đã đổi tên → link đã chia sẻ (Facebook, Zalo, Google) vẫn mở được.
+/// Đường dẫn đang dùng nằm ở Story.slug và luôn được ưu tiên hơn bảng này.
+model StoryOldSlug {
+  slug      String   @id
+  storyId   String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId])
+  @@map("story_old_slugs")
 }
 
 model Chapter {

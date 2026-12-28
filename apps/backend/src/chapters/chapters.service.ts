@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateChapterDto } from './dto/create-chapter.dto';
 import { UpdateChapterDto } from './dto/update-chapter.dto';
 import { generateSlug, generateUniqueSlug } from '../common/utils/slug.util';
+import { findStoryByOldSlug } from '../common/utils/story-old-slug.util';
 import { chapterWithStoryInclude } from '../prisma/prisma.helpers';
 import { Prisma, UserRole, ApprovalType, ApprovalStatus } from '@prisma/client';
 import { ApprovalsService } from '../approvals/approvals.service';
@@ -151,10 +152,12 @@ export class ChaptersService {
 
     async findOne(storySlug: string, chapterSlug: string, userId?: string) {
         // Find story first
-        const story = await this.prisma.story.findUnique({
-            where: { slug: storySlug },
-            select: { id: true, authorId: true, isPublished: true, accessType: true, price: true, maturity: true },
-        });
+        const select = {
+            id: true, authorId: true, isPublished: true, accessType: true, price: true, maturity: true,
+        } as const;
+        const story =
+            (await this.prisma.story.findUnique({ where: { slug: storySlug }, select })) ??
+            (await findStoryByOldSlug(this.prisma, storySlug, select)); // truyện đã đổi tên
 
         if (!story) {
             throw new NotFoundException('Truyện không tồn tại');
@@ -633,10 +636,9 @@ export class ChaptersService {
     }
 
     async incrementViewCount(storySlug: string, chapterSlug: string) {
-        const story = await this.prisma.story.findUnique({
-            where: { slug: storySlug },
-            select: { id: true },
-        });
+        const story =
+            (await this.prisma.story.findUnique({ where: { slug: storySlug }, select: { id: true } })) ??
+            (await findStoryByOldSlug(this.prisma, storySlug, { id: true })); // truyện đã đổi tên
 
         if (!story) {
             return;
