@@ -7,13 +7,14 @@ import { Loading } from '@/components/ui/loading';
 import { BarChart, DoughnutChart, LineChart } from '@/components/admin/charts';
 import { useAd, useAdAnalytics } from '@/lib/api/hooks/use-ads';
 
+// Ngày theo giờ Việt Nam (UTC+7), khớp với cách backend lọc và gộp số liệu.
 function todayISO(): string {
-    return new Date().toISOString().slice(0, 10);
+    return daysAgoISO(0);
 }
 
 function daysAgoISO(days: number): string {
-    const d = new Date();
-    d.setDate(d.getDate() - days);
+    const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    d.setUTCDate(d.getUTCDate() - days);
     return d.toISOString().slice(0, 10);
 }
 

@@ -19,6 +19,7 @@ import { memoryStorage } from 'multer';
 import { Request, Response } from 'express';
 import { AdsService } from './ads.service';
 import { AnalyticsService } from './analytics.service';
+import { parseDateRange } from './date-range';
 import { CreateAdDto } from './dto/create-ad.dto';
 import { UpdateAdDto } from './dto/update-ad.dto';
 import { AdQueryDto } from './dto/ad-query.dto';
@@ -185,11 +186,8 @@ export class AdsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    const dateRange = from && to ? {
-      from: new Date(from),
-      to: new Date(to),
-    } : undefined;
-    
+    const dateRange = parseDateRange(from, to);
+
     return this.analyticsService.getAdAnalytics(id, dateRange);
   }
 
@@ -203,11 +201,8 @@ export class AdsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    const dateRange = from && to ? {
-      from: new Date(from),
-      to: new Date(to),
-    } : undefined;
-    
+    const dateRange = parseDateRange(from, to);
+
     return this.analyticsService.getPlatformAnalytics(dateRange);
   }
 

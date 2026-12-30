@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { vnDay } from './date-range';
 
 @Injectable()
 export class AnalyticsService {
@@ -72,20 +74,24 @@ export class AnalyticsService {
       _count: true,
     });
 
-    // Top performing hours
+    // Lượt hiển thị/bấm theo giờ trong ngày (giờ Việt Nam). Đếm riêng từng bảng rồi
+    // gộp, không JOIN hai bảng log với nhau. ::int để tránh BigInt khi trả JSON.
+    const inRange = dateRange
+      ? Prisma.sql`AND "createdAt" BETWEEN ${dateRange.from} AND ${dateRange.to}`
+      : Prisma.empty;
     const hourlyData = await this.prisma.$queryRaw<
       Array<{ hour: number; impressions: number; clicks: number }>
     >`
-      SELECT 
-        EXTRACT(HOUR FROM ai.created_at) as hour,
-        COUNT(DISTINCT ai.id) as impressions,
-        COUNT(DISTINCT ac.id) as clicks
-      FROM ad_impressions ai
-      LEFT JOIN ad_clicks ac ON ac.ad_id = ai.ad_id AND DATE_TRUNC('hour', ac.created_at) = DATE_TRUNC('hour', ai.created_at)
-      WHERE ai.ad_id = ${adId}
-      ${dateRange ? `AND ai.created_at BETWEEN ${dateRange.from} AND ${dateRange.to}` : ''}
-      GROUP BY EXTRACT(HOUR FROM ai.created_at)
-      ORDER BY hour
+      SELECT EXTRACT(HOUR FROM "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')::int AS hour,
+             COUNT(*) FILTER (WHERE NOT is_click)::int AS impressions,
+             COUNT(*) FILTER (WHERE is_click)::int AS clicks
+      FROM (
+        SELECT "createdAt", false AS is_click FROM "ad_impressions" WHERE "adId" = ${adId} ${inRange}
+        UNION ALL
+        SELECT "createdAt", true AS is_click FROM "ad_clicks" WHERE "adId" = ${adId} ${inRange}
+      ) events
+      GROUP BY 1
+      ORDER BY 1
     `;
 
     return {
@@ -271,7 +277,7 @@ export class AnalyticsService {
 
     // Aggregate impressions
     impressions.forEach((item) => {
-      const date = item.createdAt.toISOString().split('T')[0];
+      const date = vnDay(item.createdAt);
       const existing = dateMap.get(date) || { impressions: 0, clicks: 0 };
       dateMap.set(date, {
         ...existing,
@@ -281,7 +287,7 @@ export class AnalyticsService {
 
     // Aggregate clicks
     clicks.forEach((item) => {
-      const date = item.createdAt.toISOString().split('T')[0];
+      const date = vnDay(item.createdAt);
       const existing = dateMap.get(date) || { impressions: 0, clicks: 0 };
       dateMap.set(date, {
         ...existing,
