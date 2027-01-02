@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { getBlockedUserIds } from '../common/blocked-users';
 import { assertAdultVisible, maturityFilter, resolveMaturity } from '../common/adult-content';
@@ -79,8 +80,11 @@ export class ArtService {
   }
 
   async createPost(userId: string, dto: CreateArtPostDto) {
+    const imageUrl = dto.imageUrl || null;
+    const caption = dto.caption?.trim() || null;
+    if (!imageUrl && !caption) throw new BadRequestException('Hãy viết gì đó hoặc chọn một ảnh');
     return this.prisma.artPost.create({
-      data: { userId, ...dto, maturity: dto.maturity === 'MATURE' ? 'MATURE' : 'ALL' },
+      data: { userId, ...dto, imageUrl, caption, maturity: dto.maturity === 'MATURE' ? 'MATURE' : 'ALL' },
       select: POST_SELECT,
     });
   }

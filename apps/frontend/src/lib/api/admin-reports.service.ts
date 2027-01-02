@@ -38,7 +38,7 @@ export const TARGET_TYPE_LABELS: Record<ReportTargetType, string> = {
   COMMENT: 'Bình luận',
   USER: 'Người dùng',
   PAINTING: 'Tranh',
-  ART_POST: 'Bài ảnh nghệ thuật',
+  ART_POST: 'Bài đăng Mày tao',
   ART_COMMENT: 'Bình luận ảnh',
 };
 

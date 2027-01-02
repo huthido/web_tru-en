@@ -128,17 +128,19 @@ export function ArtCard({ post, currentUserId }: Props) {
           </div>
         )}
 
-        {/* Image */}
-        <div className="w-full bg-surface-container">
-          <img
-            src={post.imageUrl}
-            alt={post.caption || 'Art post'}
-            className="w-full block object-cover"
-            style={{ maxHeight: '600px' }}
-            loading="lazy"
-            onDoubleClick={() => currentUserId && toggleLike(post.id)}
-          />
-        </div>
+        {/* Image — bài chỉ có chữ thì bỏ qua */}
+        {post.imageUrl && (
+          <div className="w-full bg-surface-container">
+            <img
+              src={post.imageUrl}
+              alt={post.caption || 'Art post'}
+              className="w-full block object-cover"
+              style={{ maxHeight: '600px' }}
+              loading="lazy"
+              onDoubleClick={() => currentUserId && toggleLike(post.id)}
+            />
+          </div>
+        )}
 
         {/* Actions */}
         <div className="px-4 pt-3 pb-1 flex items-center gap-4">
@@ -160,7 +162,7 @@ export function ArtCard({ post, currentUserId }: Props) {
           </button>
           <ShareButton
             path={`/nghe-thuat#bai-${post.id}`}
-            title={post.caption || `Ảnh của ${authorName}`}
+            title={post.caption || `Bài đăng của ${authorName}`}
           />
           <span
             className="ml-auto flex items-center gap-1.5 text-sm text-on-surface-variant"

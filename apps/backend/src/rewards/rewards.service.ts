@@ -147,7 +147,7 @@ export class RewardsService {
             this.prisma.follow.count({ where: { userId, createdAt: { gte: since } } }),
             this.prisma.rating.count({ where: { userId, createdAt: { gte: since } } }),
             this.prisma.favorite.count({ where: { userId, createdAt: { gte: since } } }),
-            this.prisma.artPost.count({ where: { userId, createdAt: { gte: since } } }),
+            this.prisma.artPost.count({ where: { userId, imageUrl: { not: null }, createdAt: { gte: since } } }),
         ]);
         return { read, listen: listenRows.length, comment, follow, rate, favorite, art };
     }

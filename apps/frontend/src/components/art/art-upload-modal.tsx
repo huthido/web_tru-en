@@ -44,12 +44,13 @@ export function ArtUploadModal({ onClose }: Props) {
   const postCaption = [caption.trim(), storyPath].filter(Boolean).join('\n');
   const invalidLink = Boolean(storyLink.trim() && !storyPath);
   const tooLong = postCaption.length > 500;
+  // Cần ít nhất chữ (hoặc link truyện) hay một ảnh.
+  const isEmpty = !file && !postCaption;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || invalidLink || tooLong) return;
-    const result = await uploadImage(file);
-    const { url } = result as { url: string };
+    if (isEmpty || invalidLink || tooLong) return;
+    const url = file ? ((await uploadImage(file)) as { url: string }).url : undefined;
     await createPost({
       imageUrl: url,
       caption: postCaption || undefined,
@@ -71,7 +72,7 @@ export function ArtUploadModal({ onClose }: Props) {
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant/20">
-          <h2 className="font-semibold text-on-surface">Đăng ảnh nghệ thuật</h2>
+          <h2 className="font-semibold text-on-surface">Đăng bài</h2>
           <button onClick={onClose} className="p-1 rounded-full hover:bg-surface-variant">
             <X className="w-5 h-5 text-on-surface-variant" />
           </button>
@@ -83,7 +84,7 @@ export function ArtUploadModal({ onClose }: Props) {
               aria-label="Mô tả bài viết"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Viết mô tả... (tuỳ chọn)"
+              placeholder="Bạn đang nghĩ gì?"
               rows={3}
               maxLength={500}
               className="w-full bg-surface-container rounded-xl px-4 py-3 text-sm text-on-surface outline-none focus:ring-1 focus:ring-primary resize-none"
@@ -98,7 +99,7 @@ export function ArtUploadModal({ onClose }: Props) {
               className="mt-0.5 h-4 w-4 accent-[var(--md-sys-color-primary,#000)]"
             />
             <span>
-              Ảnh có nội dung 18+ <span className="text-on-surface-variant">(chỉ hiện với người đã bật xem nội dung người lớn)</span>
+              Bài có nội dung 18+ <span className="text-on-surface-variant">(chỉ hiện với người đã bật xem nội dung người lớn)</span>
             </span>
           </label>
           <div>
@@ -147,7 +148,7 @@ export function ArtUploadModal({ onClose }: Props) {
               <p className="text-sm text-on-surface-variant text-center">
                 Kéo thả ảnh vào đây hoặc <span className="text-primary font-medium">chọn file</span>
               </p>
-              <p className="text-xs text-on-surface-variant/60">PNG, JPG, WEBP — tối đa 10MB</p>
+              <p className="text-xs text-on-surface-variant/60">Ảnh không bắt buộc — PNG, JPG, WEBP, tối đa 10MB</p>
             </div>
           )}
           <input
@@ -161,7 +162,7 @@ export function ArtUploadModal({ onClose }: Props) {
           {/* Submit */}
           <button
             type="submit"
-            disabled={!file || busy || invalidLink || tooLong}
+            disabled={isEmpty || busy || invalidLink || tooLong}
             className="w-full py-2.5 rounded-xl bg-on-surface text-surface font-semibold text-sm disabled:opacity-40 hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
           >
             {busy ? (

@@ -35,7 +35,7 @@ export function ArtTab({ currentUserId, isLoggedIn }: Props) {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-on-surface text-surface text-sm font-semibold hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
-            Đăng ảnh
+            Đăng bài
           </button>
         </div>
       )}
@@ -48,7 +48,7 @@ export function ArtTab({ currentUserId, isLoggedIn }: Props) {
         <button
           onClick={() => setShowUpload(true)}
           className="fixed bottom-20 right-4 md:hidden z-30 w-14 h-14 rounded-full bg-on-surface text-surface shadow-lg flex items-center justify-center hover:opacity-90 transition-opacity"
-          aria-label="Đăng ảnh nghệ thuật"
+          aria-label="Đăng bài"
         >
           <Plus className="w-6 h-6" />
         </button>

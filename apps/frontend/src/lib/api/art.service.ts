@@ -9,7 +9,7 @@ export interface ArtUser {
 
 export interface ArtPost {
   id: string;
-  imageUrl: string;
+  imageUrl?: string | null;
   caption?: string | null;
   width?: number | null;
   height?: number | null;
@@ -60,7 +60,7 @@ export const artService = {
     return r.data as unknown as FeedResponse;
   },
 
-  createPost: async (data: { imageUrl: string; caption?: string; width?: number; height?: number; maturity?: 'ALL' | 'MATURE' }): Promise<ArtPost> => {
+  createPost: async (data: { imageUrl?: string; caption?: string; width?: number; height?: number; maturity?: 'ALL' | 'MATURE' }): Promise<ArtPost> => {
     const r = await apiClient.post<ArtPost>('/art/posts', data);
     return r.data as unknown as ArtPost;
   },

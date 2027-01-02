@@ -76,15 +76,23 @@ export function ProfileArtGrid({ userId, currentUserId, isMe }: Props) {
             type="button"
             onClick={() => setSelected(p)}
             className="group relative aspect-square overflow-hidden rounded-lg bg-surface-variant"
-            aria-label={p.caption || 'Ảnh nghệ thuật'}
+            aria-label={p.caption || 'Bài đăng'}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={p.imageUrl}
-              alt={p.caption || 'Ảnh nghệ thuật'}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
-            />
+            {p.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={p.imageUrl}
+                alt={p.caption || 'Ảnh nghệ thuật'}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                loading="lazy"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center p-2">
+                <span className="line-clamp-5 break-words text-center text-xs text-on-surface">
+                  {p.caption}
+                </span>
+              </span>
+            )}
             {/* Overlay số like / bình luận khi hover (desktop) */}
             <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:flex items-center justify-center gap-4 text-white text-sm font-semibold">
               <span className="inline-flex items-center gap-1">

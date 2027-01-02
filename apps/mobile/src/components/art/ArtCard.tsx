@@ -86,7 +86,7 @@ export function ArtCard({ post, currentUserId, onComment }: Props) {
 
     const share = () =>
         Share.share({
-            message: `${post.caption || `Ảnh của ${post.user.displayName || post.user.username}`}
+            message: `${post.caption || `Bài đăng của ${post.user.displayName || post.user.username}`}
 https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
         }).catch(() => undefined);
 
@@ -161,14 +161,16 @@ https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
                 </Text>
             ) : null}
 
-            {/* Image — double tap to like */}
-            <Pressable onPress={() => currentUserId && toggleLike(post.id)}>
-                <Image
-                    source={{ uri: post.imageUrl }}
-                    style={{ width: screenWidth, height: imgHeight }}
-                    resizeMode="cover"
-                />
-            </Pressable>
+            {/* Image — double tap to like. Bài chỉ có chữ thì bỏ qua. */}
+            {post.imageUrl ? (
+                <Pressable onPress={() => currentUserId && toggleLike(post.id)}>
+                    <Image
+                        source={{ uri: post.imageUrl }}
+                        style={{ width: screenWidth, height: imgHeight }}
+                        resizeMode="cover"
+                    />
+                </Pressable>
+            ) : null}
 
             {/* Actions */}
             <View style={styles.actions}>
@@ -219,7 +221,7 @@ https://yeuyeu.net/nghe-thuat#bai-${post.id}`,
                     targetType="ART_POST"
                     targetId={post.id}
                     title="Báo cáo bài đăng"
-                    subtitle={post.caption || `Ảnh của ${authorName}`}
+                    subtitle={post.caption || `Bài đăng của ${authorName}`}
                     onClose={() => setReportOpen(false)}
                 />
             ) : null}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
     Modal,
     Pressable,
     ScrollView,
@@ -344,12 +345,21 @@ export const UserProfileScreen: React.FC = () => {
             ) : (
                 <View style={styles.artGrid}>
                     {artQ.data.items.map((p) => (
-                        <Pressable key={p.id} onPress={() => setLightbox(p.imageUrl)}>
-                            <Image
-                                source={{ uri: p.imageUrl }}
-                                style={[styles.artCell, { width: artCell, height: artCell }]}
-                                contentFit="cover"
-                            />
+                        <Pressable
+                            key={p.id}
+                            onPress={() => (p.imageUrl ? setLightbox(p.imageUrl) : Alert.alert('Bài đăng', p.caption ?? ''))}
+                        >
+                            {p.imageUrl ? (
+                                <Image
+                                    source={{ uri: p.imageUrl }}
+                                    style={[styles.artCell, { width: artCell, height: artCell }]}
+                                    contentFit="cover"
+                                />
+                            ) : (
+                                <View style={[styles.artCell, styles.artTextCell, { width: artCell, height: artCell }]}>
+                                    <Text style={styles.artText} numberOfLines={5}>{p.caption}</Text>
+                                </View>
+                            )}
                         </Pressable>
                     ))}
                 </View>
@@ -486,6 +496,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lightboxImg: { width: '100%', height: '85%' },
     artGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     artCell: { borderRadius: radius.md, backgroundColor: colors.surfaceContainer },
+        artTextCell: { alignItems: 'center', justifyContent: 'center', padding: spacing.xs },
+        artText: { ...typography.bodySm, color: colors.onSurface, textAlign: 'center' },
     sectionTitle: { ...typography.headlineSm, color: colors.onSurface, fontSize: 16, marginTop: spacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
     gridItem: {},

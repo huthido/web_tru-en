@@ -1,8 +1,10 @@
 import { IsString, IsOptional, IsInt, IsPositive, MaxLength, IsIn } from 'class-validator';
 
 export class CreateArtPostDto {
+  /** Bỏ trống = bài chỉ có chữ (khi đó bắt buộc có caption). */
+  @IsOptional()
   @IsString()
-  imageUrl: string;
+  imageUrl?: string;
 
   @IsOptional()
   @IsString()

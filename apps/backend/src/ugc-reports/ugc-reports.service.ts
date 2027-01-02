@@ -347,7 +347,7 @@ export class UgcReportsService {
       map.set(`ART_POST:${a.id}`, {
         label: caption
           ? caption.slice(0, 200) + (caption.length > 200 ? '…' : '')
-          : 'Bài ảnh nghệ thuật',
+          : 'Bài đăng Mày tao',
         url: `/nghe-thuat#bai-${a.id}`,
         imageUrl: a.imageUrl,
         authorName: a.user.displayName || a.user.username,

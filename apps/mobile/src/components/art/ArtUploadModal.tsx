@@ -47,6 +47,8 @@ export function ArtUploadModal({ onClose }: Props) {
     const postCaption = [caption.trim(), storyPath].filter(Boolean).join(NEWLINE);
     const invalidLink = Boolean(linkInput && !storyPath);
     const tooLong = postCaption.length > 500;
+    // Cần ít nhất chữ (hoặc link truyện) hay một ảnh.
+    const isEmpty = !image && !postCaption;
 
     const { mutate: createPost, isPending } = useCreateArtPost();
 
@@ -66,21 +68,21 @@ export function ArtUploadModal({ onClose }: Props) {
     };
 
     const handlePost = () => {
-        if (!image || invalidLink || tooLong) return;
+        if (isEmpty || invalidLink || tooLong) return;
         createPost(
             {
-                file: { uri: image.uri, name: 'art.jpg', type: image.mimeType ?? 'image/jpeg' },
+                file: image ? { uri: image.uri, name: 'art.jpg', type: image.mimeType ?? 'image/jpeg' } : undefined,
                 caption: postCaption || undefined,
                 maturity: isAdult ? 'MATURE' : 'ALL',
-                width: image.width,
-                height: image.height,
+                width: image?.width,
+                height: image?.height,
             },
             { onSuccess: onClose },
         );
     };
 
     const handlePostPress = () => {
-        if (!image || artDisabled || invalidLink || tooLong) return;
+        if (isEmpty || artDisabled || invalidLink || tooLong) return;
         setPendingPost(true);
     };
 
@@ -98,7 +100,7 @@ export function ArtUploadModal({ onClose }: Props) {
             >
                 <View style={styles.handle} />
                 <View style={styles.header}>
-                    <Text style={styles.title}>Đăng ảnh nghệ thuật</Text>
+                    <Text style={styles.title}>Đăng bài</Text>
                     <Pressable onPress={onClose} hitSlop={10}>
                         <Ionicons name="close" size={22} color={colors.onSurfaceVariant} />
                     </Pressable>
@@ -118,7 +120,7 @@ export function ArtUploadModal({ onClose }: Props) {
                             style={styles.captionInput}
                             value={caption}
                             onChangeText={setCaption}
-                            placeholder="Viết mô tả... (tuỳ chọn)"
+                            placeholder="Bạn đang nghĩ gì?"
                             placeholderTextColor={colors.onSurfaceVariant}
                             multiline
                             maxLength={500}
@@ -129,7 +131,7 @@ export function ArtUploadModal({ onClose }: Props) {
                         {/* Nhãn 18+ */}
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                             <Text style={[styles.linkLabel, { flex: 1 }]}>
-                                Ảnh có nội dung 18+ <Text style={styles.linkOptional}>(chỉ hiện với người đã bật xem nội dung người lớn)</Text>
+                                Bài có nội dung 18+ <Text style={styles.linkOptional}>(chỉ hiện với người đã bật xem nội dung người lớn)</Text>
                             </Text>
                             <Switch value={isAdult} onValueChange={setIsAdult} />
                         </View>
@@ -175,14 +177,14 @@ export function ArtUploadModal({ onClose }: Props) {
                                 <Text style={styles.pickText}>
                                     Chạm để <Text style={{ color: colors.primary, fontFamily: 'Inter_500Medium' }}>chọn ảnh</Text>
                                 </Text>
-                                <Text style={styles.pickHint}>PNG, JPG, WEBP — tối đa 10MB</Text>
+                                <Text style={styles.pickHint}>Ảnh không bắt buộc — PNG, JPG, WEBP, tối đa 10MB</Text>
                             </Pressable>
                         )}
 
                         {/* Submit */}
                         <Pressable
-                            style={[styles.postBtn, (!image || isPending || invalidLink || tooLong) && { opacity: 0.4 }]}
-                            disabled={!image || isPending || invalidLink || tooLong}
+                            style={[styles.postBtn, (isEmpty || isPending || invalidLink || tooLong) && { opacity: 0.4 }]}
+                            disabled={isEmpty || isPending || invalidLink || tooLong}
                             onPress={handlePostPress}
                         >
                             {isPending ? (
@@ -203,7 +205,7 @@ export function ArtUploadModal({ onClose }: Props) {
 
             <SafetyReminderModal
                 visible={pendingPost}
-                action="đăng ảnh nghệ thuật của bạn"
+                action="đăng bài của bạn"
                 onCancel={() => setPendingPost(false)}
                 onConfirm={handleConfirmReminder}
             />

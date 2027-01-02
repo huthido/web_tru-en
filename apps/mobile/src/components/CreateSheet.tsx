@@ -82,7 +82,7 @@ export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => v
         },
         {
             key: 'art',
-            label: 'Đăng ảnh Mày tao',
+            label: 'Đăng bài Mày tao',
             hint: 'Chia sẻ ảnh, tranh nghệ thuật',
             icon: 'camera-outline',
             onPress: go(() => nav.navigate('MainTabs', { screen: 'Art' } as never)),

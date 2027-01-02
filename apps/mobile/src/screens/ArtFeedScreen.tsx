@@ -151,7 +151,7 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
                 <View style={styles.postRow}>
                     <Pressable style={styles.postBtn} onPress={() => setShowUpload(true)}>
                         <Ionicons name="add-circle-outline" size={18} color={colors.surface} />
-                        <Text style={styles.postBtnText}>Đăng ảnh</Text>
+                        <Text style={styles.postBtnText}>Đăng bài</Text>
                     </Pressable>
                 </View>
             )}
@@ -165,7 +165,7 @@ export function ArtFeedScreen({ currentUserId, isLoggedIn }: Props) {
                 <Ionicons name="image-outline" size={56} color={colors.outlineVariant} />
                 <Text style={[styles.emptyText, { color: colors.onSurfaceVariant }]}>Chưa có bài đăng nào</Text>
                 {isLoggedIn && (
-                    <Text style={[styles.emptyHint, { color: colors.onSurfaceVariant }]}>Hãy là người đăng ảnh đầu tiên!</Text>
+                    <Text style={[styles.emptyHint, { color: colors.onSurfaceVariant }]}>Hãy là người đăng bài đầu tiên!</Text>
                 )}
             </View>
         );

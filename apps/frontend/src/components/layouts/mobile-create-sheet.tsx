@@ -70,7 +70,7 @@ export function MobileCreateSheet({ open, onClose }: Props) {
         },
         {
             href: withAuth('/nghe-thuat'),
-            label: 'Đăng ảnh Mày tao',
+            label: 'Đăng bài Mày tao',
             hint: 'Chia sẻ ảnh, tranh nghệ thuật',
             icon: Camera,
         },

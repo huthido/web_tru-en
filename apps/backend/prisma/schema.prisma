@@ -1726,7 +1726,8 @@ model UserBlock {
 model ArtPost {
   id           String        @id @default(cuid())
   userId       String
-  imageUrl     String
+  /// null = bài chỉ có chữ.
+  imageUrl     String?
   caption      String?       @db.Text
   /// Dimensions gợi ý (px) — frontend dùng để tính masonry height trước khi ảnh tải.
   width        Int?

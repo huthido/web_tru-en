@@ -109,7 +109,7 @@ export function ArtMasonryFeed({ currentUserId }: Props) {
       <div className="py-20 flex flex-col items-center gap-3 text-on-surface-variant">
         <ImageIcon className="w-14 h-14 opacity-25" />
         <p className="text-sm font-medium">Chưa có bài đăng nào</p>
-        <p className="text-xs opacity-60">Hãy là người đăng ảnh đầu tiên!</p>
+        <p className="text-xs opacity-60">Hãy là người đăng bài đầu tiên!</p>
       </div>
     );
   }
