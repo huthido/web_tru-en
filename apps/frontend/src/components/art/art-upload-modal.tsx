@@ -4,6 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { X, Upload, ImagePlus } from 'lucide-react';
 import { useUploadArtImage, useCreateArtPost } from '@/lib/api/hooks/use-art';
 import { getArtStoryPath } from './story-link';
+import { useToastContext } from '@/components/providers/toast-provider';
 
 interface Props {
   onClose: () => void;
@@ -18,6 +19,7 @@ export function ArtUploadModal({ onClose }: Props) {
   const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
+  const { showToast } = useToastContext();
 
   const { mutateAsync: uploadImage, isPending: isUploading } = useUploadArtImage();
   const { mutateAsync: createPost, isPending: isCreating } = useCreateArtPost();
@@ -50,15 +52,23 @@ export function ArtUploadModal({ onClose }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isEmpty || invalidLink || tooLong) return;
-    const url = file ? ((await uploadImage(file)) as { url: string }).url : undefined;
-    await createPost({
-      imageUrl: url,
-      caption: postCaption || undefined,
-      width: imgDims?.w,
-      height: imgDims?.h,
-      maturity: isAdult ? 'MATURE' : 'ALL',
-    });
-    onClose();
+    // Lỗi thì giữ hộp thoại mở để người dùng không mất chữ đã viết.
+    let step = 'Không tải được ảnh lên. Thử lại nhé.';
+    try {
+      const url = file ? ((await uploadImage(file)) as { url: string }).url : undefined;
+      step = 'Không đăng được bài. Thử lại nhé.';
+      await createPost({
+        imageUrl: url,
+        caption: postCaption || undefined,
+        width: imgDims?.w,
+        height: imgDims?.h,
+        maturity: isAdult ? 'MATURE' : 'ALL',
+      });
+      onClose();
+    } catch (err: any) {
+      const raw = err?.response?.data?.error ?? err?.response?.data?.message;
+      showToast(typeof raw === 'string' ? raw : step, 'error');
+    }
   };
 
   const busy = isUploading || isCreating;

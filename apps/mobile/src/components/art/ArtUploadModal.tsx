@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
     Image,
     KeyboardAvoidingView,
     Modal,
@@ -17,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { radius, spacing, typography, type ThemeColors } from '@/theme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useCreateArtPost } from '@/lib/hooks/art';
+import { describeError } from '@/lib/error';
 import { useSafety } from '@/contexts/safety-context';
 import { SafetyReminderModal } from '@/components/safety/SafetyReminderModal';
 
@@ -77,7 +79,10 @@ export function ArtUploadModal({ onClose }: Props) {
                 width: image?.width,
                 height: image?.height,
             },
-            { onSuccess: onClose },
+            {
+                onSuccess: onClose,
+                onError: (err) => Alert.alert('Không đăng được bài', describeError(err)),
+            },
         );
     };
 
