@@ -60,6 +60,8 @@ export function useCreateArtPost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: artService.createPost,
+    // Mất mạng thì lỗi ngay thay vì tạm dừng: hộp đăng bài đang khoá nút đóng khi chờ.
+    networkMode: 'always',
     onSuccess: () => qc.invalidateQueries({ queryKey: artKeys.feed }),
   });
 }
@@ -140,5 +142,5 @@ export function useCreateArtStory() {
 }
 
 export function useUploadArtImage() {
-  return useMutation({ mutationFn: artService.uploadImage });
+  return useMutation({ mutationFn: artService.uploadImage, networkMode: 'always' });
 }

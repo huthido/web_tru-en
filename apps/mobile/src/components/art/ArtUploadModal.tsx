@@ -33,7 +33,7 @@ function postErrorMessage(err: unknown): string {
     const status = (err as { response?: { status?: number } })?.response?.status;
     if (status === 413) return 'Ảnh vượt quá 10MB, hãy chọn ảnh nhỏ hơn.';
     if (status === 429) return 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
-    if (status && status >= 500) return 'Máy chủ đang lỗi. Thử lại sau nhé.';
+    if (status && status >= 500) return `Máy chủ đang lỗi (${status}). Thử lại sau nhé.`;
     return describeError(err);
 }
 
@@ -95,7 +95,10 @@ export function ArtUploadModal({ onClose }: Props) {
             },
             {
                 onSuccess: onClose,
-                onError: (err) => Alert.alert('Không đăng được bài', postErrorMessage(err)),
+                onError: (err) => {
+                    console.error('Đăng bài Mày tao lỗi', err);
+                    Alert.alert('Không đăng được bài', postErrorMessage(err));
+                },
             },
         );
     };
