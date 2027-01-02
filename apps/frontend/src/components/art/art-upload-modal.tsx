@@ -66,15 +66,26 @@ export function ArtUploadModal({ onClose }: Props) {
       });
       onClose();
     } catch (err: any) {
+      console.error('Đăng bài Mày tao lỗi', err);
+      // Chỉ hiện nguyên văn lỗi 4xx do server chủ động trả; 5xx/mất mạng dùng câu dự phòng.
+      const status: number | undefined = err?.response?.status;
       const raw = err?.response?.data?.error ?? err?.response?.data?.message;
-      showToast(typeof raw === 'string' ? raw : step, 'error');
+      let message = step;
+      if (status === 413) message = 'Ảnh vượt quá 10MB, hãy chọn ảnh nhỏ hơn.';
+      else if (status === 429) message = 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
+      else if (status && status < 500 && typeof raw === 'string') message = raw;
+      showToast(message, 'error');
     }
   };
 
   const busy = isUploading || isCreating;
+  // Đang gửi thì không cho đóng, để lỗi còn hiện và chữ đã viết không mất.
+  const close = () => {
+    if (!busy) onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={close}>
       <div className="absolute inset-0 bg-black/60" />
       <div
         className="relative w-full max-w-md max-h-full bg-surface rounded-2xl shadow-2xl overflow-y-auto"
@@ -83,7 +94,7 @@ export function ArtUploadModal({ onClose }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant/20">
           <h2 className="font-semibold text-on-surface">Đăng bài</h2>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-surface-variant">
+          <button onClick={close} disabled={busy} className="p-1 rounded-full hover:bg-surface-variant">
             <X className="w-5 h-5 text-on-surface-variant" />
           </button>
         </div>

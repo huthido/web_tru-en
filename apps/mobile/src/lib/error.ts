@@ -10,9 +10,10 @@ export function describeError(err: unknown): string {
         message?: string;
         code?: string;
     };
+    if (e.code === 'ECONNABORTED') return 'Mạng chậm, quá thời gian chờ. Thử lại nhé.';
     if (e.response?.data?.error) return String(e.response.data.error);
     if (e.response?.data?.message) return String(e.response.data.message);
-    if (e.code === 'ERR_NETWORK') return 'Không kết nối được máy chủ. Kiểm tra mạng / EXPO_PUBLIC_API_URL.';
+    if (e.code === 'ERR_NETWORK') return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
     if (e.response?.status) return `Máy chủ trả lỗi (${e.response.status}).`;
     if (e.message) return e.message;
     try {

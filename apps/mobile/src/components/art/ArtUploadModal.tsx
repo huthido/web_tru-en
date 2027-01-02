@@ -28,6 +28,15 @@ interface Props {
     onClose: () => void;
 }
 
+/** Lỗi 413/429/5xx từ server là câu kỹ thuật tiếng Anh — đổi sang câu người dùng hiểu. */
+function postErrorMessage(err: unknown): string {
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    if (status === 413) return 'Ảnh vượt quá 10MB, hãy chọn ảnh nhỏ hơn.';
+    if (status === 429) return 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
+    if (status && status >= 500) return 'Máy chủ đang lỗi. Thử lại sau nhé.';
+    return describeError(err);
+}
+
 export function ArtUploadModal({ onClose }: Props) {
     const { colors } = useAppTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -56,6 +65,11 @@ export function ArtUploadModal({ onClose }: Props) {
 
     const artDisabled = !controls.artUpload;
 
+    // Đang gửi thì không cho đóng: modal gỡ đi là onError không chạy và mất chữ đã viết.
+    const close = () => {
+        if (!isPending) onClose();
+    };
+
     const pickImage = async () => {
         if (artDisabled) return;
         // Trình chọn ảnh của hệ thống không cần quyền; Google Play cấm xin READ_MEDIA_*.
@@ -81,7 +95,7 @@ export function ArtUploadModal({ onClose }: Props) {
             },
             {
                 onSuccess: onClose,
-                onError: (err) => Alert.alert('Không đăng được bài', describeError(err)),
+                onError: (err) => Alert.alert('Không đăng được bài', postErrorMessage(err)),
             },
         );
     };
@@ -97,8 +111,8 @@ export function ArtUploadModal({ onClose }: Props) {
     };
 
     return (
-        <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-            <Pressable style={styles.backdrop} onPress={onClose} />
+        <Modal visible transparent animationType="slide" onRequestClose={close}>
+            <Pressable style={styles.backdrop} onPress={close} />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.sheet}
@@ -106,7 +120,7 @@ export function ArtUploadModal({ onClose }: Props) {
                 <View style={styles.handle} />
                 <View style={styles.header}>
                     <Text style={styles.title}>Đăng bài</Text>
-                    <Pressable onPress={onClose} hitSlop={10}>
+                    <Pressable onPress={close} disabled={isPending} hitSlop={10}>
                         <Ionicons name="close" size={22} color={colors.onSurfaceVariant} />
                     </Pressable>
                 </View>
